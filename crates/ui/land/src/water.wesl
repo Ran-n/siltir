@@ -8,8 +8,9 @@ import bevy_pbr::render::{
 };
 import siltir_ui_shared::noise::{layered, noise};
 
-const SHALLOW: vec3<f32> = vec3(0.060, 0.520, 0.500);
-const DEEP: vec3<f32> = vec3(0.008, 0.200, 0.330);
+/// `x` is 0 for the realistic look and 1 for the cartoon one.
+@group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> look: vec4<f32>;
+
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
@@ -32,7 +33,9 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let deep = 1.0 - exp(-depth * 1.15);
     let edge = 0.16 + 0.1 * sin(time * 0.8 + swell.x * 9.0);
     let foam = (1.0 - smoothstep(0.0, edge, depth)) * smoothstep(0.42, 0.62, ripple.x) * calm;
-    let colour = mix(mix(SHALLOW, DEEP, deep), vec3(0.75), foam * 0.7);
+    let shallow_blue = mix(vec3(0.045, 0.290, 0.300), vec3(0.060, 0.520, 0.500), look.x);
+    let deep_blue = mix(vec3(0.006, 0.100, 0.165), vec3(0.008, 0.200, 0.330), look.x);
+    let colour = mix(mix(shallow_blue, deep_blue, deep), vec3(0.75), foam * 0.7);
     let opaque = max(mix(0.30, 0.98, deep), foam * 0.7) * smoothstep(-0.02, 0.05, in.uv.x);
     pbr_input.material.base_color = vec4(colour, opaque);
     pbr_input.material.perceptual_roughness = 0.09;

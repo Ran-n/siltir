@@ -1,14 +1,25 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:22.874951
++ Revised: 	2026/12/27 19:49:22.874951
+*/
+
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
 
 use crate::theme::{Letters, Role, Style, sheet};
-use crate::words::crop_name;
+use crate::words::{crop_name, find_name};
 use bevy::prelude::*;
 use siltir_farming::{Feeling, Plot, PlotPos};
 use siltir_language::Text as Words;
-use siltir_ui_shared::{Aim, Homeland, Me, Speech, Stage, world_is_open};
+use siltir_realm::Find;
+use siltir_ui_shared::{Aim, Caught, Homeland, Me, Speech, Stage, world_is_open};
+use siltir_world::scatter::Kind;
 
 #[derive(Component)]
 struct Hour;
+
+#[derive(Component)]
+struct HourSheet;
 
 #[derive(Component)]
 struct Cross;
@@ -27,6 +38,7 @@ pub fn build(app: &mut App) {
     app.add_systems(Startup, lay_out);
     let ready = world_is_open;
     app.add_systems(Update, (tell_hour, tell_plant, sink).run_if(ready));
+    app.add_systems(OnEnter(Stage::Title), hide);
 }
 
 fn lay_out(mut commands: Commands, letters: Res<Letters>) {
@@ -37,7 +49,14 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
         ..default()
     };
     let colour = BackgroundColor(Color::srgba(0.03, 0.22, 0.30, 0.55));
-    commands.spawn((Underwater, blue.clone(), colour, Visibility::Hidden, Pickable::IGNORE, ZIndex(-1)));
+    commands.spawn((
+        Underwater,
+        blue.clone(),
+        colour,
+        Visibility::Hidden,
+        Pickable::IGNORE,
+        ZIndex(-1),
+    ));
 
     let corner = Node {
         position_type: PositionType::Absolute,
@@ -46,30 +65,43 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
         padding: UiRect::axes(px(16), px(8)),
         ..default()
     };
-    let hour = commands.spawn(sheet(corner)).id();
+    let hour = commands.spawn((HourSheet, sheet(corner), Visibility::Hidden)).id();
     commands.spawn((Hour, Text::default(), letters.style(Style::Strong, Role::Ink), ChildOf(hour)));
 
-    let middle = Node { align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..blue };
+    let middle =
+        Node { align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..blue };
     let cross = commands.spawn((Cross, middle.clone(), Pickable::IGNORE)).id();
     let dot = Node { width: px(6), height: px(6), border_radius: BorderRadius::MAX, ..default() };
     let rim = Outline::new(px(1.5), Val::ZERO, Color::srgba(0.0, 0.0, 0.0, 0.45));
     commands.spawn((dot, BackgroundColor(Color::WHITE), rim, ChildOf(cross)));
 
     let above = commands.spawn((middle, Pickable::IGNORE)).id();
-    let node = Node { padding: UiRect::axes(px(14), px(7)), margin: UiRect::top(px(110)), ..default() };
+    let node =
+        Node { padding: UiRect::axes(px(14), px(7)), margin: UiRect::top(px(110)), ..default() };
     let plant = commands.spawn((PlantSheet, sheet(node), Visibility::Hidden, ChildOf(above))).id();
     let line = (Text::default(), TextLayout::justify(Justify::Center));
     commands.spawn((PlantWords, line, letters.style(Style::Body, Role::Ink), ChildOf(plant)));
 }
 
+type Flat = Or<(With<HourSheet>, With<Cross>, With<PlantSheet>, With<Underwater>)>;
+
+/// Nothing about a world is left on the start screen.
+fn hide(mut flat: Query<&mut Visibility, Flat>) {
+    flat.iter_mut().for_each(|mut sight| *sight = Visibility::Hidden);
+}
+
+type Sight<'w, 's, This, Other> =
+    Single<'w, 's, &'static mut Visibility, (With<This>, Without<Other>)>;
+
 fn tell_hour(
     around: (Res<Homeland>, Res<Me>),
-    speech: Res<Speech>,
-    stage: Res<State<Stage>>,
+    said: (Res<Speech>, Res<State<Stage>>),
     mut hour: Single<&mut Text, With<Hour>>,
-    mut cross: Single<&mut Visibility, With<Cross>>,
+    mut flat: (Sight<HourSheet, Cross>, Sight<Cross, HourSheet>),
 ) {
+    let (sheet, cross) = &mut flat;
     let (homeland, me) = around;
+    let (speech, stage) = said;
     let clock = homeland.0.clock;
     let (hours, minutes) = clock.hour_and_minute();
     let time = format!("{hours}:{:02}", minutes / 10 * 10);
@@ -78,6 +110,7 @@ fn tell_hour(
     let values = [clock.day().to_string(), time, degrees.to_string().replace('-', "\u{2212}")];
     let words = speech.say_with(Words::Day, &values.each_ref().map(String::as_str));
     hour.set_if_neq(Text(words));
+    sheet.set_if_neq(Visibility::Inherited);
     let playing = *stage.get() == Stage::Playing;
     cross.set_if_neq(if playing { Visibility::Inherited } else { Visibility::Hidden });
 }
@@ -91,12 +124,34 @@ fn tell_plant(
     let (aim, homeland, stage) = seen;
     let aimed = aim.0.filter(|_| *stage.get() == Stage::Playing);
     let said = aimed.and_then(|aimed| {
+        if let Some(caught) = aimed.caught {
+            return Some(name_wild(*speech, caught));
+        }
         let plot = homeland.0.field.plot(PlotPos::at(aimed.point))?;
         describe(*speech, plot, homeland.0.degrees(aimed.point))
     });
     sheet.set_if_neq(if said.is_some() { Visibility::Inherited } else { Visibility::Hidden });
     if let Some(said) = said {
         words.set_if_neq(Text(said));
+    }
+}
+
+/// The name of something wild, and how to get it.
+fn name_wild(speech: Speech, caught: Caught) -> String {
+    let (name, how) = match caught {
+        Caught::Small(wild) => (find_name(Find::from(wild.kind)), Words::PressToGather),
+        Caught::Large(thing) if thing.kind.is_tree() => (tree_name(thing.kind), Words::FellWithAxe),
+        Caught::Large(_) => (Words::Rock, Words::StrikeToBreak),
+    };
+    format!("{}\n{}", speech.say(name), speech.say(how))
+}
+
+const fn tree_name(kind: Kind) -> Words {
+    match kind {
+        Kind::Pine => Words::Pine,
+        Kind::Blossom => Words::Cherry,
+        Kind::Golden => Words::Birch,
+        Kind::Broadleaf | Kind::Rock => Words::Oak,
     }
 }
 

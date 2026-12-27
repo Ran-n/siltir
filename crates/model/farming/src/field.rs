@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.004655
++ Revised: 	2026/12/27 19:49:07.004655
+*/
+
 //! Tilled plots, and the harvest they give.
 
 use crate::crop::{Crop, Plant, Weather};
@@ -112,10 +118,10 @@ impl Field {
     pub fn grow(&mut self, seconds: f32, weather: impl Fn(PlotPos, &Plot) -> Weather) {
         for (pos, plot) in &mut self.plots {
             let weather = weather(*pos, plot);
-            let watered = plot.moisture > 0.0 || weather.near_water;
+            let near_water = plot.moisture > 0.0 || weather.near_water;
             plot.moisture = (plot.moisture - seconds).max(0.0);
             if let Some(plant) = &mut plot.plant {
-                plant.grow(seconds, watered, weather.degrees);
+                plant.grow(seconds, Weather { near_water, ..weather });
             }
         }
     }

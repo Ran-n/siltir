@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 19:49:09.122377
+#+ Revised: 	2026/12/27 19:49:09.122377
+# ------------------------------------------------------------------------------
+
 [package]
 name = "siltir-realm"
 description = "Everything a world holds, and the deeds that change it"

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:16.534141
++ Revised: 	2026/12/27 19:49:16.534141
+*/
+
 //! Sets each scene, waits for the land and takes the picture.
 
 use crate::plan::{Plan, Scene};
@@ -14,8 +20,14 @@ use siltir_realm::clock::DAY;
 use siltir_ui_animals::sheep::sheep;
 use siltir_ui_player::{Eye, keys::Wish};
 use siltir_ui_screen::theme::Theme;
-use siltir_ui_shared::{Do, FieldChanged, Hand, Homeland, Me, Speech, Stage, Tool, View, Worked, paint};
+use siltir_ui_screen::title::Page;
+use siltir_ui_screen::{WorldLine, Worlds};
+use siltir_ui_shared::{
+    Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, Speech, Stage, Tool, View, Worked, paint,
+    world_is_open,
+};
 use siltir_world::Ground;
+use std::path::PathBuf;
 
 /// Seconds that light and shadows need to settle after a scene is set.
 const SETTLING: f32 = 2.5;
@@ -28,7 +40,8 @@ struct Show {
     /// Seconds and frames since the scene was set.
     waited: (f32, u32),
     step: Step,
-    start: Vec3,
+    /// Where the player began.
+    start: Option<Vec3>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -39,16 +52,22 @@ enum Step {
 }
 
 pub fn build(app: &mut App, plan: Plan) {
-    let start = app.world().resource::<Me>().body.feet;
     let format = TextureFormat::Rgba8UnormSrgb;
     let mut picture = Image::new_target_texture(plan.width, plan.height, format, None);
     picture.texture_descriptor.usage |= TextureUsages::COPY_SRC;
     let picture = app.world_mut().resource_mut::<Assets<Image>>().add(picture);
     let step = Step::Set;
-    app.insert_resource(Show { plan, next: 0, picture, waited: (0.0, 0), step, start });
+    let at_title = plan.seed.is_none();
+    app.insert_resource(Show { plan, next: 0, picture, waited: (0.0, 0), step, start: None });
     app.add_systems(PostStartup, aim_camera);
-    app.add_systems(Update, direct);
-    app.add_systems(PostUpdate, portray.before(TransformSystems::Propagate));
+    if at_title {
+        app.insert_resource(some_worlds());
+        app.add_systems(Update, direct_title);
+    } else {
+        app.add_systems(Update, direct.run_if(world_is_open));
+        let portray = portray.before(TransformSystems::Propagate).run_if(world_is_open);
+        app.add_systems(PostUpdate, portray);
+    }
 }
 
 fn aim_camera(show: Res<Show>, eye: Single<Entity, With<Eye>>, mut commands: Commands) {
@@ -63,15 +82,22 @@ fn bring_sheep(
     mut commands: Commands,
 ) {
     let (homeland, me) = world;
-    let flock = [(1.25, -0.5, 0x00FF_F6E6, 1.0), (-1.45, 0.3, 0x00D8_B4F0, 0.95), (0.75, 1.0, 0x00FF_F6E6, 0.55)];
+    let flock = [
+        (1.25, -0.5, 0x00FF_F6E6, 1.0),
+        (-1.45, 0.3, 0x00D8_B4F0, 0.95),
+        (0.75, 1.0, 0x00FF_F6E6, 0.55),
+    ];
     for (index, (right, back, wool, size)) in flock.into_iter().enumerate() {
         let place = me.body.feet + me.gaze.heading() * Vec3::new(right, 0.0, back);
         let floor = homeland.0.land.floor_below(place + Vec3::Y * 2.0, 5.0).unwrap_or(place.y);
-        let turn = me.gaze.heading() * Quat::from_rotation_y(2.75 + right * 0.22);
+        let turn = me.gaze.heading() * Quat::from_rotation_y(0.3 + right * 0.3);
         commands.spawn((
+            Drawn,
             Mesh3d(meshes.add(sheep(index as u64 + 1, paint(wool)).worked())),
             MeshMaterial3d(worked.0.clone()),
-            Transform::from_translation(place.with_y(floor)).with_rotation(turn).with_scale(Vec3::splat(size)),
+            Transform::from_translation(place.with_y(floor))
+                .with_rotation(turn)
+                .with_scale(Vec3::splat(size)),
         ));
     }
 }
@@ -81,7 +107,10 @@ fn portray(show: Res<Show>, me: Res<Me>, mut eye: Single<&mut Transform, With<Ey
     let scene = show.plan.scenes.get(show.next);
     let Some(round) = scene.and_then(|scene| scene.portrait) else { return };
     let middle = me.body.feet + Vec3::Y * 0.85;
-    let away = me.gaze.heading() * Quat::from_rotation_y(round.to_radians()) * Vec3::Z * if scene.is_some_and(|scene| scene.sheep) { 3.6 } else { 2.3 };
+    let away = me.gaze.heading()
+        * Quat::from_rotation_y(round.to_radians())
+        * Vec3::Z
+        * if scene.is_some_and(|scene| scene.sheep) { 3.6 } else { 2.3 };
     **eye = Transform::from_translation(middle + away + Vec3::Y * 0.35).looking_at(middle, Vec3::Y);
 }
 
@@ -91,6 +120,7 @@ struct Props<'w, 's> {
     homeland: ResMut<'w, Homeland>,
     me: ResMut<'w, Me>,
     hand: ResMut<'w, Hand>,
+    look: ResMut<'w, Look>,
     speech: ResMut<'w, Speech>,
     theme: ResMut<'w, Theme>,
     wish: ResMut<'w, Wish>,
@@ -100,47 +130,103 @@ struct Props<'w, 's> {
     flat: Query<'w, 's, &'static mut Node, Without<ChildOf>>,
 }
 
-fn direct(
+/// Worlds to list on the start screen, which has none of its own here.
+fn some_worlds() -> Worlds {
+    let line = |name: &str, day| WorldLine {
+        folder: PathBuf::from(name),
+        told: Some((name.to_owned(), day)),
+    };
+    Worlds(vec![line("Riverside", 12), line("Hills", 3)])
+}
+
+fn direct_title(
     time: Res<Time<Real>>,
-    stage: Res<State<Stage>>,
+    mut show: ResMut<Show>,
+    mut choices: (ResMut<Look>, ResMut<Speech>, ResMut<Theme>, ResMut<Page>),
+    mut commands: Commands,
+) {
+    let Some(scene) = show.scene(&mut commands) else { return };
+    if show.step == Step::Set {
+        choices.3.set_if_neq(if scene.form { Page::NewWorld } else { Page::Worlds });
+        if let Some(code) = &scene.look {
+            choices.0.set_if_neq(Look::from_code(code));
+        }
+        scene.choose(&mut choices.1, &mut choices.2);
+        show.step = Step::Wait;
+        show.waited = (0.0, 0);
+    }
+    show.wait(&time, &scene, &mut commands);
+}
+
+fn direct(
+    now: (Res<Time<Real>>, Res<State<Stage>>),
     mut show: ResMut<Show>,
     mut props: Props,
     mut commands: Commands,
 ) {
+    let (time, stage) = now;
     if *stage.get() == Stage::Growing {
         return;
     }
-    let Some(scene) = show.plan.scenes.get(show.next).cloned() else {
-        commands.write_message(AppExit::Success);
+    let Some(scene) = show.scene(&mut commands) else { return };
+    let start = *show.start.get_or_insert(props.me.body.feet);
+    let restyled = scene.look.as_deref().map(Look::from_code).filter(|look| *look != *props.look);
+    if let Some(look) = restyled {
+        // The world is drawn again first, and the scene is set once it is there.
+        *props.look = look;
+        props.next.set(Stage::Growing);
         return;
-    };
-    match show.step {
-        Step::Set => {
-            info!("world ready {:.1} s after the start", time.elapsed_secs());
-            props.set(&scene, show.start);
-            if scene.sheep {
-                commands.run_system_cached(bring_sheep);
-            }
-            show.step = Step::Wait;
-            show.waited = (0.0, 0);
+    }
+    if show.step == Step::Set {
+        info!("world ready {:.1} s after the start", time.elapsed_secs());
+        props.set(&scene, start);
+        if scene.sheep {
+            commands.run_system_cached(bring_sheep);
         }
-        Step::Wait => {
-            if scene.lift > 0.0 {
-                props.hover(&scene, show.start);
-            }
-            if time.delta_secs() > 0.4 {
-                warn!("one frame took {:.1} s", time.delta_secs());
-            }
-            show.waited.0 += time.delta_secs();
-            show.waited.1 += 1;
-            if show.waited.0 >= SETTLING + scene.wait {
-                let speed = f64::from(show.waited.1) / f64::from(show.waited.0);
-                info!("{}: {speed:.0} frames a second", scene.file.display());
-                take(&mut commands, &show, &scene);
-                show.step = Step::Taking;
-            }
+        show.step = Step::Wait;
+        show.waited = (0.0, 0);
+    } else if scene.lift > 0.0 {
+        props.hover(&scene, start);
+    }
+    show.wait(&time, &scene, &mut commands);
+}
+
+impl Scene {
+    /// Makes the choices a person makes in the menus.
+    fn choose(&self, speech: &mut Speech, theme: &mut Theme) {
+        if let Some(code) = &self.language {
+            speech.0 = Language::from_code(code);
         }
-        Step::Taking => {}
+        *theme = if self.light { Theme::LIGHT } else { Theme::DARK };
+    }
+}
+
+impl Show {
+    /// The scene to show now. After the last one the program ends.
+    fn scene(&self, commands: &mut Commands) -> Option<Scene> {
+        let scene = self.plan.scenes.get(self.next).cloned();
+        if scene.is_none() {
+            commands.write_message(AppExit::Success);
+        }
+        scene
+    }
+
+    /// Takes the picture once everything has settled.
+    fn wait(&mut self, time: &Time<Real>, scene: &Scene, commands: &mut Commands) {
+        if self.step != Step::Wait {
+            return;
+        }
+        if time.delta_secs() > 0.4 {
+            warn!("one frame took {:.1} s", time.delta_secs());
+        }
+        self.waited.0 += time.delta_secs();
+        self.waited.1 += 1;
+        if self.waited.0 >= SETTLING + scene.wait {
+            let speed = f64::from(self.waited.1) / f64::from(self.waited.0);
+            info!("{}: {speed:.0} frames a second", scene.file.display());
+            take(commands, self, scene);
+            self.step = Step::Taking;
+        }
     }
 }
 
@@ -169,10 +255,7 @@ impl Props<'_, '_> {
         if let Some(tool) = scene.tool.and_then(|number| Tool::ALL.get(number - 1)) {
             self.hand.tool = *tool;
         }
-        if let Some(code) = &scene.language {
-            self.speech.0 = Language::from_code(code);
-        }
-        *self.theme = if scene.light { Theme::LIGHT } else { Theme::DARK };
+        scene.choose(&mut self.speech, &mut self.theme);
         if let Some(hour) = scene.hour {
             let now = f64::from(self.homeland.0.clock.part_of_day());
             let ahead = (f64::from(hour) / 24.0 - now).rem_euclid(1.0) * DAY;
@@ -204,20 +287,14 @@ impl Props<'_, '_> {
 
     fn plant_field(&mut self) {
         let mut chance = Chance::new(5);
-        for row in 0_u8..9 {
-            for column in 0_u8..12 {
-                let at = self.ahead(2.6 + f32::from(row), f32::from(column) - 5.5);
-                let Some(height) = self.homeland.0.land.floor_below(at + Vec3::Y * 2.0, 5.0) else {
-                    continue;
-                };
-                let crop = Crop::ALL[usize::from(column / 3)];
-                let plant = Plant {
-                    crop,
-                    heritage: Heritage::wild(&mut chance),
-                    growth: 0.1 + f32::from(row) * 0.13,
-                };
-                let plant = Plant { growth: plant.growth.min(1.0), ..plant };
-                let moisture = if row % 2 == 0 { 200.0 } else { 0.0 };
+        for number in 0_u8..9 * 12 {
+            let (row, column) = (number / 12, number % 12);
+            let at = self.ahead(2.6 + f32::from(row), f32::from(column) - 5.5);
+            let heritage = Heritage::wild(&mut chance);
+            let growth = (0.1 + f32::from(row) * 0.13).min(1.0);
+            let plant = Plant { crop: Crop::ALL[usize::from(column / 3)], heritage, growth };
+            let moisture = if row % 2 == 0 { 200.0 } else { 0.0 };
+            if let Some(height) = self.homeland.0.land.floor_below(at + Vec3::Y * 2.0, 5.0) {
                 let plot = Plot { height, moisture, plant: Some(plant) };
                 self.homeland.0.field.restore(PlotPos::at(at), plot);
             }

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:10.142490
++ Revised: 	2026/12/27 19:49:10.142490
+*/
+
 //! The `land.bin` file: every changed cell.
 //!
 //! It starts with `SILTLAND`, a format number and the count of cells. Each cell then takes 16
@@ -43,10 +49,11 @@ pub fn read(bytes: &[u8], land: &mut Land) -> Result<(), SaveError> {
     if format > FORMAT {
         return Err(SaveError::TooNew(format));
     }
-    if Ok(cells.len() / RECORD) != usize::try_from(number(header, 12)) || cells.len() % RECORD != 0 {
+    if Ok(cells.len() / RECORD) != usize::try_from(number(header, 12)) || cells.len() % RECORD != 0
+    {
         return Err(broken("is cut short"));
     }
-    for record in cells.chunks_exact(RECORD) {
+    for record in cells.as_chunks::<RECORD>().0 {
         let (pos, index, cell) = cell(record).ok_or_else(|| broken("holds an unknown ground"))?;
         land.restore(pos, index, cell);
     }

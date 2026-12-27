@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:21.639762
++ Revised: 	2026/12/27 19:49:21.639762
+*/
+
 //! Tests of the keys, without a window.
 
 use bevy::prelude::*;

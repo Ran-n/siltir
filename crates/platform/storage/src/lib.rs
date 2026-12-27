@@ -1,11 +1,19 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:16.075897
++ Revised: 	2026/12/27 19:49:16.075897
+*/
+
 //! Where the game keeps things on this computer, and its settings.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 const SETTINGS: &str = "settings.json";
+const WORLDS: &str = "worlds";
 
 /// What a person chose, remembered between games.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -15,6 +23,8 @@ pub struct Settings {
     pub language: Option<String>,
     /// Whether the camera is behind the farmer.
     pub from_behind: bool,
+    /// The name of the look of the game, once someone chose one.
+    pub look: Option<String>,
 }
 
 /// The folder that holds settings and worlds.
@@ -37,10 +47,22 @@ impl Storage {
         Self { folder: folder.to_owned() }
     }
 
-    /// The folder of the world being played.
+    /// The folders of all worlds, the last one saved first.
     #[must_use]
-    pub fn world(&self) -> PathBuf {
-        self.folder.join("worlds").join("home")
+    pub fn worlds(&self) -> Vec<PathBuf> {
+        let Ok(found) = fs::read_dir(self.folder.join(WORLDS)) else { return Vec::new() };
+        let folders = found.flatten().map(|entry| entry.path()).filter(|path| path.is_dir());
+        let mut dated: Vec<_> = folders.map(|path| (last_change(&path), path)).collect();
+        dated.sort_by(|a, b| b.cmp(a));
+        dated.into_iter().map(|(_, path)| path).collect()
+    }
+
+    /// A folder for a new world. It is numbered, because a name can hold anything.
+    #[must_use]
+    pub fn fresh_world(&self) -> PathBuf {
+        let worlds = self.folder.join(WORLDS);
+        let numbered = (1_u32..).map(|number| worlds.join(format!("world-{number}")));
+        numbered.into_iter().find(|path| !path.exists()).unwrap_or(worlds)
     }
 
     /// Reads the settings. Missing or damaged ones count as never chosen.
@@ -60,6 +82,12 @@ impl Storage {
         fs::write(&fresh, serde_json::to_string_pretty(settings)?)?;
         fs::rename(fresh, self.folder.join(SETTINGS))
     }
+}
+
+/// When anything in a folder last changed.
+fn last_change(folder: &Path) -> Option<SystemTime> {
+    let files = fs::read_dir(folder).ok()?.flatten();
+    files.filter_map(|file| file.metadata().ok()?.modified().ok()).max()
 }
 
 /// The code of the system's language, such as `gl-ES`.

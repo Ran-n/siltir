@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.892816
++ Revised: 	2026/12/27 19:49:23.892816
+*/
+
 //! Sculpts smooth bodies out of soft lumps that melt into each other, like clay.
 
 use crate::shape::{Corner, Shape, Stuff};
@@ -80,6 +86,20 @@ impl Sculpture {
         all
     }
 
+    /// Where a line from outside first meets the surface. `way` is a step of one millimetre or so.
+    #[must_use]
+    pub fn touch(&self, from: Vec3, way: Vec3) -> Vec3 {
+        let line = (0_u16..600).map(|step| from + way * f32::from(step));
+        line.clone().find(|at| self.distance(*at) <= 0.0).unwrap_or(from)
+    }
+
+    /// The place nearest to a point that is `above` metres over the surface.
+    #[must_use]
+    pub fn on(&self, near: Vec3, above: f32) -> Vec3 {
+        // Lumps that melt together bend distances a little, so it takes a few steps.
+        (0..6).fold(near, |at, _| at - self.outward(at) * (self.folded(at) - above))
+    }
+
     fn folded(&self, at: Vec3) -> f32 {
         let plain = self.distance(at);
         if self.folds <= 0.0 || plain.abs() > 0.03 || self.nearest(at).stuff != Stuff::Cloth {
@@ -100,30 +120,46 @@ impl Sculpture {
         best.0
     }
 
+    /// The colour at a point: lumps of one stuff run into each other like wet paint, as far as the
+    /// one that melts less.
+    fn blended(&self, at: Vec3, nearest: &Lump) -> Vec3 {
+        let closest = nearest.distance(at);
+        let alike = self.lumps.iter().filter(|lump| lump.stuff == nearest.stuff);
+        let (mut sum, mut whole) = (Vec3::ZERO, 0.0);
+        for lump in alike {
+            let share = (-(lump.distance(at) - closest) * 5.0
+                / lump.melt.min(nearest.melt).max(1e-3))
+            .exp();
+            sum += lump.colour * share;
+            whole += share;
+        }
+        sum / whole
+    }
+
     /// Adds the surface to a shape, with a point about every `fineness` metres.
     pub fn carve(&self, shape: &mut Shape, fineness: f32) {
         if self.lumps.is_empty() {
             return;
         }
         let grid = Grid::around(self, fineness);
-        let mut points = vec![None; grid.count()];
-        for index in 0..grid.count() {
-            let cell = grid.cell(index);
-            if cell.cmplt(grid.size - 1).all() {
-                points[index] = grid.point(cell).map(|at| {
-                    let look = self.nearest(at);
-                    shape.stuff = look.stuff;
-                    let normal = self.outward(at);
-                    shape.corner(Corner { at, normal, uv: Vec2::ZERO, colour: look.colour })
-                });
-            }
-        }
+        let cells = (0..grid.count()).map(|index| grid.cell(index));
+        let points: Vec<Option<u32>> = cells
+            .map(|cell| Some(cell).filter(|cell| cell.cmplt(grid.size - 1).all()))
+            .map(|cell| cell.and_then(|cell| grid.point(cell)).map(|at| self.corner(shape, at)))
+            .collect();
         for index in 0..grid.count() {
             let cell = grid.cell(index);
             if cell.cmpgt(IVec3::ZERO).all() && cell.cmplt(grid.size - 1).all() {
                 grid.join(shape, &points, cell);
             }
         }
+    }
+
+    fn corner(&self, shape: &mut Shape, at: Vec3) -> u32 {
+        let look = self.nearest(at);
+        shape.stuff = look.stuff;
+        let (normal, colour) = (self.outward(at), self.blended(at, look));
+        shape.corner(Corner { at, normal, uv: Vec2::ZERO, colour })
     }
 
     fn outward(&self, at: Vec3) -> Vec3 {
@@ -178,14 +214,13 @@ impl Grid {
     fn point(&self, cell: IVec3) -> Option<Vec3> {
         let corner = |index: i32| IVec3::new(index & 1, index >> 1 & 1, index >> 2);
         let (mut sum, mut count) = (Vec3::ZERO, 0.0);
-        for from in 0..8 {
-            for axis in [1, 2, 4].into_iter().filter(|axis| from & axis == 0) {
-                let (a, b) = (corner(from), corner(from | axis));
-                let (near, far) = (self.depth(cell + a), self.depth(cell + b));
-                if (near < 0.0) != (far < 0.0) {
-                    sum += a.as_vec3().lerp(b.as_vec3(), near / (near - far));
-                    count += 1.0;
-                }
+        let edges = (0..8).flat_map(|from| [1, 2, 4].map(|axis| (from, axis)));
+        for (from, axis) in edges.filter(|(from, axis)| from & axis == 0) {
+            let (a, b) = (corner(from), corner(from | axis));
+            let (near, far) = (self.depth(cell + a), self.depth(cell + b));
+            if (near < 0.0) != (far < 0.0) {
+                sum += a.as_vec3().lerp(b.as_vec3(), near / (near - far));
+                count += 1.0;
             }
         }
         (count > 0.0).then(|| self.corner + (cell.as_vec3() + sum / count) * self.step)
@@ -200,9 +235,10 @@ impl Grid {
             }
             let (side, up) = (ways[(axis + 1) % 3], ways[(axis + 2) % 3]);
             let ring = [cell, cell - side, cell - side - up, cell - up];
-            if let [Some(a), Some(b), Some(c), Some(d)] = ring.map(|at| points[self.index(at)]) {
-                shape.quad(if inside { [a, b, c, d] } else { [a, d, c, b] });
-            }
+            let [Some(a), Some(b), Some(c), Some(d)] = ring.map(|at| points[self.index(at)]) else {
+                continue;
+            };
+            shape.quad(if inside { [a, b, c, d] } else { [a, d, c, b] });
         }
     }
 }

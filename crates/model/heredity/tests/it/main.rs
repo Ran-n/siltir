@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.872878
++ Revised: 	2026/12/27 19:49:07.872878
+*/
+
 //! Tests of how traits are passed on.
 
 use proptest::prelude::*;

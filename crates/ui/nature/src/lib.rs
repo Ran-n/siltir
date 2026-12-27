@@ -1,9 +1,19 @@
-//! Draws the sky and everything that grows by itself: grass, trees, flowers and rocks.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.914853
++ Revised: 	2026/12/27 19:49:18.914853
+*/
+
+//! Draws the sky and everything that grows by itself.
+//!
+//! Nothing here is only for show: flowers, tall grass, sticks, trees and rocks all come from the
+//! world itself, and are gone once a player takes them.
 
 pub mod foliage;
 pub mod grass;
-pub mod plants;
+pub mod rocks;
 pub mod sky;
+pub mod small;
 pub mod trees;
 pub mod woods;
 

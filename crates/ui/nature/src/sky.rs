@@ -1,10 +1,18 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:19.088511
++ Revised: 	2026/12/27 19:49:19.088511
+*/
+
 //! Sun, moon, sky and clouds.
 
 use bevy::asset::embedded_asset;
 use bevy::camera::Exposure;
 use bevy::light::atmosphere::ScatteringMedium;
 use bevy::light::light_consts::lux;
-use bevy::light::{Atmosphere, CascadeShadowConfigBuilder, DirectionalLightShadowMap, NotShadowCaster, SunDisk};
+use bevy::light::{
+    Atmosphere, CascadeShadowConfigBuilder, DirectionalLightShadowMap, NotShadowCaster, SunDisk,
+};
 use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
@@ -78,10 +86,7 @@ pub fn build(app: &mut App) {
     app.insert_resource(GlobalAmbientLight::NONE);
     app.insert_resource(DirectionalLightShadowMap { size: 4096 });
     app.add_systems(Startup, (raise_sky, raise_clouds));
-    app.add_systems(
-        Update,
-        (turn_sky, light_clouds).run_if(world_is_open),
-    );
+    app.add_systems(Update, (turn_sky, light_clouds).run_if(world_is_open));
 }
 
 fn raise_sky(mut commands: Commands, mut mediums: ResMut<Assets<ScatteringMedium>>) {

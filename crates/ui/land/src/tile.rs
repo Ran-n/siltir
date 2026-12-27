@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.311238
++ Revised: 	2026/12/27 19:49:18.311238
+*/
+
 //! Which squares of land to draw, and how finely.
 //!
 //! The land is a grid of large squares. A square near the player is drawn as sixteen smaller and

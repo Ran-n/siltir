@@ -1,7 +1,13 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.132825
++ Revised: 	2026/12/27 19:49:18.132825
+*/
+
 //! Brings real ground into memory in the background, column by column.
 
-use crate::piece::{Surroundings, climate, neighbours};
 use crate::palette::Climate;
+use crate::piece::{Surroundings, climate, neighbours};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy::tasks::futures::check_ready;
@@ -90,13 +96,13 @@ pub struct Quarry {
     outdated: HashSet<ChunkPos>,
 }
 
+fn in_background<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Task<T> {
+    AsyncComputeTaskPool::get().spawn(async move { work() })
+}
+
 impl Quarry {
     /// Starts work on whatever the columns miss, in the order given.
-    pub fn dig<'a>(
-        &mut self,
-        land: &Land,
-        columns: impl Iterator<Item = (IVec2, &'a Column)>,
-    ) {
+    pub fn dig<'a>(&mut self, land: &Land, columns: impl Iterator<Item = (IVec2, &'a Column)>) {
         for pos in columns.flat_map(|(at, column)| column.missing(at)) {
             if self.growing.len() >= GROWING || self.drawing.len() >= DRAWING {
                 return;
@@ -105,8 +111,7 @@ impl Quarry {
                 continue;
             }
             if let Some(around) = Surroundings::gather(land, pos) {
-                let task = AsyncComputeTaskPool::get().spawn(async move { around.surface() });
-                self.drawing.insert(pos, task);
+                self.drawing.insert(pos, in_background(move || around.surface()));
             } else {
                 self.grow_around(land, pos);
             }
@@ -117,7 +122,7 @@ impl Quarry {
         for near in neighbours(pos).filter(|near| land.loaded(*near).is_none()) {
             self.growing.entry(near).or_insert_with(|| {
                 let (strata, edits) = (land.strata(), land.edits_of(near));
-                AsyncComputeTaskPool::get().spawn(async move { grow_chunk(&strata, near, &edits) })
+                in_background(move || grow_chunk(&strata, near, &edits))
             });
         }
     }
@@ -131,9 +136,8 @@ impl Quarry {
 
     /// Puts finished chunks into the land and hands out finished surfaces.
     pub fn collect(&mut self, land: &mut Land) -> Vec<(ChunkPos, Surface)> {
-        self.growing.retain(|pos, task| {
-            check_ready(task).map(|cells| land.keep(*pos, cells)).is_none()
-        });
+        self.growing
+            .retain(|pos, task| check_ready(task).map(|cells| land.keep(*pos, cells)).is_none());
         let mut surfaces = Vec::new();
         self.drawing.retain(|pos, task| {
             check_ready(task).map(|surface| surfaces.push((*pos, surface))).is_none()

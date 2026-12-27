@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:08.774998
++ Revised: 	2026/12/27 19:49:08.774998
+*/
+
 //! Walking, jumping, climbing slopes and swimming.
 
 use glam::{Quat, Vec2, Vec3};
@@ -69,8 +75,9 @@ impl Body {
         self.feet + Vec3::Y * EYES
     }
 
-    /// Moves by one step of time. Steps should be short: a sixtieth of a second is good.
-    pub fn step(&mut self, land: &impl Solid, heading: Quat, intent: Intent, seconds: f32) {
+    /// Moves by one step of time, facing `heading`. Steps should be short: a sixtieth of a second is good.
+    pub fn step(&mut self, land: &impl Solid, going: (Quat, Intent), seconds: f32) {
+        let (heading, intent) = going;
         let deep = self.feet + Vec3::Y * FLOATING;
         self.swims = !self.on_ground && land.is_water(deep);
         self.steer(heading, intent, seconds);
@@ -121,13 +128,12 @@ impl Body {
     /// Pushes the body out of the ground around it. Returns whether it touched any.
     fn push_out(&mut self, land: &impl Solid) -> bool {
         let mut touched = false;
-        for height in [GIRTH, 0.95, 1.55] {
-            for way in WAYS {
-                let point = self.feet + Vec3::Y * height + way.normalize() * GIRTH;
-                let depth = (land.density(point) - 0.5) * CELL;
-                if depth <= 0.0 {
-                    continue;
-                }
+        let spots = [GIRTH, 0.95, 1.55].into_iter();
+        for spot in spots.flat_map(|height| WAYS.map(|way| (height, way))) {
+            let (height, way) = spot;
+            let point = self.feet + Vec3::Y * height + way.normalize() * GIRTH;
+            let depth = (land.density(point) - 0.5) * CELL;
+            if depth > 0.0 {
                 touched = true;
                 self.leave(outward(land, point), depth);
             }

@@ -1,8 +1,17 @@
-//! Deeds: digging, filling, levelling, tilling, sowing, watering and harvesting.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.389751
++ Revised: 	2026/12/27 19:49:09.389751
+*/
+
+//! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
 
 use crate::belongings::Belongings;
 use crate::clock::Clock;
-use glam::{Vec2, Vec3};
+use crate::finds::Find;
+use crate::taken::Taken;
+use crate::wilds::columns_at;
+use glam::{IVec2, Vec2, Vec3};
 use siltir_farming::{Crop, Field, Plot, PlotPos, Weather};
 use siltir_heredity::Chance;
 use siltir_world::{ChunkPos, Ground, Land, WATER_LEVEL, Warmth, WorldSeed};
@@ -24,6 +33,17 @@ pub enum Deed {
     Sow(Vec3, Crop),
     Water(Vec3),
     Harvest(Vec3),
+    /// Picks up the small thing on a square metre.
+    Gather(IVec2),
+    /// Strikes the tree or rock of a square.
+    Strike(IVec2, Edge),
+}
+
+/// What a blow is struck with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edge {
+    Axe,
+    Other,
 }
 
 /// What there is to tell the player about a deed.
@@ -35,7 +55,11 @@ pub enum News {
     Tilled,
     Sown(Crop),
     Watered,
-    Harvested { crop: Crop, amount: u32, crossed: bool },
+    Harvested {
+        crop: Crop,
+        amount: u32,
+        crossed: bool,
+    },
     /// There is not a whole earth of that kind in the bag.
     NoEarth,
     NoSeeds(Crop),
@@ -43,6 +67,18 @@ pub enum News {
     PoorSoil,
     NotTilled,
     NotRipe,
+    Gathered {
+        find: Find,
+        amount: u32,
+    },
+    /// A tree or rock was struck and still stands.
+    Struck,
+    /// A rock broke into whole earths of stone.
+    Broken {
+        stones: u32,
+    },
+    /// A tree only falls to an axe.
+    NeedsAxe,
 }
 
 /// What a deed did.
@@ -54,6 +90,8 @@ pub struct Outcome {
     pub redraw: HashSet<ChunkPos>,
     /// Whether the fields look different.
     pub field_changed: bool,
+    /// The columns of chunks where something wild is gone.
+    pub grown: HashSet<IVec2>,
 }
 
 impl Outcome {
@@ -71,6 +109,7 @@ impl Outcome {
 pub struct Realm {
     pub land: Land,
     pub field: Field,
+    pub taken: Taken,
     pub clock: Clock,
     pub chance: Chance,
 }
@@ -82,19 +121,21 @@ impl Realm {
         Self {
             land: Land::new(seed),
             field: Field::default(),
+            taken: Taken::default(),
             clock: Clock::default(),
             chance: Chance::new(seed.stream(90)),
         }
     }
 
-    /// Lets time pass for the day and the fields.
+    /// Lets time pass for the day, the fields and what grows wild.
     pub fn pass(&mut self, seconds: f32) {
         self.clock.pass(seconds);
         self.tend(seconds);
     }
 
-    /// Lets the fields alone grow. It looks at every plot, so once a second is often enough.
-    pub fn tend(&mut self, seconds: f32) {
+    /// Lets only plants grow. It looks at every plot, so once a second is often enough. The answer
+    /// is the columns of chunks where something wild is back.
+    pub fn tend(&mut self, seconds: f32) -> HashSet<IVec2> {
         let (strata, warmth) = (self.land.strata(), Warmth::new(self.land.seed()));
         let hour = self.clock.part_of_day();
         self.field.grow(seconds, |pos, plot| {
@@ -105,25 +146,29 @@ impl Realm {
                 .any(|way| strata.landforms.at(place + *way * SEEPS).height < WATER_LEVEL);
             Weather { degrees: warmth.at(&strata, middle, hour), near_water }
         });
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "136 years")]
+        let back = self.taken.grow_back(self.clock.seconds() as u32);
+        let middle = |spot: IVec2| Vec3::new(spot.x as f32 + 0.5, 0.0, spot.y as f32 + 0.5);
+        back.into_iter().flat_map(|spot| columns_at(middle(spot))).collect()
     }
 
     /// Does a deed, taking from and giving to the player's belongings.
     pub fn perform(&mut self, deed: Deed, own: &mut Belongings) -> Outcome {
         match deed {
             Deed::Dig(aim) => {
-                let redraw = self.land.dig(aim, &mut own.bag);
-                self.after_groundwork(redraw, News::Dug)
+                self.groundwork(aim, own, |land, own| (land.dig(aim, &mut own.bag), News::Dug))
             }
             Deed::Fill(aim, ground) => self.fill(aim, ground, own),
-            Deed::Level(aim, height) => {
-                let redraw = self.land.level(aim, height, &mut own.bag);
-                self.after_groundwork(redraw, News::Levelled)
-            }
-            Deed::Till(aim) => self.till(aim),
+            Deed::Level(aim, height) => self.groundwork(aim, own, |land, own| {
+                (land.level(aim, height, &mut own.bag), News::Levelled)
+            }),
+            Deed::Till(aim) => self.till(aim, own),
             Deed::Sow(aim, crop) => self.sow(aim, crop, own),
             Deed::Water(aim) if self.field.water(PlotPos::at(aim)) => Outcome::field(News::Watered),
             Deed::Water(_) => Outcome::tell(News::NotTilled),
             Deed::Harvest(aim) => self.harvest(aim, own),
+            Deed::Gather(spot) => self.gather(spot, own),
+            Deed::Strike(spot, edge) => self.strike(spot, edge, own),
         }
     }
 
@@ -138,11 +183,18 @@ impl Realm {
         if own.bag.earths(ground) == 0 {
             return Outcome::tell(News::NoEarth);
         }
-        let redraw = self.land.fill(aim, ground, &mut own.bag);
-        self.after_groundwork(redraw, News::Filled)
+        self.groundwork(aim, own, |land, own| (land.fill(aim, ground, &mut own.bag), News::Filled))
     }
 
-    fn after_groundwork(&mut self, redraw: HashSet<ChunkPos>, news: News) -> Outcome {
+    /// Changes the ground, and then whatever stood on it.
+    fn groundwork(
+        &mut self,
+        aim: Vec3,
+        own: &mut Belongings,
+        work: impl FnOnce(&mut Land, &mut Belongings) -> (HashSet<ChunkPos>, News),
+    ) -> Outcome {
+        let rooted = self.rooted_at(aim);
+        let (redraw, news) = work(&mut self.land, own);
         if redraw.is_empty() {
             return Outcome::default();
         }
@@ -150,15 +202,21 @@ impl Realm {
         let before = self.field.plots().count();
         self.field.keep_where(|pos, plot| is_still_there(land, &redraw, pos, plot));
         let field_changed = self.field.plots().count() != before;
-        Outcome { news: Some(news), redraw, field_changed }
+        let grown = self.save_uprooted(rooted, own);
+        Outcome { news: Some(news), redraw, field_changed, grown }
     }
 
-    fn till(&mut self, aim: Vec3) -> Outcome {
+    fn till(&mut self, aim: Vec3, own: &mut Belongings) -> Outcome {
         let pos = PlotPos::at(aim);
         let Some(height) = self.soil_height(pos, aim.y) else {
             return Outcome::tell(News::PoorSoil);
         };
-        if self.field.till(pos, height) { Outcome::field(News::Tilled) } else { Outcome::default() }
+        // Turning the soil frees whatever grew there, and the farmer keeps it.
+        let grown = self.gather(IVec2::new(pos.x, pos.z), own).grown;
+        if !self.field.till(pos, height) {
+            return Outcome { grown, ..Outcome::default() };
+        }
+        Outcome { grown, ..Outcome::field(News::Tilled) }
     }
 
     /// The height of a plot, if its ground is fertile, dry and gentle enough.

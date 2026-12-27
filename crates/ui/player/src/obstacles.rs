@@ -1,8 +1,15 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:21.217660
++ Revised: 	2026/12/27 19:49:21.217660
+*/
+
 //! Tree trunks and rocks, which nobody can walk through.
 
 use bevy::prelude::*;
 use siltir_player::Solid;
-use siltir_ui_shared::{Homeland, LandChanged, Me, world_is_open};
+use siltir_ui_shared::style::renewed;
+use siltir_ui_shared::{Homeland, LandChanged, Me, WildChanged, world_is_open};
 use siltir_world::scatter::{Kind, PATCH, Scatter, Thing};
 use siltir_world::{CELL, Land};
 
@@ -10,7 +17,7 @@ use siltir_world::{CELL, Land};
 #[derive(Resource, Default)]
 pub struct Obstacles {
     patch: Option<IVec2>,
-    things: Vec<Thing>,
+    pub things: Vec<Thing>,
 }
 
 /// The land together with what stands on it.
@@ -31,8 +38,7 @@ impl Solid for Standing<'_> {
 }
 
 /// How much of a tree or rock is around a point, from 0 to 1.
-fn density_of(thing: &Thing, point: Vec3) -> f32 {
-    let Some(girth) = thing.girth() else { return 0.0 };
+pub fn density_of(thing: &Thing, point: Vec3) -> f32 {
     let away = point - thing.at;
     let distance = if thing.kind == Kind::Rock {
         (away - Vec3::Y * 0.1).length()
@@ -41,25 +47,22 @@ fn density_of(thing: &Thing, point: Vec3) -> f32 {
     } else {
         return 0.0;
     };
-    ((girth - distance) / CELL + 0.5).clamp(0.0, 1.0)
+    ((thing.girth() - distance) / CELL + 0.5).clamp(0.0, 1.0)
 }
 
 pub fn build(app: &mut App) {
-    app.init_resource::<Obstacles>();
-    app.add_systems(
-        FixedPreUpdate,
-        look_around.run_if(world_is_open),
-    );
+    renewed::<Obstacles>(app);
+    app.add_systems(FixedPreUpdate, look_around.run_if(world_is_open));
 }
 
 fn look_around(
     mut obstacles: ResMut<Obstacles>,
-    mut changes: MessageReader<LandChanged>,
+    mut changes: (MessageReader<LandChanged>, MessageReader<WildChanged>),
     homeland: Res<Homeland>,
     me: Res<Me>,
 ) {
     let patch = (me.body.feet.xz() / PATCH).floor().as_ivec2();
-    let changed = changes.read().count() > 0;
+    let changed = changes.0.read().count() + changes.1.read().count() > 0;
     if obstacles.patch == Some(patch) && !changed {
         return;
     }
@@ -68,7 +71,7 @@ fn look_around(
     let things = (0..9)
         .map(|index| patch + IVec2::new(index % 3 - 1, index / 3 - 1))
         .flat_map(|near| scatter.patch(&strata, near))
-        .filter(|thing| thing.girth().is_some() && thing.stands(land))
+        .filter(|thing| homeland.0.stands(thing))
         .collect();
     *obstacles = Obstacles { patch: Some(patch), things };
 }

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:21.134516
++ Revised: 	2026/12/27 19:49:21.134516
+*/
+
 //! The player on the screen: keys and mouse, the camera, the farmer and the tool in hand.
 
 pub mod aim;

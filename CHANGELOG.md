@@ -12,8 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added digging, putting down and levelling. One spadeful is always exactly one earth.
 - Added fields: tilling, sowing, watering and harvesting wheat, cabbage, pumpkin and duskbell.
 - Added breeding of crops: ripe neighbours cross, and their seeds carry bounty, vigour, hardiness and colour from both.
+- Added gathering: tall grass, five kinds of flowers, mushrooms, sticks and pebbles can be picked up, and plants grow back
+  after four days.
+- Added an axe that fells trees for wood, and rocks that break into stone.
+- Added a realistic and a cartoon look, switched on the start screen or in the pause menu.
+- Added a start screen that lists the saved worlds and creates new ones with a name and a seed.
 - Added temperature by region, height, hour and depth, which speeds up or holds back crops.
-- Added day and night, sky, clouds, stars, grass that moves in the wind, trees, rocks and flowers.
+- Added day and night, sky, clouds, stars, and grass that moves in the wind.
 - Added walking, running, jumping and swimming, in first and third person.
 - Added saving on pause, on leaving and every two minutes.
 - Added Galician and English, and colours that follow the system's light or dark theme.
+- Added a Windows installer and a portable copy.

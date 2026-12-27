@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:16.348073
++ Revised: 	2026/12/27 19:49:16.348073
+*/
+
 //! Takes pictures of the running game without opening a window.
 //!
 //! `siltir-look <plan.json>` plays a list of scenes in one unsaved world and writes a picture of
@@ -32,7 +38,8 @@ fn main() -> AppExit {
         .set(window)
         .disable::<WinitPlugin>()
         .add(ScheduleRunnerPlugin::run_loop(Duration::ZERO));
-    let mut app = game(engine, Launch::unsaved(WorldSeed(plan.seed)));
+    let launch = plan.seed.map(|seed| Launch::unsaved(WorldSeed(seed))).unwrap_or_default();
+    let mut app = game(engine, launch);
     stage::build(&mut app, plan);
     app.run()
 }

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.498708
++ Revised: 	2026/12/27 19:49:23.498708
+*/
+
 //! Repeatable luck, for looks that must come out the same every time.
 
 use siltir_world::seed::mix;

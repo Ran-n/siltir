@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:10.849417
++ Revised: 	2026/12/27 19:49:10.849417
+*/
+
 //! The hidden grid under the smooth land: what each small cube holds and where it is.
 
 use glam::{IVec3, Vec3};
@@ -150,4 +156,12 @@ impl ChunkPos {
     pub fn first_cell(self) -> IVec3 {
         self.0 * CHUNK
     }
+}
+
+/// Every place in a cube whose sides all run over `side`, in the order of [`index_in_chunk`].
+pub(crate) fn cube(side: std::ops::Range<i32>) -> impl Iterator<Item = IVec3> {
+    let (rows, layers) = (side.clone(), side.clone());
+    layers
+        .flat_map(move |z| rows.clone().map(move |y| (y, z)))
+        .flat_map(move |(y, z)| side.clone().map(move |x| IVec3::new(x, y, z)))
 }

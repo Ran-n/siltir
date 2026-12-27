@@ -1,14 +1,15 @@
-//! Pictures of leaves and needles, drawn in code and laid on the cards that trees are made of.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.744488
++ Revised: 	2026/12/27 19:49:18.744488
+*/
 
+//! Small leaves with veins, and pine needles.
+
+use super::{SIZE, grey};
 use bevy::prelude::*;
 use siltir_ui_shared::Dice;
 use siltir_ui_shared::canvas::Canvas;
-
-const SIZE: u16 = 512;
-
-fn grey(light: f32) -> Color {
-    Color::srgb(light, light, light)
-}
 
 /// A bunch of leaves, in greys that the tree gives its colour to.
 #[must_use]
@@ -35,7 +36,11 @@ fn leaf_at(canvas: &mut Canvas, middle: Vec2, along: Vec2, light: f32) {
         // Two arcs that meet in a point at either end.
         (y.abs() - (1.0 - x * x).max(-0.5)) * wide * 0.8
     });
-    canvas.line(grey(light * 0.8), [middle - along * long * 0.8, middle + along * long * 0.7], 0.0025);
+    canvas.line(
+        grey(light * 0.8),
+        [middle - along * long * 0.8, middle + along * long * 0.7],
+        0.0025,
+    );
     for vein in 1_u8..5 {
         let foot = middle + along * long * (f32::from(vein) * 0.34 - 0.95);
         for flip in [-1.0, 1.0] {

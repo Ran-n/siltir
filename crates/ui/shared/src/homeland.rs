@@ -1,10 +1,17 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.710322
++ Revised: 	2026/12/27 19:49:23.710322
+*/
+
 //! The world being played, and the one road by which it changes.
 
 use crate::stage::Stage;
 use bevy::prelude::*;
 use siltir_player::{Body, Gaze};
 use siltir_realm::{Belongings, Deed, News, Realm};
-use siltir_world::ChunkPos;
+use siltir_world::scatter::Thing;
+use siltir_world::{ChunkPos, Wild};
 use std::collections::HashSet;
 
 /// The world being played.
@@ -34,6 +41,15 @@ pub struct Aimed {
     pub point: Vec3,
     /// The way the ground faces there.
     pub up: Vec3,
+    /// What grows or stands in sight, closer than the ground.
+    pub caught: Option<Caught>,
+}
+
+/// Something wild that the player aims at.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Caught {
+    Small(Wild),
+    Large(Thing),
 }
 
 /// What the player aims at, if anything is close enough.
@@ -52,6 +68,10 @@ pub struct LandChanged(pub HashSet<ChunkPos>);
 #[derive(Message, Clone, Copy, Debug)]
 pub struct FieldChanged;
 
+/// Something wild was taken or grew back in these columns of chunks.
+#[derive(Message, Clone, Debug)]
+pub struct WildChanged(pub HashSet<IVec2>);
+
 /// Something to tell the player.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Told(pub News);
@@ -66,14 +86,23 @@ pub fn build(app: &mut App) {
     app.add_message::<Do>()
         .add_message::<LandChanged>()
         .add_message::<FieldChanged>()
+        .add_message::<WildChanged>()
         .add_message::<Told>()
+        .add_systems(OnEnter(Stage::Title), close)
         .add_systems(Update, (perform, pass_time).chain().run_if(in_state(Stage::Playing)));
+}
+
+fn close(mut commands: Commands, mut aim: ResMut<Aim>) {
+    commands.remove_resource::<Homeland>();
+    commands.remove_resource::<Me>();
+    aim.0 = None;
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
 struct Heralds<'w> {
     land: MessageWriter<'w, LandChanged>,
     field: MessageWriter<'w, FieldChanged>,
+    wild: MessageWriter<'w, WildChanged>,
     news: MessageWriter<'w, Told>,
 }
 
@@ -91,17 +120,28 @@ fn perform(
         if outcome.field_changed {
             heralds.field.write(FieldChanged);
         }
+        if !outcome.grown.is_empty() {
+            heralds.wild.write(WildChanged(outcome.grown));
+        }
         if let Some(news) = outcome.news {
             heralds.news.write(Told(news));
         }
     }
 }
 
-fn pass_time(time: Res<Time>, mut homeland: ResMut<Homeland>, mut untended: Local<f32>) {
+fn pass_time(
+    time: Res<Time>,
+    mut homeland: ResMut<Homeland>,
+    mut untended: Local<f32>,
+    mut wild: MessageWriter<WildChanged>,
+) {
     homeland.0.clock.pass(time.delta_secs());
     *untended += time.delta_secs();
     if *untended >= 1.0 {
-        homeland.0.tend(*untended);
+        let back = homeland.0.tend(*untended);
+        if !back.is_empty() {
+            wild.write(WildChanged(back));
+        }
         *untended = 0.0;
     }
 }

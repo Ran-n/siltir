@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:22.967589
++ Revised: 	2026/12/27 19:49:22.967589
+*/
+
 //! Colours and letters, light or dark as the system is.
 
 use bevy::prelude::*;
@@ -76,6 +82,8 @@ pub struct Letters {
 /// How a text looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
+    /// The name of the game.
+    Name,
     Title,
     Strong,
     Body,
@@ -87,6 +95,7 @@ impl Letters {
     #[must_use]
     pub fn style(&self, style: Style, role: Role) -> impl Bundle + use<> {
         let (font, size) = match style {
+            Style::Name => (&self.bold, 84.0),
             Style::Title => (&self.bold, 34.0),
             Style::Strong => (&self.bold, 19.0),
             Style::Body => (&self.plain, 18.0),

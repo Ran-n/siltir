@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.272915
++ Revised: 	2026/12/27 19:49:07.272915
+*/
+
 //! Seeds, and the pouch they are carried in.
 
 use crate::crop::Crop;

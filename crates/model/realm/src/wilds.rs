@@ -1,0 +1,153 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.763134
++ Revised: 	2026/12/27 19:49:09.763134
+*/
+
+//! What grows and lies on the land by itself, and how a player gets it.
+
+use crate::belongings::Belongings;
+use crate::clock::DAY;
+use crate::deed::{Edge, News, Outcome, Realm};
+use crate::finds::Find;
+use glam::{IVec2, Vec2, Vec3};
+use siltir_farming::PlotPos;
+use siltir_world::scatter::{Kind, SPACING, Scatter, Thing};
+use siltir_world::{CHUNK_METRES, CellPos, ChunkPos, Ground, Land, SPADE, Wild};
+use std::collections::HashSet;
+
+/// Days until a plant that was picked is back.
+const REGROWTH: f64 = 4.0;
+
+/// The column of chunks a place is in.
+#[must_use]
+pub fn column_of(place: Vec2) -> IVec2 {
+    (place / CHUNK_METRES).floor().as_ivec2()
+}
+
+/// The columns whose drawing a thing at a point can be part of. Close to an edge that is two or
+/// more, because drawn ground reaches a little over it.
+pub(crate) fn columns_at(point: Vec3) -> HashSet<IVec2> {
+    let place = Vec2::new(point.x, point.z);
+    let corners = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)];
+    corners.iter().map(|(x, z)| column_of(place + Vec2::new(*x, *z) * 0.6)).collect()
+}
+
+/// Whether the ground a small thing grew on is still there, and where its top is now.
+fn footing(land: &Land, wild: &Wild) -> Option<f32> {
+    if land.edits_of(ChunkPos::at(wild.at)).is_empty() {
+        return Some(wild.at.y);
+    }
+    let floor = land.floor_below(wild.at + Vec3::Y * 0.9, 1.5)?;
+    let under = land.cell(CellPos::at(wild.at.with_y(floor - 0.2)));
+    let lives = !wild.kind.needs_turf() || under.ground == Ground::Turf;
+    ((floor - wild.at.y).abs() < 0.45 && lives).then_some(floor)
+}
+
+/// Everything that stood around a place before the ground there was changed.
+pub struct Rooted {
+    wilds: Vec<Wild>,
+    things: Vec<Thing>,
+}
+
+impl Realm {
+    /// The small thing on a square metre, if it has one that nobody took.
+    #[must_use]
+    pub fn wild(&self, spot: IVec2) -> Option<Wild> {
+        let plot = PlotPos { x: spot.x, z: spot.y };
+        if self.taken.has_wild(spot) || self.field.plot(plot).is_some() {
+            return None;
+        }
+        let wild = Scatter::new(self.land.seed()).wild(&self.land.strata(), spot)?;
+        let floor = footing(&self.land, &wild)?;
+        Some(Wild { at: wild.at.with_y(floor), ..wild })
+    }
+
+    /// The tree or rock of a square, if it has one that still stands.
+    #[must_use]
+    pub fn thing(&self, spot: IVec2) -> Option<Thing> {
+        let thing = Scatter::new(self.land.seed()).thing(&self.land.strata(), spot)?;
+        self.stands(&thing).then_some(thing)
+    }
+
+    /// Whether nobody felled a tree or rock, or dug the ground away from under it.
+    #[must_use]
+    pub fn stands(&self, thing: &Thing) -> bool {
+        let untouched = || self.land.edits_of(ChunkPos::at(thing.at)).is_empty();
+        !self.taken.has_felled(thing.spot) && (untouched() || thing.stands(&self.land))
+    }
+
+    pub(crate) fn gather(&mut self, spot: IVec2, own: &mut Belongings) -> Outcome {
+        let Some(wild) = self.wild(spot) else { return Outcome::default() };
+        let find = self.pick(&wild, own);
+        let grown = columns_at(wild.at);
+        Outcome { news: Some(News::Gathered { find, amount: 1 }), grown, ..Outcome::default() }
+    }
+
+    fn pick(&mut self, wild: &Wild, own: &mut Belongings) -> Find {
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "136 years")]
+        let back = (self.clock.seconds() + REGROWTH * DAY) as u32;
+        self.taken.take(wild.spot, wild.kind.comes_back().then_some(back));
+        let find = Find::from(wild.kind);
+        own.keep(find, 1);
+        find
+    }
+
+    pub(crate) fn strike(&mut self, spot: IVec2, edge: Edge, own: &mut Belongings) -> Outcome {
+        let Some(thing) = self.thing(spot) else { return Outcome::default() };
+        if thing.kind.is_tree() && edge != Edge::Axe {
+            return Outcome { news: Some(News::NeedsAxe), ..Outcome::default() };
+        }
+        if !self.taken.strike(spot) {
+            return Outcome { news: Some(News::Struck), ..Outcome::default() };
+        }
+        let news = self.bring_down(&thing, own);
+        let grown = columns_at(thing.at);
+        Outcome { news: Some(news), grown, ..Outcome::default() }
+    }
+
+    fn bring_down(&mut self, thing: &Thing, own: &mut Belongings) -> News {
+        self.taken.fell(thing.spot);
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "2 to 8")]
+        let amount = |each: f32| (each * thing.size).round().max(1.0) as u32;
+        if thing.kind == Kind::Rock {
+            own.bag.add(Ground::Stone, amount(3.0) * SPADE);
+            return News::Broken { stones: amount(3.0) };
+        }
+        let wood = amount(if thing.kind == Kind::Pine { 6.0 } else { 4.0 });
+        own.keep(Find::Wood, wood);
+        own.keep(Find::Stick, 2);
+        News::Gathered { find: Find::Wood, amount: wood }
+    }
+
+    /// Everything close enough to a point to lose its ground when a spade goes in there.
+    pub(crate) fn rooted_at(&self, aim: Vec3) -> Rooted {
+        let place = Vec2::new(aim.x, aim.z);
+        let around = |middle: IVec2| {
+            (0..9).map(move |index| middle + IVec2::new(index % 3 - 1, index / 3 - 1))
+        };
+        let wilds = around(place.floor().as_ivec2()).filter_map(|spot| self.wild(spot)).collect();
+        let square = (place / SPACING).floor().as_ivec2();
+        let things = around(square).filter_map(|spot| self.thing(spot)).collect();
+        Rooted { wilds, things }
+    }
+
+    /// Gives the player what lost its ground, so that no spade ever destroys anything. The answer
+    /// is where the land looks different.
+    pub(crate) fn save_uprooted(&mut self, before: Rooted, own: &mut Belongings) -> HashSet<IVec2> {
+        let mut grown = HashSet::new();
+        for wild in before.wilds {
+            if self.wild(wild.spot).is_none() {
+                self.pick(&wild, own);
+                grown.extend(columns_at(wild.at));
+            }
+        }
+        for thing in before.things {
+            if !self.stands(&thing) {
+                self.bring_down(&thing, own);
+                grown.extend(columns_at(thing.at));
+            }
+        }
+        grown
+    }
+}

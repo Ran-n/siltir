@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:17.575543
++ Revised: 	2026/12/27 19:49:17.575543
+*/
+
 //! Draws the land: fine and diggable around the player, coarser towards the horizon.
 
 pub mod drape;

@@ -1,7 +1,13 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:22.780579
++ Revised: 	2026/12/27 19:49:22.780579
+*/
+
 //! Short messages about what just happened.
 
 use crate::theme::{Letters, Role, Style, sheet};
-use crate::words::crop_name;
+use crate::words::{crop_name, find_name};
 use bevy::prelude::*;
 use siltir_language::Text as Words;
 use siltir_realm::News;
@@ -43,12 +49,12 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
 }
 
 fn tell(
-    time: Res<Time>,
-    speech: Res<Speech>,
+    now: (Res<Time>, Res<Speech>),
     mut heard: (MessageReader<Told>, MessageReader<Notice>),
     mut sheet: Single<(&mut NewsSheet, &mut Visibility)>,
     mut words: Single<&mut Text, With<NewsWords>>,
 ) {
+    let (time, speech) = now;
     let news = heard.0.read().filter_map(|told| write(*speech, told.0)).last();
     let notice = heard.1.read().last().map(|notice| speech.say(notice.0).to_owned());
     if let Some(said) = notice.or(news) {
@@ -65,14 +71,27 @@ fn tell(
 pub fn write(speech: Speech, news: News) -> Option<String> {
     let plain = |words: Words| Some(speech.say(words).to_owned());
     match news {
-        News::Dug | News::Filled | News::Levelled | News::Tilled | News::Sown(_) | News::Watered => {
-            None
-        }
+        News::Dug
+        | News::Filled
+        | News::Levelled
+        | News::Tilled
+        | News::Sown(_)
+        | News::Watered
+        | News::Struck => None,
         News::Harvested { crop, amount, crossed } => {
             let words = if crossed { Words::HarvestedCrossed } else { Words::Harvested };
             let name = speech.say(crop_name(crop)).to_lowercase();
             Some(speech.say_with(words, &[&amount.to_string(), &name]))
         }
+        News::Gathered { find, amount } => {
+            let name = speech.say(find_name(find)).to_lowercase();
+            Some(speech.say_with(Words::Gathered, &[&amount.to_string(), &name]))
+        }
+        News::Broken { stones } => {
+            let name = speech.say(Words::Stone).to_lowercase();
+            Some(speech.say_with(Words::Gathered, &[&stones.to_string(), &name]))
+        }
+        News::NeedsAxe => plain(Words::NeedsAxe),
         News::NoEarth => plain(Words::NoEarth),
         News::NoSeeds(crop) => {
             let name = speech.say(crop_name(crop)).to_lowercase();

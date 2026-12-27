@@ -1,7 +1,14 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.024582
++ Revised: 	2026/12/27 19:49:18.024582
+*/
+
 //! One chunk of real ground, turned into something to draw.
 
-use crate::palette::{Climate, look};
+use crate::palette::{Climate, tone};
 use bevy::prelude::*;
+use siltir_ui_shared::Look;
 use siltir_ui_shared::shape::{Corner, Shape};
 use siltir_world::land::ChunkCells;
 use siltir_world::surface::{Block, Surface, draw_surface};
@@ -65,19 +72,19 @@ pub fn climate(landforms: &Landforms, column: IVec2) -> Climate {
 
 /// The mesh of a surface, if there is anything to see.
 #[must_use]
-pub fn mesh(surface: &Surface, climate: &Climate) -> Option<Mesh> {
+pub fn mesh(surface: &Surface, climate: &Climate, look: Look) -> Option<Mesh> {
     if surface.indices.is_empty() {
         return None;
     }
     let mut shape = Shape::default();
     let points = surface.positions.iter().zip(&surface.normals).zip(&surface.grounds);
     for ((at, normal), ground) in points {
-        let look = look(*ground, climate.at(Vec2::new(at.x, at.z) / CHUNK_METRES));
-        let uv = Vec2::new(look.grass, look.rock);
-        shape.corner(Corner { at: *at, normal: *normal, uv, colour: look.colour });
+        let tone = tone(look, *ground, climate.at(Vec2::new(at.x, at.z) / CHUNK_METRES));
+        let uv = Vec2::new(tone.grass, tone.rock);
+        shape.corner(Corner { at: *at, normal: *normal, uv, colour: tone.colour });
     }
-    for triangle in surface.indices.chunks_exact(3) {
-        shape.triangle([triangle[0], triangle[1], triangle[2]]);
+    for triangle in surface.indices.as_chunks::<3>().0 {
+        shape.triangle(*triangle);
     }
     Some(shape.mesh())
 }

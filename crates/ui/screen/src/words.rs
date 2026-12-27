@@ -1,8 +1,15 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.155400
++ Revised: 	2026/12/27 19:49:23.155400
+*/
+
 //! Fixed texts that follow the language.
 
 use bevy::prelude::*;
 use siltir_farming::Crop;
 use siltir_language::Text as Words;
+use siltir_realm::Find;
 use siltir_ui_shared::{Speech, Tool};
 use siltir_world::Ground;
 
@@ -49,6 +56,23 @@ pub const fn ground_name(ground: Ground) -> Words {
     }
 }
 
+/// The name of something found.
+#[must_use]
+pub const fn find_name(find: Find) -> Words {
+    match find {
+        Find::Wood => Words::Wood,
+        Find::Stick => Words::Stick,
+        Find::Pebble => Words::Pebble,
+        Find::Grass => Words::Grass,
+        Find::Mushroom => Words::Mushroom,
+        Find::Daisy => Words::Daisy,
+        Find::Buttercup => Words::Buttercup,
+        Find::Poppy => Words::Poppy,
+        Find::Violet => Words::Violet,
+        Find::Mallow => Words::Mallow,
+    }
+}
+
 /// The name of a tool.
 #[must_use]
 pub fn tool_name(speech: Speech, tool: Tool) -> String {
@@ -57,6 +81,7 @@ pub fn tool_name(speech: Speech, tool: Tool) -> String {
         Tool::Rake => speech.say(Words::Rake).to_owned(),
         Tool::Hoe => speech.say(Words::Hoe).to_owned(),
         Tool::WateringCan => speech.say(Words::WateringCan).to_owned(),
+        Tool::Axe => speech.say(Words::Axe).to_owned(),
         Tool::Seeds(crop) => {
             let name = speech.say(crop_name(crop));
             // Galician joins the name into the phrase, where it is not a word of its own.
@@ -75,6 +100,7 @@ pub const fn tool_help(tool: Tool) -> Words {
         Tool::Rake => Words::HelpRake,
         Tool::Hoe => Words::HelpHoe,
         Tool::WateringCan => Words::HelpWateringCan,
+        Tool::Axe => Words::HelpAxe,
         Tool::Seeds(_) => Words::HelpSeeds,
     }
 }

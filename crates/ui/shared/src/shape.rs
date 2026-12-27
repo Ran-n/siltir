@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.989034
++ Revised: 	2026/12/27 19:49:23.989034
+*/
+
 //! Builds meshes in code from tubes, balls and flat pieces.
 
 use bevy::asset::RenderAssetUsages;
@@ -88,6 +94,17 @@ impl Shape {
         self.indices.extend([a, b, c, a, c, d]);
     }
 
+    /// Adds a flat piece with four corners, given in order around it, that faces away from `inside`.
+    pub fn facet(&mut self, ring: [Vec3; 4], inside: Vec3, colour: Vec3) {
+        let [a, b, c, d] = ring;
+        let normal = (c - a).cross(d - b).normalize_or(Vec3::Y);
+        let outward = normal.dot((a + b + c + d) / 4.0 - inside) >= 0.0;
+        let normal = if outward { normal } else { -normal };
+        let ring = if outward { ring } else { [d, c, b, a] };
+        let ring = ring.map(|at| self.corner(Corner { at, normal, uv: Vec2::ZERO, colour }));
+        self.quad(ring);
+    }
+
     /// Whether nothing was added yet.
     #[must_use]
     pub const fn is_empty(&self) -> bool {
@@ -124,8 +141,43 @@ impl Shape {
         }
     }
 
+    /// Adds one unbroken tube along some points. `radius` gives its thickness for the part of the
+    /// way along, from 0 to 1, and the turn around it.
+    pub fn stem(&mut self, points: &[Vec3], look: (u16, Vec3), radius: impl Fn(f32, f32) -> f32) {
+        let (sides, colour) = look;
+        let last = points.len().saturating_sub(1).max(1);
+        let first = u32::try_from(self.positions.len()).unwrap_or(0);
+        let start = points.get(1).map_or(Vec3::Y, |next| *next - points[0]).normalize_or(Vec3::Y);
+        let mut side = start.any_orthonormal_vector();
+        for (index, at) in points.iter().enumerate() {
+            let along = points[(index + 1).min(last)] - points[index.saturating_sub(1)];
+            let along = along.normalize_or(Vec3::Y);
+            // The ring is carried along the tube, so that it never twists.
+            side = (side - along * side.dot(along)).normalize_or(along.any_orthonormal_vector());
+            let other = along.cross(side);
+            for step in 0..=sides {
+                let turn = f32::from(step) / f32::from(sides) * std::f32::consts::TAU;
+                let normal = side * turn.cos() + other * turn.sin();
+                let reach = radius(index as f32 / last as f32, turn);
+                self.corner(Corner { at: *at + normal * reach, normal, uv: Vec2::ZERO, colour });
+            }
+        }
+        let row = u32::from(sides) + 1;
+        for ring in 0..u32::try_from(points.len()).unwrap_or(1).saturating_sub(1) {
+            for step in 0..u32::from(sides) {
+                let here = first + ring * row + step;
+                self.quad([here, here + 1, here + row + 1, here + row]);
+            }
+        }
+    }
+
     /// Adds a ball stretched along each axis. `colour` gets the direction from the middle.
-    pub fn ball(&mut self, middle: Vec3, radii: Vec3, rings: u16, colour: impl Fn(Vec3) -> Vec3) {
+    pub fn ball(
+        &mut self,
+        (middle, radii): (Vec3, Vec3),
+        rings: u16,
+        colour: impl Fn(Vec3) -> Vec3,
+    ) {
         let around = rings * 2;
         let first = u32::try_from(self.positions.len()).unwrap_or(0);
         for ring in 0..=rings {
@@ -148,7 +200,7 @@ impl Shape {
     }
 
     /// Adds a flat four-cornered card. `right` and `up` reach from its foot's middle.
-    pub fn card(&mut self, foot: Vec3, right: Vec3, up: Vec3, look: (Vec3, Vec3)) {
+    pub fn card(&mut self, foot: Vec3, (right, up): (Vec3, Vec3), look: (Vec3, Vec3)) {
         let (normal, colour) = look;
         let mut corner = |side: f32, height: f32| {
             let at = foot + right * side + up * height;
@@ -166,12 +218,20 @@ impl Shape {
         }
     }
 
+    /// Gives every corner the same `uv`.
+    pub fn pin(&mut self, uv: Vec2) {
+        self.uvs.fill(uv.to_array());
+    }
+
     /// Adds another shape, moved to its place.
     pub fn add(&mut self, other: &Self, place: &Transform) {
         let first = u32::try_from(self.positions.len()).unwrap_or(0);
         let turned = |normal: &[f32; 3]| (place.rotation * Vec3::from_array(*normal)).to_array();
         self.positions.extend(
-            other.positions.iter().map(|at| place.transform_point(Vec3::from_array(*at)).to_array()),
+            other
+                .positions
+                .iter()
+                .map(|at| place.transform_point(Vec3::from_array(*at)).to_array()),
         );
         self.normals.extend(other.normals.iter().map(turned));
         self.uvs.extend(&other.uvs);
@@ -235,7 +295,7 @@ impl Shape {
         for ends in points.windows(2) {
             let limb = Limb { from: ends[0], to: ends[1], thick, thin: thick };
             self.limb(limb, 9, colour);
-            self.ball(ends[1], Vec3::splat(thick), 5, |_| colour);
+            self.ball((ends[1], Vec3::splat(thick)), 5, |_| colour);
         }
     }
 

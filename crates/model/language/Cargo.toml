@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 19:49:08.038990
+#+ Revised: 	2026/12/27 19:49:08.038990
+# ------------------------------------------------------------------------------
+
 [package]
 name = "siltir-language"
 description = "Every text of the game, in Galician and English"

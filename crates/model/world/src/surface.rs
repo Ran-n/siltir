@@ -1,7 +1,13 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:14.073861
++ Revised: 	2026/12/27 19:49:14.073861
+*/
+
 //! Turns cells into the smooth surface that is drawn (the "surface nets" method): one point in
 //! every small cube the surface passes through, joined to its neighbours.
 
-use crate::cell::{CELL, CHUNK, Cell, FULL, Ground};
+use crate::cell::{CELL, CHUNK, Cell, FULL, Ground, cube};
 use glam::{IVec3, Vec3};
 
 /// Cells along each side of a [`Block`]: a chunk and the layer around it that shapes its edge.
@@ -60,14 +66,9 @@ pub fn draw_surface(block: &Block) -> Surface {
         return surface;
     }
     let mut points = vec![u32::MAX; block.cells.len()];
-    for z in 0..BLOCK - 1 {
-        for y in 0..BLOCK - 1 {
-            for x in 0..BLOCK - 1 {
-                let place = IVec3::new(x, y, z);
-                if let Some(point) = Point::inside(block, place) {
-                    points[block_index(place)] = surface.add(point);
-                }
-            }
+    for place in cube(0..BLOCK - 1) {
+        if let Some(point) = Point::inside(block, place) {
+            points[block_index(place)] = surface.add(point);
         }
     }
     surface.join(block, &points);
@@ -140,13 +141,7 @@ impl Surface {
 
     /// Lays two triangles across every cell edge that the surface cuts.
     fn join(&mut self, block: &Block, points: &[u32]) {
-        for z in 1..=CHUNK {
-            for y in 1..=CHUNK {
-                for x in 1..=CHUNK {
-                    self.join_at(block, points, IVec3::new(x, y, z));
-                }
-            }
-        }
+        cube(1..CHUNK + 1).for_each(|place| self.join_at(block, points, place));
     }
 
     fn join_at(&mut self, block: &Block, points: &[u32], place: IVec3) {

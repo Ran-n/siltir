@@ -9,12 +9,18 @@ import bevy_pbr::render::{
 };
 import siltir_ui_shared::noise::{layered, noise};
 
+/// `x` is 0 for the realistic look and 1 for the cartoon one.
+@group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> look: vec4<f32>;
+
 struct Finish {
     light: f32,
     bump: vec3<f32>,
     rough: f32,
     metal: f32,
 }
+
+/// A turn that lines up with none of the axes.
+const SLANT = mat3x3<f32>(vec3(0.0, -0.8, -0.6), vec3(0.8, 0.36, -0.48), vec3(0.6, -0.48, 0.64));
 
 fn finish_of(stuff: i32, at: vec3<f32>, close: f32) -> Finish {
     var out = Finish(1.0, vec3(0.0), 0.8, 0.0);
@@ -84,10 +90,12 @@ fn finish_of(stuff: i32, at: vec3<f32>, close: f32) -> Finish {
             out.rough = 0.95;
         }
         case 9: { // Leaves in soft clumps.
-            let clump = noise(at * 2.6);
-            let tuft = noise(at * 7.5);
+            // Turned and bent, so that the squares the noise is made of do not show.
+            let bent = SLANT * at + (noise(at * 1.9 + 7.0).x - 0.5) * vec3(0.5, -0.4, 0.45);
+            let clump = noise(bent * 2.6);
+            let tuft = noise((SLANT * bent + clump.x * 0.12) * 7.5);
             out.light = 0.78 + 0.26 * smoothstep(0.35, 0.65, clump.x) + 0.22 * smoothstep(0.4, 0.62, tuft.x);
-            out.bump = clump.yzw * 0.16 + tuft.yzw * 0.13;
+            out.bump = clump.yzw * SLANT * 0.16 + tuft.yzw * SLANT * SLANT * 0.13;
             out.rough = 0.85;
         }
         case 10: { // Wool, in curls.
@@ -108,13 +116,13 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let close = 1.0 - smoothstep(0.6, 3.5, far);
     let finish = finish_of(i32(round(in.uv_b.y)), vec3(in.uv, in.uv_b.x), close);
 
-    let colour = pbr_input.material.base_color.rgb * mix(1.0, finish.light, 0.6);
+    let colour = pbr_input.material.base_color.rgb * mix(finish.light, mix(1.0, finish.light, 0.6), look.x);
     pbr_input.material.base_color = vec4(colour, 1.0);
     pbr_input.material.perceptual_roughness = clamp(finish.rough, 0.08, 1.0);
     pbr_input.material.metallic = finish.metal;
     let N = pbr_input.N;
     let calm = 1.0 - smoothstep(12.0, 60.0, far) * 0.8;
-    pbr_input.N = normalize(N - (finish.bump - N * dot(finish.bump, N)) * calm * 0.6);
+    pbr_input.N = normalize(N - (finish.bump - N * dot(finish.bump, N)) * calm * mix(1.0, 0.6, look.x));
 
     var out: FragmentOutput;
     out.color = apply_pbr_lighting(pbr_input);

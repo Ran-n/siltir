@@ -1,4 +1,12 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.858919
++ Revised: 	2026/12/27 19:49:09.858919
+*/
+
 //! Tests of deeds on real land.
+
+mod wilds;
 
 use glam::Vec3;
 use siltir_farming::{Crop, PlotPos};
@@ -7,7 +15,7 @@ use siltir_realm::{Belongings, Clock, Deed, News, Realm};
 use siltir_world::scatter::starting_place;
 use siltir_world::{Ground, WorldSeed};
 
-fn begin() -> (Realm, Belongings, Vec3) {
+pub fn begin() -> (Realm, Belongings, Vec3) {
     let realm = Realm::new(WorldSeed(9));
     let start = starting_place(realm.land.seed());
     let top = realm.land.aim(start + Vec3::Y * 4.0, Vec3::NEG_Y, 10.0).expect("ground");
@@ -20,7 +28,10 @@ fn a_crop_goes_from_seed_to_basket() {
     assert_eq!(realm.perform(Deed::Sow(top, Crop::Wheat), &mut own).news, Some(News::NotTilled));
     assert_eq!(realm.perform(Deed::Till(top), &mut own).news, Some(News::Tilled));
     assert_eq!(realm.perform(Deed::Water(top), &mut own).news, Some(News::Watered));
-    assert_eq!(realm.perform(Deed::Sow(top, Crop::Wheat), &mut own).news, Some(News::Sown(Crop::Wheat)));
+    assert_eq!(
+        realm.perform(Deed::Sow(top, Crop::Wheat), &mut own).news,
+        Some(News::Sown(Crop::Wheat))
+    );
     assert_eq!(own.pouch.count(Crop::Wheat), 11);
     assert_eq!(realm.perform(Deed::Harvest(top), &mut own).news, Some(News::NotRipe));
     (0..60).for_each(|_| realm.pass(60.0));

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:24.494729
++ Revised: 	2026/12/27 19:49:24.494729
+*/
+
 //! What the player holds.
 
 use bevy::prelude::*;
@@ -12,16 +18,18 @@ pub enum Tool {
     Rake,
     Hoe,
     WateringCan,
+    Axe,
     Seeds(Crop),
 }
 
 impl Tool {
-    /// Every tool, in the order of the keys 1 to 8.
-    pub const ALL: [Self; 8] = [
+    /// Every tool, in the order of the keys 1 to 9.
+    pub const ALL: [Self; 9] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
         Self::WateringCan,
+        Self::Axe,
         Self::Seeds(Crop::Wheat),
         Self::Seeds(Crop::Cabbage),
         Self::Seeds(Crop::Pumpkin),
@@ -31,7 +39,7 @@ impl Tool {
     /// Whether it works on one plot of a field and not on the shape of the land.
     #[must_use]
     pub const fn is_for_fields(self) -> bool {
-        !matches!(self, Self::Spade | Self::Rake)
+        !matches!(self, Self::Spade | Self::Rake | Self::Axe)
     }
 
     /// The tool some steps further along, going round at the ends.

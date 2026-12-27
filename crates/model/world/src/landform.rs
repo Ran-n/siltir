@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:11.091389
++ Revised: 	2026/12/27 19:49:11.091389
+*/
+
 //! The shape of the land seen from above: hills, mountains, rivers and climate.
 
 use crate::noise::{crests, layered, lerp, plane, ramp};

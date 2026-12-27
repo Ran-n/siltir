@@ -23,39 +23,43 @@ are the parents of better ones tomorrow.
 
 - **Land without blocks.** Hills, rivers, cliffs and caves are smooth, and you can dig, heap up and level all of it.
 - **Every spadeful counts.** One spadeful is always one earth. Put it back and the hole is gone.
+- **Nothing is only scenery.** Pick any flower or mushroom, cut the tall grass, fell the trees, break the rocks.
+- **Two looks.** Realistic or cartoon: switch whenever you like, the world stays the same.
 - **Crops with parents.** Ripe neighbours cross. Keep the best seeds and breed for bigger harvests, faster growth,
   hardiness or colour.
 - **Warm and cold places.** Pumpkins like it hot and cabbages don't. Hardy plants let you farm further up the mountain.
-- **An endless world from one number.** The same seed always grows the same land.
+- **An endless world from one number.** The same seed always grows the same land. Keep as many worlds as you like.
 - **Through your eyes or over your shoulder.** One key switches the view.
 
 ---
 
 ## A day on the farm
 
-1. You wake in a mild meadow near water, with a handful of wild seeds.
+1. You create a world, with a seed of your own or a surprise, and wake in a mild meadow near water with a handful of
+   wild seeds.
 2. Take the rake and level a patch of ground. The earth you scrape off goes into your bag.
 3. Turn it with the hoe, sow wheat in rows and water it.
-4. While it grows, dig into the hillside. Copper and iron lie deeper down.
+4. While it grows, dig into the hillside. Copper and iron lie deeper down. Or
+   take the axe to the woods and gather flowers on the way.
 5. Harvest the ripe wheat with E. Ears that grew side by side give crossed seeds.
 6. Sow again. The game always sows your most promising seed first.
 
 | Key | What it does |
 | --- | --- |
 | W A S D, Shift, Space | Walk, run, jump |
-| 1 to 8, mouse wheel | Choose a tool or seeds |
+| 1 to 9, mouse wheel | Choose a tool or seeds |
 | Left button | Use it |
 | Right button, Q | Put earth down, change which kind |
-| E | Harvest |
+| E | Harvest a crop, pick up what grows wild |
 | V | Change the view |
-| Esc | Pause, language, save and quit |
+| Esc | Pause: look, language, save and leave |
 
 ---
 
 ## Privacy and your data
 
 - **No account, no telemetry, no network.** The game never goes online.
-- **Your world stays on your computer.** It is saved when you pause, when you leave and every two minutes. The
+- **Your worlds stay on your computer.** They are saved when you pause, when you leave and every two minutes. The
   [development guide](docs/development.md#where-worlds-are-kept) says where.
 
 ---

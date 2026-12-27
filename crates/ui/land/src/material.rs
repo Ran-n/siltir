@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:17.669649
++ Revised: 	2026/12/27 19:49:17.669649
+*/
+
 //! What ground and water look like to the graphics card.
 
 use bevy::asset::embedded_asset;
@@ -5,10 +11,14 @@ use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
+use siltir_ui_shared::{Look, Stage};
 
 /// Adds grain, bumps and moss to the ground.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug, Default)]
-pub struct GroundDetail {}
+pub struct GroundDetail {
+    #[uniform(100)]
+    look: Vec4,
+}
 
 impl MaterialExtension for GroundDetail {
     fn fragment_shader() -> ShaderRef {
@@ -18,7 +28,10 @@ impl MaterialExtension for GroundDetail {
 
 /// Adds waves, depth and foam to water.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug, Default)]
-pub struct WaterDetail {}
+pub struct WaterDetail {
+    #[uniform(100)]
+    look: Vec4,
+}
 
 impl MaterialExtension for WaterDetail {
     fn fragment_shader() -> ShaderRef {
@@ -44,6 +57,21 @@ pub fn build(app: &mut App) {
         MaterialPlugin::<WaterMaterial>::default(),
     ));
     app.add_systems(PreStartup, make_materials);
+    app.add_systems(OnEnter(Stage::Growing), restyle);
+}
+
+fn restyle(
+    look: Res<Look>,
+    materials: Res<LandMaterials>,
+    mut grounds: ResMut<Assets<GroundMaterial>>,
+    mut waters: ResMut<Assets<WaterMaterial>>,
+) {
+    if let Some(mut ground) = grounds.get_mut(&materials.ground) {
+        ground.extension.look = look.for_shaders();
+    }
+    if let Some(mut water) = waters.get_mut(&materials.water) {
+        water.extension.look = look.for_shaders();
+    }
 }
 
 fn make_materials(
@@ -59,7 +87,7 @@ fn make_materials(
         ..StandardMaterial::default()
     };
     commands.insert_resource(LandMaterials {
-        ground: grounds.add(GroundMaterial { base: ground, extension: GroundDetail {} }),
-        water: waters.add(WaterMaterial { base: water, extension: WaterDetail {} }),
+        ground: grounds.add(GroundMaterial { base: ground, extension: GroundDetail::default() }),
+        water: waters.add(WaterMaterial { base: water, extension: WaterDetail::default() }),
     });
 }

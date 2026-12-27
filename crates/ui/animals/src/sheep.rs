@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:16.832422
++ Revised: 	2026/12/27 19:49:16.832422
+*/
+
 //! Sheep: a cloud of wool with a face.
 
 use bevy::prelude::*;
@@ -35,7 +41,9 @@ fn fleece(look: u64, wool: Vec3) -> Sculpture {
         let way = at(way.x, height, way.y);
         let size = dice.between(0.078, 0.105);
         let light = 0.86 + 0.14 * height;
-        lumps.push(Lump::ball(middle + way * radii, size, (wool * light, Stuff::Wool)).melting(0.022));
+        lumps.push(
+            Lump::ball(middle + way * radii, size, (wool * light, Stuff::Wool)).melting(0.022),
+        );
     }
     lumps.push(Lump::ball(at(0.0, 0.66, 0.46), 0.075, (wool, Stuff::Wool)).melting(0.02));
     Sculpture { lumps, folds: 0.0 }
@@ -58,12 +66,20 @@ fn head(wool: Vec3) -> Sculpture {
         lumps.extend([
             Lump::ball(place(0.068, 0.915, -0.385), 0.062, wool).melting(0.02),
             Lump::ball(place(0.075, 0.90, -0.31), 0.075, wool).melting(0.03),
-            Lump::limb([place(0.115, 0.845, -0.365), place(0.225, 0.785, -0.355)], [0.034, 0.03], cocoa)
-                .stretched(1.0, 1.0, 0.55)
-                .melting(0.03),
-            Lump::limb([place(0.15, 0.825, -0.383), place(0.22, 0.787, -0.373)], [0.017, 0.015], pink)
-                .stretched(1.0, 1.0, 0.5)
-                .melting(0.008),
+            Lump::limb(
+                [place(0.115, 0.845, -0.365), place(0.225, 0.785, -0.355)],
+                [0.034, 0.03],
+                cocoa,
+            )
+            .stretched(1.0, 1.0, 0.55)
+            .melting(0.03),
+            Lump::limb(
+                [place(0.15, 0.825, -0.383), place(0.22, 0.787, -0.373)],
+                [0.017, 0.015],
+                pink,
+            )
+            .stretched(1.0, 1.0, 0.5)
+            .melting(0.008),
         ]);
     }
     Sculpture { lumps, folds: 0.0 }
@@ -75,17 +91,18 @@ fn face(shape: &mut Shape) {
         let eye = at(0.066 * side, 0.822, -0.486);
         let turned = Quat::from_rotation_y(-0.42 * side);
         let mut ball = Shape::default();
-        ball.ball(Vec3::ZERO, at(0.031, 0.040, 0.020), 24, |way| match way.z {
+        ball.ball((Vec3::ZERO, at(0.031, 0.040, 0.020)), 24, |way| match way.z {
             z if z < -0.84 => Vec3::splat(0.006),
             z if z < -0.62 => paint(0x005A_3820),
             _ => paint(0x00FF_FCF4),
         });
-        ball.ball(at(0.009, 0.015, -0.0175), Vec3::splat(0.0062), 8, |_| Vec3::ONE);
-        ball.ball(at(-0.007, -0.013, -0.0178), Vec3::splat(0.0032), 7, |_| Vec3::ONE);
+        ball.ball((at(0.009, 0.015, -0.0175), Vec3::splat(0.0062)), 8, |_| Vec3::ONE);
+        ball.ball((at(-0.007, -0.013, -0.0178), Vec3::splat(0.0032)), 7, |_| Vec3::ONE);
         shape.add(&ball, &Transform::from_translation(eye).with_rotation(turned));
     }
-    let smile = [-2.0_f32, -1.0, 0.0, 1.0, 2.0]
-        .map(|step| at(step * 0.017, 0.7135 + step * step * 0.0036, -0.5485 + step * step * 0.0042));
+    let smile = [-2.0_f32, -1.0, 0.0, 1.0, 2.0].map(|step| {
+        at(step * 0.017, 0.7135 + step * step * 0.0036, -0.5485 + step * step * 0.0042)
+    });
     shape.cord(&smile, 0.0042, paint(0x0040_2824));
 }
 
@@ -95,7 +112,10 @@ fn legs() -> Sculpture {
     let mut lumps = Vec::new();
     for (x, z) in [(-0.14, -0.16), (0.14, -0.16), (-0.14, 0.26), (0.14, 0.26)] {
         lumps.push(Lump::limb([at(x, 0.42, z), at(x, 0.10, z)], [0.062, 0.047], cocoa));
-        lumps.push(Lump::limb([at(x, 0.055, z), at(x, 0.03, z - 0.012)], [0.054, 0.056], hoof).melting(0.004));
+        lumps.push(
+            Lump::limb([at(x, 0.055, z), at(x, 0.03, z - 0.012)], [0.054, 0.056], hoof)
+                .melting(0.004),
+        );
     }
     Sculpture { lumps, folds: 0.0 }
 }

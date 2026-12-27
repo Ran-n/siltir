@@ -1,7 +1,15 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:19.658503
++ Revised: 	2026/12/27 19:49:19.658503
+*/
+
 //! Tests of the daylight and of what trees weigh on the graphics card.
 
 use siltir_ui_nature::sky::Daylight;
-use siltir_ui_nature::trees::{Detail, broadleaf, pine};
+use siltir_ui_nature::trees::{Detail, tree};
+use siltir_ui_shared::Look;
+use siltir_world::scatter::Kind;
 
 #[test]
 fn the_sun_is_up_at_noon_and_down_at_midnight() {
@@ -24,7 +32,11 @@ fn light_changes_without_jumps() {
 
 #[test]
 fn far_trees_are_light() {
-    for tree in [broadleaf(1, 0x0040_8020, Detail::Far), pine(1, Detail::Far)] {
-        assert!(tree.wood.triangles() + tree.leaves.triangles() < 260);
+    for look in Look::ALL {
+        for kind in [Kind::Broadleaf, Kind::Pine] {
+            let tree = tree(look, kind, 1, Detail::Far);
+            let count = tree.wood.triangles() + tree.leaves.triangles();
+            assert!(count < 600, "{look:?} {kind:?} has {count}");
+        }
     }
 }

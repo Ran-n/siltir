@@ -1,7 +1,14 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:08.154122
++ Revised: 	2026/12/27 19:49:08.154122
+*/
+
 //! The English texts.
 
 use crate::Text;
 
+#[expect(clippy::too_many_lines, reason = "one line for each text, and nothing else")]
 pub const fn say(text: Text) -> &'static str {
     match text {
         Text::Spade => "Spade",
@@ -27,7 +34,9 @@ pub const fn say(text: Text) -> &'static str {
         Text::HelpWateringCan => "Left button waters a field",
         Text::HelpSeeds => "Left button sows",
         Text::Harvested => "Harvested: {amount} {crop}",
-        Text::HarvestedCrossed => "Harvested: {amount} {crop}. Its seeds are crossed with the plant beside it",
+        Text::HarvestedCrossed => {
+            "Harvested: {amount} {crop}. Its seeds are crossed with the plant beside it"
+        }
         Text::NoEarth => "You need a whole earth to put down. Dig some first",
         Text::NoSeeds => "You have no {crop} seeds left. Harvest some to get more",
         Text::PoorSoil => "Nothing would grow here. Try flat grass or earth",
@@ -43,11 +52,49 @@ pub const fn say(text: Text) -> &'static str {
         Text::Paused => "Paused",
         Text::Continue => "Continue",
         Text::LanguageName => "Language",
-        Text::SaveAndQuit => "Save and quit",
+        Text::SaveAndLeave => "Save and leave",
         Text::Controls => {
-            "WASD to walk, Shift to run, Space to jump\n1 to 8 or the wheel to choose a tool\nE to harvest, V to change the view, Esc to pause"
+            "WASD to walk, Shift to run, Space to jump\n1 to 9 or the wheel to choose a tool\nE to harvest or pick up, V to change the view, Esc to pause"
         }
         Text::GrowingTheWorld => "Growing the world…",
+        Text::Axe => "Axe",
+        Text::HelpAxe => "Hold the left button on a tree to fell it",
+        Text::Wood => "Wood",
+        Text::Stick => "Stick",
+        Text::Pebble => "Pebble",
+        Text::Grass => "Tall grass",
+        Text::Mushroom => "Mushroom",
+        Text::Daisy => "Daisy",
+        Text::Buttercup => "Buttercup",
+        Text::Poppy => "Poppy",
+        Text::Violet => "Violet",
+        Text::Mallow => "Mallow",
+        Text::Rock => "Rock",
+        Text::Oak => "Oak",
+        Text::Cherry => "Cherry tree",
+        Text::Birch => "Birch",
+        Text::Pine => "Pine",
+        Text::Gathered => "Gathered: {amount} {name}",
+        Text::NeedsAxe => "A tree only falls to the axe",
+        Text::PressToGather => "E picks it up",
+        Text::FellWithAxe => "Fell it with the axe",
+        Text::StrikeToBreak => "Hold the left button to break it",
+        Text::Look => "Look",
+        Text::LookRealistic => "Realistic",
+        Text::LookCartoon => "Cartoon",
+        Text::NewWorld => "Create a new world",
+        Text::NewWorldName => "My world",
+        Text::YourWorlds => "Your worlds",
+        Text::OnDay => "Day {day}",
+        Text::WorldUnreadable => "This world could not be read. It was left as it is",
+        Text::WorldName => "Name",
+        Text::Seed => "Seed",
+        Text::SeedHelp => {
+            "The same number or words always give the same land. Leave it empty for a surprise"
+        }
+        Text::Create => "Create",
+        Text::Back => "Back",
+        Text::Quit => "Quit",
         Text::SaveFailed => "The world could not be saved. Check that the disk has room",
         Text::LoadFailed => "The saved world could not be read. It was left as it is",
     }

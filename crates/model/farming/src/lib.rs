@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.142721
++ Revised: 	2026/12/27 19:49:07.142721
+*/
+
 //! Fields and what grows in them.
 //!
 //! The land knows nothing of fields: a field is a set of tilled plots laid over it, each one

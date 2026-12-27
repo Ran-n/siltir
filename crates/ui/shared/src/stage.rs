@@ -1,11 +1,19 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:24.280686
++ Revised: 	2026/12/27 19:49:24.280686
+*/
+
 //! What the game is doing.
 
 use bevy::prelude::*;
 
-/// Whether the world is still growing, being played, or waiting behind the menu.
+/// Whether a world is being chosen, still growing, being played, or waiting behind the menu.
 #[derive(States, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Stage {
+    /// The start screen. No world is open.
     #[default]
+    Title,
     Growing,
     Playing,
     Paused,

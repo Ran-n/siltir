@@ -1,20 +1,21 @@
-//! The farmer, as seen from behind.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:20.254699
++ Revised: 	2026/12/27 19:49:20.254699
+*/
+
+//! The farmer, as seen from outside.
 
 use crate::Step;
+use crate::figure::figure;
 use crate::walk::Footprint;
 use crate::work::Stroke;
 use bevy::prelude::*;
-use crate::figure::{arm, leg, torso};
-use siltir_ui_shared::{Me, View, Worked};
+use siltir_ui_shared::{Look, Me, Stage, View, Worked};
 
-/// How much shorter the legs are than sculpted, in metres.
-const SHORTER: f32 = 0.24;
-const LEG: Vec3 = Vec3::new(1.22, 1.0 - SHORTER / 0.9, 1.22);
-const ARM: Vec3 = Vec3::new(1.2, 0.98, 1.2);
-
-/// The whole figure. Its origin is between the feet.
+/// The whole figure, in one look. Its origin is between the feet.
 #[derive(Component)]
-struct Farmer;
+pub struct Farmer(Look);
 
 /// Which limb a part is, for walking and working.
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
@@ -38,34 +39,43 @@ struct Gait {
 
 pub fn build(app: &mut App) {
     app.init_resource::<Gait>();
-    app.add_systems(Startup, dress);
+    app.add_systems(OnEnter(Stage::Growing), dress);
     app.add_systems(Update, (stand, stride).after(Step::Work).run_if(resource_exists::<Me>));
 }
 
-fn dress(
-    mut commands: Commands,
+/// Makes the farmer, or makes them again when the look has changed.
+pub fn dress(
+    old: Query<(Entity, &Farmer)>,
+    style: (Res<Look>, Res<Worked>),
     mut meshes: ResMut<Assets<Mesh>>,
-    worked: Res<Worked>,
+    mut commands: Commands,
 ) {
+    let (look, worked) = style;
+    if old.iter().any(|(_, farmer)| farmer.0 == *look) {
+        return;
+    }
+    old.iter().for_each(|(entity, _)| commands.entity(entity).despawn());
+    let figure = figure(*look);
+    let build = figure.build;
     let cloth = MeshMaterial3d(worked.0.clone());
-    let farmer = commands.spawn((Farmer, Transform::default(), Visibility::default())).id();
-    let torso = Mesh3d(meshes.add(torso().worked()));
-    let sunk = Transform::from_translation(Vec3::NEG_Y * SHORTER);
+    let farmer = commands.spawn((Farmer(*look), Transform::default(), Visibility::default())).id();
+    let torso = Mesh3d(meshes.add(figure.torso.worked()));
+    let sunk = Transform::from_translation(Vec3::NEG_Y * build.shorter);
     commands.spawn((torso, cloth.clone(), sunk, ChildOf(farmer)));
-    let (leg, arm) = (meshes.add(leg().worked()), meshes.add(arm().worked()));
+    let (leg, arm) = (meshes.add(figure.leg.worked()), meshes.add(figure.arm.worked()));
     let parts = [
-        (Part::LeftLeg, leg.clone(), Vec3::new(-0.095, 0.9, 0.0)),
-        (Part::RightLeg, leg, Vec3::new(0.095, 0.9, 0.0)),
-        (Part::LeftArm, arm.clone(), Vec3::new(-0.2, 1.365, 0.01)),
-        (Part::RightArm, arm, Vec3::new(0.2, 1.365, 0.01)),
+        (Part::LeftLeg, &leg, Vec3::new(-build.hip, 0.9, 0.0), build.leg),
+        (Part::RightLeg, &leg, Vec3::new(build.hip, 0.9, 0.0), build.leg),
+        (Part::LeftArm, &arm, Vec3::new(-0.2, 1.365, 0.01), build.arm),
+        (Part::RightArm, &arm, Vec3::new(0.2, 1.365, 0.01), build.arm),
     ];
-    for (part, mesh, joint) in parts {
+    for (part, mesh, joint, size) in parts {
         // One arm is the other in a mirror, so that both thumbs point inwards.
         let side = if part == Part::LeftArm { -1.0 } else { 1.0 };
-        let size = if matches!(part, Part::LeftLeg | Part::RightLeg) { LEG } else { ARM };
-        let place = Transform::from_translation(joint - Vec3::Y * SHORTER)
+        let place = Transform::from_translation(joint - Vec3::Y * build.shorter)
             .with_scale(size * Vec3::new(side, 1.0, 1.0));
-        let limb = commands.spawn((part, Mesh3d(mesh), cloth.clone(), place, ChildOf(farmer))).id();
+        let limb = (part, Mesh3d(mesh.clone()), cloth.clone(), place, ChildOf(farmer));
+        let limb = commands.spawn(limb).id();
         if part == Part::RightArm {
             let hand = Transform::from_xyz(0.012, -0.575, -0.105);
             commands.spawn((Grip, hand, Visibility::default(), ChildOf(limb)));
@@ -102,8 +112,12 @@ fn stride(
         place.rotation = match part {
             Part::LeftLeg => Quat::from_rotation_x(step),
             Part::RightLeg => Quat::from_rotation_x(-step),
-            Part::LeftArm => Quat::from_euler(EulerRot::XYZ, 0.12 - step * 0.8 + push * 0.6, 0.0, -0.1),
-            Part::RightArm => Quat::from_euler(EulerRot::XYZ, 0.5 + step * 0.35 + push * 0.8, 0.0, 0.1),
+            Part::LeftArm => {
+                Quat::from_euler(EulerRot::XYZ, 0.12 - step * 0.8 + push * 0.6, 0.0, -0.1)
+            }
+            Part::RightArm => {
+                Quat::from_euler(EulerRot::XYZ, 0.5 + step * 0.35 + push * 0.8, 0.0, 0.1)
+            }
         };
     }
 }

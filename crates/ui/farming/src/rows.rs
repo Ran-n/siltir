@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:17.312629
++ Revised: 	2026/12/27 19:49:17.312629
+*/
+
 //! Keeps the plots and plants on the screen in step with the fields.
 
 use crate::crops::{Form, crop_shape};
@@ -6,7 +12,10 @@ use bevy::prelude::*;
 use siltir_farming::{Crop, Plant, Plot, PlotPos};
 use siltir_heredity::Trait;
 use siltir_ui_shared::shape::{Corner, Shape};
-use siltir_ui_shared::{FieldChanged, Homeland, LandChanged, paint};
+use siltir_ui_shared::style::renewed;
+use siltir_ui_shared::{
+    Drawn as OnScreen, FieldChanged, Homeland, LandChanged, Look, paint, world_is_open,
+};
 use siltir_world::Land;
 
 /// Seconds between looks at how the plants have grown.
@@ -44,9 +53,9 @@ struct Looks {
 }
 
 pub fn build(app: &mut App) {
-    app.init_resource::<Rows>();
+    renewed::<Rows>(app);
     app.add_systems(Startup, make_looks);
-    app.add_systems(Update, tend_rows.run_if(resource_exists::<Homeland>));
+    app.add_systems(Update, tend_rows.run_if(world_is_open));
 }
 
 fn make_looks(mut commands: Commands, mut materials: ResMut<Assets<StandardMaterial>>) {
@@ -72,6 +81,7 @@ struct Easel<'w, 's> {
     commands: Commands<'w, 's>,
     meshes: ResMut<'w, Assets<Mesh>>,
     looks: Res<'w, Looks>,
+    look: Res<'w, Look>,
 }
 
 fn tend_rows(
@@ -97,10 +107,12 @@ fn tend_rows(
     });
     for (pos, plot) in field.plots() {
         let Rows { plots, costumes, .. } = &mut *rows;
-        let drawn = plots.entry(pos).or_insert_with(|| {
-            Drawn { soil: easel.spawn_soil(&homeland.0.land, pos, plot), wet: false, plant: None }
+        let drawn = plots.entry(pos).or_insert_with(|| Drawn {
+            soil: easel.spawn_soil(&homeland.0.land, pos, plot),
+            wet: false,
+            plant: None,
         });
-        easel.wet(drawn, plot.moisture > 0.0);
+        easel.wet(drawn, plot.moisture);
         easel.dress(drawn, costumes, (pos, plot.plant));
     }
 }
@@ -110,10 +122,11 @@ impl Easel<'_, '_> {
         let mesh = Mesh3d(self.meshes.add(soil(land, pos, plot.height)));
         let look = MeshMaterial3d(self.looks.dry.clone());
         let place = Transform::from_translation(pos.centre(plot.height));
-        self.commands.spawn((mesh, look, place)).id()
+        self.commands.spawn((OnScreen, mesh, look, place)).id()
     }
 
-    fn wet(&mut self, drawn: &mut Drawn, wet: bool) {
+    fn wet(&mut self, drawn: &mut Drawn, moisture: f32) {
+        let wet = moisture > 0.0;
         if drawn.wet != wet {
             drawn.wet = wet;
             let look = if wet { &self.looks.wet } else { &self.looks.dry };
@@ -140,7 +153,7 @@ impl Easel<'_, '_> {
             .with_scale(Vec3::splat(costume.form.scale(plant.growth)));
         let mesh = costumes.entry(costume).or_insert_with(|| {
             let hue = f32::from(costume.shade) / f32::from(SHADES - 1);
-            self.meshes.add(crop_shape(costume.crop, costume.form, hue).mesh())
+            self.meshes.add(crop_shape(*self.look, (costume.crop, costume.form, hue)).mesh())
         });
         if let Some((entity, old)) = &mut drawn.plant {
             self.commands.entity(*entity).insert(place);

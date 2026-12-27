@@ -1,6 +1,12 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:13.838170
++ Revised: 	2026/12/27 19:49:13.838170
+*/
+
 //! What lies under the ground: soil, stone, ore and caves.
 
-use crate::cell::{CELL, CHUNK, Cell, ChunkPos, FULL, Ground, index_in_chunk};
+use crate::cell::{CELL, CHUNK, Cell, ChunkPos, FULL, Ground, cube, index_in_chunk};
 use crate::landform::{Landform, Landforms, WATER_LEVEL};
 use crate::noise::{plane, ramp, space};
 use crate::seed::WorldSeed;
@@ -77,15 +83,10 @@ impl Strata {
         let columns = self.columns(pos);
         let first = pos.first_cell();
         let mut cells = vec![Cell::default(); index_in_chunk(IVec3::splat(CHUNK - 1)) + 1];
-        for z in 0..CHUNK {
-            for y in 0..CHUNK {
-                for x in 0..CHUNK {
-                    let local = IVec3::new(x, y, z);
-                    let point = ((first + local).as_vec3() + 0.5) * CELL;
-                    let column = &columns[index_in_chunk(IVec3::new(x, z, 0))];
-                    cells[index_in_chunk(local)] = self.cell(column, point);
-                }
-            }
+        for local in cube(0..CHUNK) {
+            let point = ((first + local).as_vec3() + 0.5) * CELL;
+            let column = &columns[index_in_chunk(IVec3::new(local.x, local.z, 0))];
+            cells[index_in_chunk(local)] = self.cell(column, point);
         }
         cells
     }
@@ -93,7 +94,7 @@ impl Strata {
     fn columns(&self, pos: ChunkPos) -> Vec<Column> {
         let first = pos.first_cell();
         let place = |x: i32, z: i32| {
-            Vec2::new((first.x + x).as_metres() + CELL / 2.0, (first.z + z).as_metres() + CELL / 2.0)
+            Vec2::new((first.x + x).metres() + CELL / 2.0, (first.z + z).metres() + CELL / 2.0)
         };
         (0..CHUNK)
             .flat_map(|z| (0..CHUNK).map(move |x| (x, z)))
@@ -158,13 +159,13 @@ impl Strata {
     }
 }
 
-trait AsMetres {
-    fn as_metres(self) -> f32;
+trait Metres {
+    fn metres(self) -> f32;
 }
 
-impl AsMetres for i32 {
+impl Metres for i32 {
     #[expect(clippy::cast_precision_loss, reason = "exact up to 16 million cells from the start")]
-    fn as_metres(self) -> f32 {
+    fn metres(self) -> f32 {
         self as f32 * CELL
     }
 }

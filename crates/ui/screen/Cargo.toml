@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 19:49:21.736897
+#+ Revised: 	2026/12/27 19:49:21.736897
+# ------------------------------------------------------------------------------
+
 [package]
 name = "siltir-ui-screen"
 description = "What is written over the world: tools, news and the menu"

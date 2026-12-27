@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.795929
++ Revised: 	2026/12/27 19:49:23.795929
+*/
+
 //! What every part of the screen shares: the world being played, the player, the tool in hand and
 //! the means to build shapes and pictures in code.
 
@@ -8,14 +14,19 @@ pub mod sculpt;
 pub mod shape;
 pub mod speech;
 pub mod stage;
+pub mod style;
 pub mod tool;
 pub mod worked;
 
 pub use dice::Dice;
-pub use homeland::{Aim, Aimed, Do, FieldChanged, Homeland, LandChanged, Me, Told, View, world_is_open};
+pub use homeland::{
+    Aim, Aimed, Caught, Do, FieldChanged, Homeland, LandChanged, Me, Told, View, WildChanged,
+    world_is_open,
+};
 pub use shape::{Shape, Stuff, paint};
 pub use speech::Speech;
 pub use stage::Stage;
+pub use style::{Drawn, Look};
 pub use tool::{Hand, Tool};
 pub use worked::Worked;
 
@@ -31,6 +42,7 @@ impl Plugin for SharedPlugin {
         app.init_state::<Stage>();
         app.init_resource::<Hand>();
         app.init_resource::<Aim>();
+        style::build(app);
         homeland::build(app);
         worked::build(app);
     }

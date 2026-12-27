@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:24.105143
++ Revised: 	2026/12/27 19:49:24.105143
+*/
+
 //! The language in use.
 
 use bevy::prelude::*;

@@ -1,5 +1,16 @@
-//! Grass and meadow flowers on the ground around the player.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.829423
++ Revised: 	2026/12/27 19:49:18.829423
+*/
 
+//! Grass on the ground around the player, and the small things that grow in it.
+//!
+//! Short grass is part of the turf itself: whoever digs up the turf has it. Everything taller
+//! comes from [`siltir_world::wild`] and can be picked.
+
+use crate::small::{Sketch, draw};
+use crate::trees::Detail;
 use bevy::asset::embedded_asset;
 use bevy::light::NotShadowCaster;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
@@ -12,22 +23,19 @@ use siltir_farming::PlotPos;
 use siltir_ui_land::palette::grass_colour;
 use siltir_ui_land::{LandDrawn, Piece};
 use siltir_ui_shared::shape::{Corner, Shape};
-use siltir_ui_shared::{Dice, FieldChanged, Homeland, Me, paint, world_is_open};
+use siltir_ui_shared::{Dice, FieldChanged, Homeland, Look, Me, WildChanged, world_is_open};
 use siltir_world::noise::{plane, ramp};
+use siltir_world::scatter::Scatter;
 use siltir_world::seed::mix;
-use siltir_world::{CHUNK_METRES, Ground};
-use std::collections::HashSet;
+use siltir_world::strata::Strata;
+use siltir_world::{CHUNK_METRES, Ground, Wild};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-/// Blades on each square metre.
-const DENSITY: f32 = 130.0;
-/// The part of them that is left further away, where each is wider and simpler.
-const SPARSE: f32 = 0.55;
 /// How near grass has all its blades, in metres.
 const FINE: f32 = 13.0;
 /// How far from the player grass grows, in metres. The shader sinks it just before.
 const REACH: f32 = 54.0;
-const FLOWERS: [u32; 5] = [0x00F4_F0E4, 0x00E8_C43C, 0x00C8_4A3A, 0x007C_78D8, 0x00E0_96BC];
 
 /// Lets a material sway in the wind.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug, Default)]
@@ -72,10 +80,7 @@ pub fn build(app: &mut App) {
     app.add_systems(Startup, prepare);
     app.add_systems(
         Update,
-        (mow_fields, refine, wither, sprout, unfold)
-            .chain()
-            .after(LandDrawn)
-            .run_if(world_is_open),
+        (mow, refine, wither, sprout, unfold).chain().after(LandDrawn).run_if(world_is_open),
     );
 }
 
@@ -107,19 +112,28 @@ fn refine(pieces: Query<(Entity, &Piece, &Grown)>, me: Res<Me>, mut commands: Co
     }
 }
 
-/// A changed field means different grass: plots carry none.
-fn mow_fields(
-    mut changes: MessageReader<FieldChanged>,
+/// A changed field or a picked flower means different grass on its square.
+fn mow(
+    mut changes: (MessageReader<FieldChanged>, MessageReader<WildChanged>),
     homeland: Res<Homeland>,
-    pieces: Query<(Entity, &Piece, &Grown)>,
+    pieces: Query<(Entity, &Piece, Option<&Grown>)>,
     mut commands: Commands,
 ) {
-    if changes.read().next().is_none() {
+    let mut squares: HashSet<IVec2> =
+        changes.1.read().flat_map(|change| change.0.clone()).collect();
+    if changes.0.read().count() > 0 {
+        squares.extend(homeland.0.field.plots().map(|(pos, _)| square_of(pos)));
+    }
+    if squares.is_empty() {
         return;
     }
-    let tilled: HashSet<IVec2> = homeland.0.field.plots().map(|(pos, _)| square_of(pos)).collect();
     for (entity, piece, grown) in &pieces {
-        if tilled.contains(&piece.pos.0.xz()) {
+        if !squares.contains(&piece.pos.0.xz()) {
+            continue;
+        }
+        // Grass that is still being worked out begins again, as it knows only the old state.
+        commands.entity(entity).remove::<Sprouting>();
+        if let Some(grown) = grown {
             // The old grass stays until the new is ready, or the whole square would blink.
             commands.entity(entity).remove::<Grown>().insert(Old(grown.grass));
         }
@@ -150,16 +164,32 @@ type Bare = (Without<Grown>, Without<Sprouting>);
 fn sprout(
     pieces: Query<(Entity, &Piece), Bare>,
     me: Res<Me>,
-    homeland: Res<Homeland>,
+    world: (Res<Homeland>, Res<Look>),
     mut commands: Commands,
 ) {
+    let (homeland, look) = world;
+    let realm = &homeland.0;
     for (entity, piece) in pieces.iter().filter(|(_, piece)| distance(piece, &me) < REACH) {
         let at = piece.pos.0.xz();
-        let plots = homeland.0.field.plots().map(|(pos, _)| pos);
-        let tilled: HashSet<PlotPos> = plots.filter(|pos| square_of(*pos) == at).collect();
-        let seed = homeland.0.land.seed().stream(70);
-        let fine = distance(piece, &me) < FINE;
-        let plan = Plan { piece: piece.clone(), tilled, seed, fine };
+        // Drawn ground reaches a little over the edge, so the next metre belongs here too.
+        let first = at * METRES - 1;
+        let is_near = |spot: &IVec2| {
+            let inside = *spot - first;
+            inside.min_element() >= 0 && inside.max_element() < METRES + 2
+        };
+        let plots = realm.field.plots().map(|(pos, _)| pos);
+        let taken = realm.taken.wild().map(|(spot, _)| spot);
+        let detail = if distance(piece, &me) < FINE { Detail::Near } else { Detail::Far };
+        let fine = detail == Detail::Near;
+        let plan = Plan {
+            piece: piece.clone(),
+            tilled: plots.filter(|pos| is_near(&IVec2::new(pos.x, pos.z))).collect(),
+            taken: taken.filter(is_near).collect(),
+            strata: realm.land.strata(),
+            seed: realm.land.seed().stream(70),
+            scatter: Scatter::new(realm.land.seed()),
+            style: Style::of(*look, detail),
+        };
         let task = AsyncComputeTaskPool::get().spawn(async move { plan.grow() });
         commands.entity(entity).insert(Sprouting { task, fine });
     }
@@ -185,15 +215,52 @@ fn unfold(
     }
 }
 
+/// Whole metres along each side of a chunk.
+const METRES: i32 = 16;
+
+/// How grass is drawn, in one look and at one distance.
+#[derive(Clone, Copy, Debug)]
+struct Style {
+    look: Look,
+    fine: bool,
+    /// Blades on each square metre.
+    density: f32,
+    /// The narrowest and widest blade, in metres.
+    width: [f32; 2],
+    /// How much lighter or darker than the others a blade can be.
+    light: [f32; 2],
+    /// The light at the foot, the waist and the tip of a blade.
+    shades: [f32; 3],
+}
+
+impl Style {
+    fn of(look: Look, detail: Detail) -> Self {
+        let fine = detail == Detail::Near;
+        let near = look.choose(
+            ([0.0045, 0.009], 210.0, [0.34, 0.80, 1.25]),
+            ([0.013, 0.021], 130.0, [0.62, 0.95, 1.45]),
+        );
+        let far = look.choose(
+            ([0.012, 0.020], 88.0, [0.34, 0.80, 1.15]),
+            ([0.019, 0.030], 72.0, [0.62, 0.95, 1.40]),
+        );
+        let (width, density, shades) = if fine { near } else { far };
+        Self { look, fine, density, width, light: look.choose([0.8, 1.4], [0.95, 1.2]), shades }
+    }
+}
+
 /// Everything needed to grow the grass of one piece of ground in the background.
 struct Plan {
     piece: Piece,
     tilled: HashSet<PlotPos>,
+    taken: HashSet<IVec2>,
+    strata: Arc<Strata>,
+    scatter: Scatter,
     seed: u64,
-    fine: bool,
+    style: Style,
 }
 
-/// One place where something grows.
+/// One place where grass grows.
 #[derive(Clone, Copy)]
 struct Root {
     at: Vec3,
@@ -203,114 +270,153 @@ struct Root {
     lush: f32,
 }
 
+/// Three corners of the ground.
+#[derive(Clone, Copy)]
+struct Patch {
+    corners: [Vec3; 3],
+    normal: Vec3,
+    is_turf: bool,
+}
+
+impl Patch {
+    fn area(&self) -> f32 {
+        let [a, b, c] = self.corners;
+        (b - a).cross(c - a).length() * 0.5
+    }
+
+    /// The height at a place, if the patch lies there.
+    fn height_at(&self, place: Vec2) -> Option<f32> {
+        let [a, b, c] = self.corners;
+        let across =
+            |from: Vec3, to: Vec3, at: Vec2| (to.xz() - from.xz()).perp_dot(at - from.xz());
+        let whole = across(a, b, c.xz());
+        if whole.abs() < 1e-7 {
+            return None;
+        }
+        let shares = [across(b, c, place), across(c, a, place), across(a, b, place)];
+        let shares = shares.map(|share| share / whole);
+        let inside = shares.iter().all(|share| *share >= -1e-4);
+        inside.then(|| shares[0] * a.y + shares[1] * b.y + shares[2] * c.y)
+    }
+}
+
 impl Plan {
     fn grow(&self) -> Option<Mesh> {
-        let surface = Arc::clone(&self.piece.surface);
         let pos = self.piece.pos.0;
         let start = u64::from(pos.x.cast_unsigned()) ^ (u64::from(pos.z.cast_unsigned()) << 32);
         let mut dice = Dice::new(self.seed ^ mix(start ^ u64::from(pos.y.cast_unsigned() << 8)));
         let mut shape = Shape::default();
         let mut owed = 0.0;
-        let density = if self.fine { DENSITY } else { DENSITY * SPARSE };
-        for triangle in surface.indices.chunks_exact(3) {
-            let corners = [triangle[0], triangle[1], triangle[2]].map(|index| index as usize);
-            if corners.iter().any(|corner| surface.grounds[*corner] != Ground::Turf) {
-                continue;
-            }
-            let [a, b, c] = corners.map(|corner| surface.positions[corner]);
-            let normal = corners.iter().map(|corner| surface.normals[*corner]).sum::<Vec3>();
-            let normal = normal.normalize_or(Vec3::Y);
-            if normal.y < 0.68 {
-                continue;
-            }
-            owed += (b - a).cross(c - a).length() * 0.5 * density;
-            while owed >= 1.0 {
-                owed -= 1.0;
-                let (mut u, mut v) = (dice.roll(), dice.roll());
-                if u + v > 1.0 {
-                    (u, v) = (1.0 - u, 1.0 - v);
-                }
-                self.plant(&mut shape, &mut dice, (a + (b - a) * u + (c - a) * v, normal));
+        let mut wilds = self.wilds();
+        for patch in self.patches() {
+            self.place_wilds(&mut shape, &mut wilds, &patch);
+            if patch.is_turf {
+                owed += patch.area() * self.style.density;
+                self.sow(&mut shape, &patch, (&mut dice, &mut owed));
             }
         }
         (!shape.is_empty()).then(|| shape.mesh())
     }
 
-    fn plant(&self, shape: &mut Shape, dice: &mut Dice, (at, normal): (Vec3, Vec3)) {
-        let world = self.piece.pos.corner() + at;
-        if self.tilled.contains(&PlotPos::at(world)) {
-            return;
+    /// Scatters the blades that are `owed` over a patch, and leaves the part of one that is over.
+    fn sow(&self, shape: &mut Shape, patch: &Patch, (dice, owed): (&mut Dice, &mut f32)) {
+        let [a, b, c] = patch.corners;
+        while *owed >= 1.0 {
+            *owed -= 1.0;
+            let (mut u, mut v) = (dice.roll(), dice.roll());
+            if u + v > 1.0 {
+                (u, v) = (1.0 - u, 1.0 - v);
+            }
+            let at = a + (b - a) * u + (c - a) * v;
+            if !self.tilled.contains(&PlotPos::at(self.piece.pos.corner() + at)) {
+                self.blade(shape, dice, self.root(at, patch.normal));
+            }
         }
-        let place = world.xz();
+    }
+
+    /// The ground that is gentle enough for anything to grow on.
+    fn patches(&self) -> impl Iterator<Item = Patch> + '_ {
+        let surface = &self.piece.surface;
+        surface.indices.as_chunks::<3>().0.iter().filter_map(|triangle| {
+            let corners = triangle.map(|index| index as usize);
+            let normal = corners.iter().map(|corner| surface.normals[*corner]).sum::<Vec3>();
+            let normal = normal.normalize_or(Vec3::Y);
+            let is_turf = corners.iter().all(|corner| surface.grounds[*corner] == Ground::Turf);
+            let corners = corners.map(|corner| surface.positions[corner]);
+            (normal.y >= 0.68).then_some(Patch { corners, normal, is_turf })
+        })
+    }
+
+    /// The small things on this square that nobody took, by the square metre they are on.
+    fn wilds(&self) -> HashMap<IVec2, Wild> {
+        const WIDE: i32 = METRES + 2;
+        let first = self.piece.pos.0.xz() * METRES - 1;
+        (0..WIDE * WIDE)
+            .map(|index| first + IVec2::new(index % WIDE, index / WIDE))
+            .filter(|spot| !self.taken.contains(spot))
+            .filter(|spot| !self.tilled.contains(&PlotPos { x: spot.x, z: spot.y }))
+            .filter_map(|spot| Some((spot, self.scatter.wild(&self.strata, spot)?)))
+            .collect()
+    }
+
+    /// Draws whatever stands on a patch of ground, and strikes it off the list.
+    fn place_wilds(&self, shape: &mut Shape, wilds: &mut HashMap<IVec2, Wild>, patch: &Patch) {
+        let corner = self.piece.pos.corner();
+        let flat = patch.corners.map(|at| (at + corner).xz());
+        let low = flat[0].min(flat[1]).min(flat[2]).floor().as_ivec2();
+        let high = flat[0].max(flat[1]).max(flat[2]).floor().as_ivec2();
+        let spots = (low.y..=high.y).flat_map(|z| (low.x..=high.x).map(move |x| IVec2::new(x, z)));
+        for spot in spots {
+            let Some(wild) = wilds.get(&spot) else { continue };
+            let at = wild.at - corner;
+            let Some(height) = patch.height_at(at.xz()) else { continue };
+            let fits = (height - at.y).abs() < 0.45;
+            if fits && (patch.is_turf || !wild.kind.needs_turf()) {
+                let foot = at.with_y(height);
+                let green = self.root(foot, patch.normal).colour;
+                let Style { look, fine, .. } = self.style;
+                draw(shape, wild, Sketch { look, foot, green, fine });
+                wilds.remove(&spot);
+            }
+        }
+    }
+
+    fn root(&self, at: Vec3, normal: Vec3) -> Root {
+        let place = (self.piece.pos.corner() + at).xz();
         let moisture = self.piece.climate.at(at.xz() / CHUNK_METRES);
         let clumps = plane(self.seed, place / 1.7) * 0.5 + plane(self.seed ^ 5, place / 9.0) * 0.6;
         let lush = (0.55 + clumps * 0.6).clamp(0.12, 1.0) * (0.6 + moisture * 0.4);
         let dry = ramp(plane(self.seed ^ 9, place / 14.0), 0.0, 0.7) * 0.35;
-        let colour = grass_colour((moisture - dry).max(0.0)) * dice.between(0.95, 1.2);
-        let root = Root { at, normal, colour, lush };
-        let bloom = ramp(plane(self.seed ^ 77, place / 11.0), 0.12, 0.6) * moisture;
-        if dice.roll() < bloom * 0.022 + 0.0006 {
-            let kind = plane(self.seed ^ 78, place / 23.0) * 3.2 + dice.between(0.0, 5.0);
-            #[expect(clippy::cast_possible_truncation, reason = "a small whole number")]
-            let kind = usize::try_from((kind.floor() as i32).rem_euclid(5)).unwrap_or(0);
-            flower(shape, dice, root, FLOWERS[kind]);
-        } else {
-            blade(shape, dice, root, self.fine);
-        }
+        let colour = grass_colour(self.style.look, (moisture - dry).max(0.0));
+        Root { at, normal, colour, lush }
     }
-}
 
-fn blade(shape: &mut Shape, dice: &mut Dice, root: Root, fine: bool) {
-    let height = (0.11 + 0.25 * root.lush) * dice.between(0.6, 1.3);
-    let turn = Vec2::from_angle(dice.turn());
-    let wide = if fine { dice.between(0.013, 0.021) } else { dice.between(0.019, 0.03) };
-    let side = Vec3::new(turn.x, 0.0, turn.y) * wide;
-    let lean = Vec3::new(dice.around(0.55), 0.0, dice.around(0.55)) * height;
-    let normal = (root.normal + Vec3::new(turn.y, 0.0, -turn.x) * 0.12).normalize();
-    let tint = Vec3::new(dice.between(0.92, 1.12), 1.0, 1.0);
-    let mut corner = |aside: f32, up: f32, light: f32| {
-        // Blades bend over more and more towards the tip.
-        let at = root.at + side * aside + lean * up * up + Vec3::Y * (height * up - 0.03);
-        let uv = Vec2::new(up * height, up);
-        shape.corner(Corner { at, normal, uv, colour: root.colour * tint * light })
-    };
-    let foot = [corner(-1.0, 0.0, 0.62), corner(1.0, 0.0, 0.62)];
-    if !fine {
-        let tip = corner(0.0, 1.0, 1.4);
-        shape.triangle([foot[0], foot[1], tip]);
-        return;
-    }
-    let waist = [corner(-0.9, 0.55, 0.95), corner(0.9, 0.55, 0.95)];
-    let tip = corner(0.0, 1.0, 1.45);
-    shape.quad([foot[0], foot[1], waist[1], waist[0]]);
-    shape.triangle([waist[0], waist[1], tip]);
-}
-
-fn flower(shape: &mut Shape, dice: &mut Dice, root: Root, petals: u32) {
-    let height = dice.between(0.2, 0.42);
-    let head = root.at + Vec3::new(dice.around(0.05), height, dice.around(0.05));
-    let look = |at: Vec3, up: f32, colour: Vec3| {
-        let normal = Vec3::Y;
-        Corner { at, normal, uv: Vec2::new(up * height, up), colour }
-    };
-    let green = root.colour * 0.6;
-    let stem = Vec3::X * 0.006;
-    let foot = [
-        shape.corner(look(root.at - stem, 0.0, green)),
-        shape.corner(look(root.at + stem, 0.0, green)),
-        shape.corner(look(head, 1.0, green)),
-    ];
-    shape.triangle(foot);
-    let (size, turn) = (dice.between(0.05, 0.075), dice.turn());
-    let colour = paint(petals) * dice.between(0.85, 1.1);
-    let heart = shape.corner(look(head + Vec3::Y * 0.012, 1.0, paint(0x00E0_A828)));
-    for petal in 0_u8..5 {
-        let at = |away: f32, reach: f32| {
-            let way = Vec2::from_angle(turn + (f32::from(petal) + away) * 1.2566);
-            head + Vec3::new(way.x * reach, 0.012, way.y * reach)
+    fn blade(&self, shape: &mut Shape, dice: &mut Dice, root: Root) {
+        let Style { look, fine, width, light, shades, .. } = self.style;
+        let height = (0.09 + 0.17 * root.lush) * dice.between(0.6, 1.3);
+        let turn = Vec2::from_angle(dice.turn());
+        let side = Vec3::new(turn.x, 0.0, turn.y) * dice.between(width[0], width[1]);
+        let lean = Vec3::new(dice.around(0.55), 0.0, dice.around(0.55)) * height;
+        let round = Vec3::new(turn.y, 0.0, -turn.x) * look.choose(0.3, 0.12);
+        let normal = (root.normal + round).normalize();
+        let red = look.choose([0.85, 1.25], [0.92, 1.12]);
+        let blue = look.choose([0.8, 1.1], [1.0, 1.0]);
+        let tint = Vec3::new(dice.between(red[0], red[1]), 1.0, dice.between(blue[0], blue[1]));
+        let colour = root.colour * tint * dice.between(light[0], light[1]);
+        let mut corner = |aside: f32, up: f32, shade: f32| {
+            // Blades bend over more and more towards the tip.
+            let at = root.at + side * aside + lean * up * up + Vec3::Y * (height * up - 0.03);
+            let uv = Vec2::new(up * height, up);
+            shape.corner(Corner { at, normal, uv, colour: colour * shade })
         };
-        let left = shape.corner(look(at(-0.42, size), 1.0, colour));
-        let right = shape.corner(look(at(0.42, size), 1.0, colour));
-        shape.triangle([heart, right, left]);
+        let foot = [corner(-1.0, 0.0, shades[0]), corner(1.0, 0.0, shades[0])];
+        let tip = corner(0.0, 1.0, shades[2]);
+        if fine {
+            let waist = [corner(-0.88, 0.53, shades[1]), corner(0.88, 0.53, shades[1])];
+            shape.quad([foot[0], foot[1], waist[1], waist[0]]);
+            shape.triangle([waist[0], waist[1], tip]);
+        } else {
+            shape.triangle([foot[0], foot[1], tip]);
+        }
     }
 }

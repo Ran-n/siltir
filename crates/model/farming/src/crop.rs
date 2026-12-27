@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:06.627130
++ Revised: 	2026/12/27 19:49:06.627130
+*/
+
 //! The kinds of crop and how one plant grows.
 
 use serde::{Deserialize, Serialize};
@@ -110,13 +116,13 @@ impl Plant {
         }
     }
 
-    /// Lets it grow. Dry soil slows it down, and hardy plants mind that less. Cold and heat slow
+    /// Lets it grow. `near_water` says whether its roots get water from anywhere. Dry soil slows it down, and hardy plants mind that less. Cold and heat slow
     /// it down too, until it stops, but never kill it.
-    pub fn grow(&mut self, seconds: f32, watered: bool, degrees: f32) {
+    pub fn grow(&mut self, seconds: f32, weather: Weather) {
         let vigour = 0.8 + self.heritage.part(Trait::Vigour) * 1.7;
         let dry = 0.3 + self.heritage.part(Trait::Hardiness) * 0.6;
-        let care = if watered { 1.0 } else { dry };
-        let ease = (1.0 - self.strain(degrees).abs() / LIMIT).max(0.0);
+        let care = if weather.near_water { 1.0 } else { dry };
+        let ease = (1.0 - self.strain(weather.degrees).abs() / LIMIT).max(0.0);
         let step = seconds * vigour * care * ease / self.crop.seconds_to_ripen();
         self.growth = (self.growth + step).min(1.0);
     }

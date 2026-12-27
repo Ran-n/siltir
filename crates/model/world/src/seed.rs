@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:12.515801
++ Revised: 	2026/12/27 19:49:12.515801
+*/
+
 //! The number a whole world grows from.
 
 /// A world seed. The same seed always gives the same land.

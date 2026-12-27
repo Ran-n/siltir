@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.043585
++ Revised: 	2026/12/27 19:49:09.043585
+*/
+
 //! Tests of how a body moves, on simple made-up ground and on real land.
 
 use glam::{Quat, Vec2, Vec3};
@@ -23,7 +29,7 @@ const FORWARD: Intent = Intent { walk: Vec2::Y, jump: false, run: false };
 fn walk(land: &impl Solid, body: &mut Body, intent: Intent, seconds: f32) {
     let mut left = seconds;
     while left > 0.0 {
-        body.step(land, Quat::IDENTITY, intent, 1.0 / 60.0);
+        body.step(land, (Quat::IDENTITY, intent), 1.0 / 60.0);
         left -= 1.0 / 60.0;
     }
 }
@@ -84,7 +90,7 @@ fn jumping_clears_a_metre_and_needs_ground() {
     let jump = Intent { jump: true, ..Intent::default() };
     let mut highest = body.feet.y;
     for _ in 0..40 {
-        body.step(&flat, Quat::IDENTITY, jump, 1.0 / 60.0);
+        body.step(&flat, (Quat::IDENTITY, jump), 1.0 / 60.0);
         highest = highest.max(body.feet.y);
     }
     assert!((3.0..3.8).contains(&highest), "it reached {highest}");

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:13.725903
++ Revised: 	2026/12/27 19:49:13.725903
+*/
+
 //! Digging and filling by exact amounts.
 //!
 //! One spadeful is always [`SPADE`] units of ground, whatever the shape of the surface. The hole

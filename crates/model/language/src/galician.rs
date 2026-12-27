@@ -1,7 +1,14 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:08.300037
++ Revised: 	2026/12/27 19:49:08.300037
+*/
+
 //! Os textos en galego.
 
 use crate::Text;
 
+#[expect(clippy::too_many_lines, reason = "one line for each text, and nothing else")]
 pub const fn say(text: Text) -> &'static str {
     match text {
         Text::Spade => "Pa",
@@ -21,13 +28,17 @@ pub const fn say(text: Text) -> &'static str {
         Text::Copper => "Mena de cobre",
         Text::Iron => "Mena de ferro",
         Text::Crystal => "Cristal",
-        Text::HelpSpade => "Botón esquerdo para cavar, dereito para botar, Q para mudar o que botas",
+        Text::HelpSpade => {
+            "Botón esquerdo para cavar, dereito para botar, Q para mudar o que botas"
+        }
         Text::HelpRake => "Mantén o botón esquerdo para igualar o chan á altura dos teus pés",
         Text::HelpHoe => "O botón esquerdo fai do chan unha leira",
         Text::HelpWateringCan => "O botón esquerdo rega a leira",
         Text::HelpSeeds => "O botón esquerdo sementa",
         Text::Harvested => "Colleita: {amount} de {crop}",
-        Text::HarvestedCrossed => "Colleita: {amount} de {crop}. As sementes saíron cruzadas coa planta do lado",
+        Text::HarvestedCrossed => {
+            "Colleita: {amount} de {crop}. As sementes saíron cruzadas coa planta do lado"
+        }
         Text::NoEarth => "Cómpre unha palada enteira para botar. Cava un pouco antes",
         Text::NoSeeds => "Non che quedan sementes de {crop}. Colleita para teres máis",
         Text::PoorSoil => "Aquí non medraría nada. Proba nun sitio chan con herba ou terra",
@@ -43,11 +54,49 @@ pub const fn say(text: Text) -> &'static str {
         Text::Paused => "En pausa",
         Text::Continue => "Continuar",
         Text::LanguageName => "Lingua",
-        Text::SaveAndQuit => "Gardar e saír",
+        Text::SaveAndLeave => "Gardar e saír",
         Text::Controls => {
-            "WASD para andar, Maiús para correr, Espazo para saltar\nDo 1 ao 8 ou a roda para escoller a ferramenta\nE para colleitar, V para mudar a vista, Esc para pausar"
+            "WASD para andar, Maiús para correr, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nE para colleitar ou apañar, V para mudar a vista, Esc para pausar"
         }
         Text::GrowingTheWorld => "O mundo está a medrar…",
+        Text::Axe => "Machado",
+        Text::HelpAxe => "Mantén o botón esquerdo sobre unha árbore para talala",
+        Text::Wood => "Madeira",
+        Text::Stick => "Pau",
+        Text::Pebble => "Seixo",
+        Text::Grass => "Herba alta",
+        Text::Mushroom => "Cogomelo",
+        Text::Daisy => "Margarida",
+        Text::Buttercup => "Botón de ouro",
+        Text::Poppy => "Mapoula",
+        Text::Violet => "Violeta",
+        Text::Mallow => "Malva",
+        Text::Rock => "Rocha",
+        Text::Oak => "Carballo",
+        Text::Cherry => "Cerdeira",
+        Text::Birch => "Bidueiro",
+        Text::Pine => "Piñeiro",
+        Text::Gathered => "Apañaches: {amount} de {name}",
+        Text::NeedsAxe => "As árbores só caen co machado",
+        Text::PressToGather => "E para apañar",
+        Text::FellWithAxe => "Tálase co machado",
+        Text::StrikeToBreak => "Mantén o botón esquerdo para rompela",
+        Text::Look => "Aspecto",
+        Text::LookRealistic => "Realista",
+        Text::LookCartoon => "Debuxos animados",
+        Text::NewWorld => "Crear un mundo novo",
+        Text::NewWorldName => "O meu mundo",
+        Text::YourWorlds => "Os teus mundos",
+        Text::OnDay => "Día {day}",
+        Text::WorldUnreadable => "Non se puido ler este mundo. Quedou tal como estaba",
+        Text::WorldName => "Nome",
+        Text::Seed => "Semente",
+        Text::SeedHelp => {
+            "O mesmo número ou as mesmas palabras dan sempre a mesma terra. Déixaa baleira para unha sorpresa"
+        }
+        Text::Create => "Crear",
+        Text::Back => "Volver",
+        Text::Quit => "Saír",
         Text::SaveFailed => "Non se puido gardar o mundo. Mira se queda sitio no disco",
         Text::LoadFailed => "Non se puido ler o mundo gardado. Quedou tal como estaba",
     }

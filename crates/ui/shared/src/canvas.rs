@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.420814
++ Revised: 	2026/12/27 19:49:23.420814
+*/
+
 //! Draws small pictures in code: leaves, icons and flags.
 
 use bevy::asset::RenderAssetUsages;
@@ -26,14 +32,13 @@ impl Canvas {
         let ink = colour.to_srgba();
         let ink = Vec4::new(ink.red, ink.green, ink.blue, ink.alpha);
         let scale = f32::from(self.width);
-        for row in 0..self.height {
-            for column in 0..self.width {
-                let at = Vec2::new(f32::from(column) + 0.5, f32::from(row) + 0.5) / scale;
-                let cover = (0.5 - distance(at) * scale).clamp(0.0, 1.0) * ink.w;
-                if cover > 0.0 {
-                    let dot = &mut self.dots[usize::from(row) * usize::from(self.width) + usize::from(column)];
-                    *dot = over(*dot, ink.truncate(), cover);
-                }
+        let wide = self.width;
+        let places = (0..self.height).flat_map(|row| (0..wide).map(move |column| (column, row)));
+        for ((column, row), dot) in places.zip(&mut self.dots) {
+            let at = Vec2::new(f32::from(column) + 0.5, f32::from(row) + 0.5) / scale;
+            let cover = (0.5 - distance(at) * scale).clamp(0.0, 1.0) * ink.w;
+            if cover > 0.0 {
+                *dot = over(*dot, ink.truncate(), cover);
             }
         }
     }
@@ -44,7 +49,7 @@ impl Canvas {
     }
 
     /// Paints an ellipse, turned by some radians.
-    pub fn ellipse(&mut self, colour: Color, middle: Vec2, radii: Vec2, turn: f32) {
+    pub fn ellipse(&mut self, colour: Color, (middle, radii): (Vec2, Vec2), turn: f32) {
         self.fill(colour, |at| {
             let inside = Vec2::from_angle(-turn).rotate(at - middle) / radii;
             (inside.length() - 1.0) * radii.min_element()
@@ -58,7 +63,7 @@ impl Canvas {
             corners
                 .iter()
                 .zip(next)
-                .map(|(a, b)| (*b - *a).normalize_or_zero().perp_dot(at - *a) * -1.0)
+                .map(|(a, b)| -(*b - *a).normalize_or_zero().perp_dot(at - *a))
                 .fold(f32::MIN, f32::max)
         });
     }

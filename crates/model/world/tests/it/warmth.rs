@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:15.812670
++ Revised: 	2026/12/27 19:49:15.812670
+*/
+
 //! Tests of how warm it is.
 
 use glam::Vec3;

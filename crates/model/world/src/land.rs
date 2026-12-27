@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:10.988097
++ Revised: 	2026/12/27 19:49:10.988097
+*/
+
 //! The land as it is now: what grew from the seed, plus every change the players made.
 
 use crate::cell::{CELL, CHUNK, Cell, CellPos, ChunkPos, FULL, Ground, index_in_chunk};
@@ -158,14 +164,14 @@ impl Land {
     /// Takes one earth out of the land into the bag. Returns the chunks to draw again.
     pub fn dig(&mut self, aim: Vec3, bag: &mut Bag) -> HashSet<ChunkPos> {
         let candidates = self.around(aim, |_| true);
-        self.take_out(aim, &candidates, SPADE, bag)
+        self.take_out(aim, &candidates, bag)
     }
 
     /// Puts one earth of a kind from the bag into the land. Nothing happens without a whole one,
     /// or without room for it.
     pub fn fill(&mut self, aim: Vec3, ground: Ground, bag: &mut Bag) -> HashSet<ChunkPos> {
         let candidates = self.around(aim, |_| true);
-        self.put_in(aim, &candidates, ground, bag)
+        self.put_in((aim, &candidates), ground, bag)
     }
 
     /// One stroke towards level ground at `height`: takes what stands above it, and once nothing
@@ -173,13 +179,13 @@ impl Land {
     pub fn level(&mut self, aim: Vec3, height: f32, bag: &mut Bag) -> HashSet<ChunkPos> {
         let middle = Vec3::new(aim.x, height, aim.z);
         let above = self.around(aim, |centre| centre.y > height);
-        let changed = self.take_out(aim, &above, SPADE, bag);
+        let changed = self.take_out(aim, &above, bag);
         if !changed.is_empty() {
             return changed;
         }
         let below = self.around(middle, |centre| centre.y < height);
         let kind = bag.iter().map(|(ground, _)| ground).find(|ground| !ground.is_hard());
-        kind.map_or_else(HashSet::new, |ground| self.put_in(middle, &below, ground, bag))
+        kind.map_or_else(HashSet::new, |ground| self.put_in((middle, &below), ground, bag))
     }
 
     fn around(&self, aim: Vec3, wanted: impl Fn(Vec3) -> bool) -> Vec<Candidate> {
@@ -197,10 +203,9 @@ impl Land {
         &mut self,
         aim: Vec3,
         candidates: &[Candidate],
-        units: u32,
         bag: &mut Bag,
     ) -> HashSet<ChunkPos> {
-        let shares = share_out(Work::Dig, aim, candidates, units);
+        let shares = share_out(Work::Dig, aim, candidates, SPADE);
         let mut changed = HashSet::new();
         for (one, units) in candidates.iter().zip(shares).filter(|(_, units)| *units > 0) {
             bag.add(one.cell.ground, units);
@@ -212,8 +217,7 @@ impl Land {
 
     fn put_in(
         &mut self,
-        aim: Vec3,
-        candidates: &[Candidate],
+        (aim, candidates): (Vec3, &[Candidate]),
         ground: Ground,
         bag: &mut Bag,
     ) -> HashSet<ChunkPos> {

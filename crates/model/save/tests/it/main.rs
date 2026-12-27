@@ -1,11 +1,17 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:10.539281
++ Revised: 	2026/12/27 19:49:10.539281
+*/
+
 //! Tests of saved worlds, on a real disk.
 
 use glam::Vec3;
 use siltir_farming::Crop;
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
-use siltir_realm::{Belongings, Deed, Realm};
-use siltir_save::{SaveError, Saved, exists, load, save};
+use siltir_realm::{Belongings, Deed, Find, Realm};
+use siltir_save::{SaveError, Saved, Summary, exists, load, save, summary};
 use siltir_world::scatter::starting_place;
 use siltir_world::{Ground, WorldSeed};
 use std::fs;
@@ -26,13 +32,29 @@ fn lived_in() -> Saved {
     ] {
         realm.perform(deed, &mut own);
     }
+    let spots = (-30..30).flat_map(|x| (-30..30).map(move |z| (x, z)));
+    let near = |(x, z)| glam::IVec2::new(top.x as i32 + x, top.z as i32 + z);
+    for spot in
+        spots.map(near).filter(|spot| realm.wild(*spot).is_some()).take(5).collect::<Vec<_>>()
+    {
+        realm.perform(Deed::Gather(spot), &mut own);
+    }
+    realm.taken.fell(glam::IVec2::new(-4, 9));
     realm.pass(77.5);
-    Saved { realm, belongings: own, feet: top, gaze: Gaze { yaw: 1.5, pitch: -0.25 } }
+    Saved {
+        name: "Ría, 1".into(),
+        realm,
+        belongings: own,
+        feet: top,
+        gaze: Gaze { yaw: 1.5, pitch: -0.25 },
+    }
 }
 
 fn assert_same(one: &Saved, other: &Saved) {
     assert_eq!(one.realm.land.seed(), other.realm.land.seed());
+    assert_eq!(one.name, other.name);
     assert_eq!(one.realm.field, other.realm.field);
+    assert_eq!(one.realm.taken, other.realm.taken);
     assert_eq!(one.realm.clock, other.realm.clock);
     assert_eq!(one.realm.chance, other.realm.chance);
     assert_eq!((&one.belongings, one.feet, one.gaze), (&other.belongings, other.feet, other.gaze));
@@ -57,6 +79,10 @@ fn a_world_comes_back_as_it_was() {
     let back = load(&world).expect("it loads");
     assert_same(&saved, &back);
     assert!(!edits(&back).is_empty());
+    // Five were picked, and the digging turned up whatever grew there.
+    assert!(back.belongings.finds.values().sum::<u32>() >= 5);
+    let told = summary(&world).expect("it has a heading");
+    assert_eq!(told, Summary { name: "Ría, 1".into(), day: back.realm.clock.day() });
 }
 
 #[test]
@@ -99,6 +125,8 @@ fn the_first_format_still_opens() {
     assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
     assert_eq!(saved.realm.field.plots().count(), 1);
     assert_eq!(saved.belongings.bag.earths(Ground::Soil), 1);
+    assert_eq!(saved.belongings.finds[&Find::Poppy], 3);
+    assert!(saved.realm.taken.has_felled(glam::IVec2::new(3, -7)));
     let again = tempfile::tempdir().expect("a folder");
     save(again.path(), &saved).expect("it saves");
     for file in ["world.json", "land.bin"] {
@@ -127,7 +155,12 @@ fn record_the_golden_world() {
     ] {
         realm.perform(deed, &mut own);
     }
-    let saved = Saved { realm, belongings: own, feet: top, gaze: Gaze { yaw: 0.5, pitch: 0.25 } };
+    realm.taken.fell(glam::IVec2::new(3, -7));
+    realm.taken.take(glam::IVec2::new(5, 6), Some(4000));
+    realm.taken.take(glam::IVec2::new(-1, 2), None);
+    own.keep(Find::Poppy, 3);
+    let gaze = Gaze { yaw: 0.5, pitch: 0.25 };
+    let saved = Saved { name: "Golden".into(), realm, belongings: own, feet: top, gaze };
     let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/it/golden/format-1");
     save(&golden, &saved).expect("it writes");
 }

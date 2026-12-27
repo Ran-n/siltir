@@ -1,9 +1,16 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.386105
++ Revised: 	2026/12/27 19:49:18.386105
+*/
+
 //! Tests of which land is drawn and how, without a screen.
 
 use bevy::prelude::*;
 use siltir_ui_land::drape::{Sources, drape, water};
 use siltir_ui_land::piece::{Surroundings, climate, mesh, neighbours};
 use siltir_ui_land::tile::{Tile, choose};
+use siltir_ui_shared::Look;
 use siltir_world::land::grow_chunk;
 use siltir_world::scatter::{Scatter, starting_place};
 use siltir_world::strata::Strata;
@@ -23,8 +30,8 @@ fn squares_never_overlap_and_leave_no_hole() {
     for ready in stages {
         let choice = choose(focus, ready);
         for step in 0_u16..900 {
-            let place = focus
-                + Vec2::new(f32::from(step % 30) - 15.0, f32::from(step / 30) - 15.0) * 53.7;
+            let place =
+                focus + Vec2::new(f32::from(step % 30) - 15.0, f32::from(step / 30) - 15.0) * 53.7;
             let count = choice.shown.iter().filter(|tile| covers(**tile, place)).count();
             assert_eq!(count, 1, "at {place}");
         }
@@ -57,7 +64,7 @@ fn a_chunk_is_drawn_only_with_all_its_neighbours() {
     land.keep(last, cells);
     let surface = Surroundings::gather(&land, pos).expect("all are there").surface();
     let climate = climate(&land.strata().landforms, pos.0.xz());
-    let mesh = mesh(&surface, &climate).expect("the start is on the ground");
+    let mesh = mesh(&surface, &climate, Look::Realistic).expect("the start is on the ground");
     assert_eq!(mesh.count_vertices(), surface.positions.len());
 }
 
@@ -66,7 +73,7 @@ fn far_land_is_as_high_as_the_land_itself() {
     let seed = WorldSeed(2026);
     let (strata, scatter) = (Strata::new(seed), Scatter::new(seed));
     let tile = Tile { level: 2, at: IVec2::new(1, -2) };
-    let mesh = drape(Sources { strata: &strata, scatter: &scatter }, tile);
+    let mesh = drape(Sources { strata: &strata, scatter: &scatter, look: Look::Cartoon }, tile);
     let positions = mesh.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|all| all.as_float3());
     let near = positions.expect("there are positions").iter().filter(|at| {
         let height = strata.landforms.at(tile.corner() + Vec2::new(at[0], at[2])).height;

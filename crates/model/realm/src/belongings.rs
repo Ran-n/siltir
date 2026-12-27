@@ -1,5 +1,12 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.206436
++ Revised: 	2026/12/27 19:49:09.206436
+*/
+
 //! What a player carries.
 
+use crate::finds::Find;
 use siltir_farming::{Crop, Seed, SeedPouch};
 use siltir_heredity::{Chance, Heritage};
 use siltir_world::Bag;
@@ -11,6 +18,7 @@ pub struct Belongings {
     pub bag: Bag,
     pub pouch: SeedPouch,
     pub crops: BTreeMap<Crop, u32>,
+    pub finds: BTreeMap<Find, u32>,
 }
 
 impl Belongings {
@@ -24,6 +32,11 @@ impl Belongings {
             }
         }
         belongings
+    }
+
+    /// Puts in something that was gathered.
+    pub fn keep(&mut self, find: Find, amount: u32) {
+        *self.finds.entry(find).or_default() += amount;
     }
 
     /// How many of a crop there are.

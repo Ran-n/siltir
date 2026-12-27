@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:15.052631
++ Revised: 	2026/12/27 19:49:15.052631
+*/
+
 use glam::{IVec3, Vec2, Vec3};
 use siltir_world::cell::index_in_chunk;
 use siltir_world::land::grow_chunk;
@@ -67,7 +73,7 @@ fn a_loaded_chunk_holds_what_a_single_look_finds() {
 fn worlds_begin_on_dry_gentle_land_beside_water() {
     for seed in 0..12 {
         let landforms = Landforms::new(WorldSeed(seed));
-        let start = starting_place(seed);
+        let start = starting_place(WorldSeed(seed));
         assert!((1.5..6.0).contains(&start.y), "seed {seed} begins at {start}");
         let steps = (0..24_u8).map(|i| f32::from(i) * std::f32::consts::TAU / 24.0);
         let water = steps

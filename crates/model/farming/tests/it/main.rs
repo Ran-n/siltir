@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.378798
++ Revised: 	2026/12/27 19:49:07.378798
+*/
+
 //! Tests of fields, growth and crossing.
 
 use siltir_farming::{Crop, Feeling, Field, Plant, Plot, PlotPos, Seed, SeedPouch, Weather};
@@ -111,7 +117,7 @@ fn cold_and_heat_slow_plants_down_and_hardy_ones_less() {
     let wild = Plant::sown(Crop::Wheat, Heritage::wild(&mut Chance::new(3)));
     let grown = |plant: Plant, degrees: f32| {
         let mut plant = plant;
-        plant.grow(60.0, true, degrees);
+        plant.grow(60.0, Weather { near_water: true, degrees });
         plant.growth
     };
     assert!(grown(wild, 18.0) > grown(wild, 0.5));

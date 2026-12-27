@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:23.235471
++ Revised: 	2026/12/27 19:49:23.235471
+*/
+
 //! Tests of what the game says.
 
 use siltir_farming::Crop;

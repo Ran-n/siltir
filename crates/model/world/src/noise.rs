@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:11.761738
++ Revised: 	2026/12/27 19:49:11.761738
+*/
+
 //! Smooth repeatable noise. Saved worlds depend on it, so its output must never change.
 
 use glam::{IVec3, Vec2, Vec3};

@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 19:49:10.662191
+#+ Revised: 	2026/12/27 19:49:10.662191
+# ------------------------------------------------------------------------------
+
 [package]
 name = "siltir-world"
 description = "The endless seeded land: shape, ground, digging and its surface mesh"

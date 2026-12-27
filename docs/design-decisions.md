@@ -20,20 +20,37 @@ surface nets method.
 
 The land is a full volume and not a height map, because caves and tunnels need ground above them.
 
+## Nothing is only scenery
+
+Whatever stands or lies on the land comes from the world crate, one thing at most on each square: trees and rocks in
+`scatter`, tall grass, flowers, mushrooms, sticks and pebbles in `wild`. What is drawn and what a player can take are
+the same list, so the drawing code never invents anything of its own. Only short grass is left out: it is part of the
+turf and comes up with the spade.
+
+## Two looks, one world
+
+The realistic and the cartoon look share every rule and every place in the world. They differ in shapes, colours and a
+number the shaders read. Nearly everything drawn depends on the look, so switching draws the whole world again instead of
+patching each part. Closing a world takes the same road.
+
+The cost: everything new needs drawing twice.
+
 ## Saves hold only what changed
 
-The land grows back from its seed, so a save holds the seed, the changed cells, the fields and the player. The cost: the
+The land and all that grows on it come back from the seed, so a save holds the seed, the changed cells, what was picked
+or felled, the fields and the player. The cost: the
 code that grows the land may never change its result, or old worlds would no longer fit their changes. Tests compare
 heights with recorded ones for that reason.
 
 ## Everything is a deed
 
-Players change the world only through deeds (`siltir-realm`): dig, fill, level, till, sow, water, harvest. Playing
+Players change the world only through deeds (`siltir-realm`): dig, fill, level, till, sow, water, harvest,
+gather and strike. Playing
 together can then send deeds between computers instead of the state of the world.
 
 ## Near and far
 
-Real, diggable ground is drawn only around the player. Beyond it lie coarser and coarser sheets out to two kilometres. A
+Real, diggable ground is drawn only around the player. Beyond it lie coarser and coarser sheets out to nine kilometres. A
 sheet is replaced only once everything finer under it is ready, so no hole ever shows.
 
 ## Temperature
@@ -60,7 +77,7 @@ siltir/
 │   │   └── save/                 worlds on disk
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
-│   │   ├── land/  nature/  farming/  player/  screen/
+│   │   ├── land/  nature/  farming/  animals/  player/  screen/
 │   ├── platform/storage/      folders and settings
 │   └── tools/look/            takes pictures of the game without a window
 ├── assets/  docs/

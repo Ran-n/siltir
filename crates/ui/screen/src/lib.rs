@@ -1,14 +1,25 @@
-//! What is written over the world: the tools, the bag, the news and the menu.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:22.539780
++ Revised: 	2026/12/27 19:49:22.539780
+*/
+
+//! Everything flat on the screen: the start screen, the tools, the bag, the news and the menu.
 
 pub mod bar;
+pub mod button;
+pub mod errand;
 pub mod icons;
+pub mod languages;
+pub mod looks;
 pub mod menu;
 pub mod news;
 pub mod status;
 pub mod theme;
+pub mod title;
 pub mod words;
 
-pub use menu::Leave;
+pub use errand::{Errand, WorldLine, Worlds};
 pub use news::Notice;
 
 use bevy::prelude::*;
@@ -21,6 +32,11 @@ impl Plugin for ScreenPlugin {
         theme::build(app);
         icons::build(app);
         words::build(app);
+        errand::build(app);
+        button::build(app);
+        languages::build(app);
+        looks::build(app);
+        title::build(app);
         bar::build(app);
         status::build(app);
         news::build(app);

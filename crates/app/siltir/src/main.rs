@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:06.338791
++ Revised: 	2026/12/27 19:49:06.338791
+*/
+
 //! Starts the game.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -9,6 +15,10 @@ use siltir::{Launch, game};
 use siltir_storage::Storage;
 
 fn main() -> AppExit {
+    if std::env::args().any(|word| word == "--version") {
+        println!("Siltir {}", env!("CARGO_PKG_VERSION"));
+        return AppExit::Success;
+    }
     let Some(storage) = Storage::of_this_user() else {
         bevy::log::error!("the system names no folder to keep worlds in");
         return AppExit::error();

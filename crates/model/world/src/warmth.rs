@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:14.641806
++ Revised: 	2026/12/27 19:49:14.641806
+*/
+
 //! How warm it is, in degrees Celsius.
 //!
 //! The climate and the height set the average of a place and the hour moves it up and down. Deep
@@ -45,8 +51,8 @@ impl Warmth {
         let abroad = ramp(place.length(), 250.0, 1500.0);
         let region = layered(self.regions, place / 1400.0, 2) * abroad;
         let dry = 1.0 - form.moisture;
-        let average = MILD + region * 14.0 + dry * 5.0
-            - (point.y - WATER_LEVEL).max(0.0) * PER_METRE;
+        let average =
+            MILD + region * 14.0 + dry * 5.0 - (point.y - WATER_LEVEL).max(0.0) * PER_METRE;
         let swing = (3.5 + dry * 3.0) * ((part_of_day - WARMEST) * TAU).cos();
         let deep = ramp(form.height - point.y, 1.5, 9.0);
         lerp(average + swing, UNDERGROUND, deep)

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:21.020333
++ Revised: 	2026/12/27 19:49:21.020333
+*/
+
 //! What each key and the mouse mean.
 
 use crate::Step;
@@ -11,7 +17,7 @@ use siltir_world::Ground;
 /// Radians turned for each dot the mouse moves.
 const TURNING: f32 = 0.0021;
 
-const NUMBERS: [KeyCode; 8] = [
+const NUMBERS: [KeyCode; 9] = [
     KeyCode::Digit1,
     KeyCode::Digit2,
     KeyCode::Digit3,
@@ -20,6 +26,7 @@ const NUMBERS: [KeyCode; 8] = [
     KeyCode::Digit6,
     KeyCode::Digit7,
     KeyCode::Digit8,
+    KeyCode::Digit9,
 ];
 
 /// Which way the player wants to go.
@@ -63,7 +70,7 @@ fn pause(
         match stage.get() {
             Stage::Playing => next.set(Stage::Paused),
             Stage::Paused => next.set(Stage::Playing),
-            Stage::Growing => {}
+            Stage::Title | Stage::Growing => {}
         }
     }
 }

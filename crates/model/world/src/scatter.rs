@@ -1,4 +1,12 @@
-//! Where trees, rocks and flowers stand. Like the land, they follow from the seed alone.
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:12.372832
++ Revised: 	2026/12/27 19:49:12.372832
+*/
+
+//! Where trees and rocks stand. Like the land, they follow from the seed alone.
+//!
+//! The small things on the ground between them are in [`crate::wild`].
 
 use crate::land::Land;
 use crate::landform::{Landforms, WATER_LEVEL};
@@ -9,6 +17,12 @@ use glam::{IVec2, Vec2, Vec3};
 
 /// The side of a patch, the square of land whose plants are worked out together, in metres.
 pub const PATCH: f32 = 16.0;
+
+/// How many trees or rocks fit along each side of a patch.
+const STEPS: i32 = 6;
+
+/// The side of the square each tree or rock has for itself, in metres.
+pub const SPACING: f32 = 16.0 / 6.0;
 
 /// Something that grows or lies on the land.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -21,13 +35,22 @@ pub enum Kind {
     Golden,
     Pine,
     Rock,
-    Flowers,
 }
 
-/// One plant or rock in its place.
+impl Kind {
+    /// Whether it is a tree.
+    #[must_use]
+    pub const fn is_tree(self) -> bool {
+        !matches!(self, Self::Rock)
+    }
+}
+
+/// One tree or rock in its place.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Thing {
     pub kind: Kind,
+    /// The square it has for itself, which is also its name.
+    pub spot: IVec2,
     pub at: Vec3,
     pub size: f32,
     /// The turn around its own axis, in radians.
@@ -43,14 +66,13 @@ impl Thing {
         land.density(self.at - Vec3::Y * 0.5) > 0.35 && land.density(self.at + Vec3::Y * 1.2) < 0.5
     }
 
-    /// The radius of the part a player bumps into, if it is solid.
+    /// The radius of the part a player bumps into.
     #[must_use]
-    pub fn girth(&self) -> Option<f32> {
+    pub fn girth(&self) -> f32 {
         match self.kind {
-            Kind::Flowers => None,
-            Kind::Rock => Some(0.75 * self.size),
-            Kind::Pine => Some(0.24 * self.size),
-            Kind::Broadleaf | Kind::Blossom | Kind::Golden => Some(0.3 * self.size),
+            Kind::Rock => 0.75 * self.size,
+            Kind::Pine => 0.24 * self.size,
+            Kind::Broadleaf | Kind::Blossom | Kind::Golden => 0.3 * self.size,
         }
     }
 }
@@ -58,32 +80,32 @@ impl Thing {
 /// Works out what stands on the land of one seed.
 #[derive(Clone, Copy, Debug)]
 pub struct Scatter {
-    places: u64,
+    pub(crate) places: u64,
     groves: u64,
-    looks: u64,
+    pub(crate) looks: u64,
 }
 
 impl Scatter {
-    /// The plants and rocks that grow from `seed`.
+    /// What grows from `seed`.
     #[must_use]
     pub fn new(seed: WorldSeed) -> Self {
         Self { places: seed.stream(40), groves: seed.stream(41), looks: seed.stream(42) }
     }
 
-    /// Everything on one patch.
+    /// The trees and rocks on one patch.
     #[must_use]
     pub fn patch(&self, strata: &Strata, patch: IVec2) -> Vec<Thing> {
-        const STEPS: i32 = 6;
-        let spacing = PATCH / 6.0;
         (0..STEPS)
             .flat_map(|z| (0..STEPS).map(move |x| patch * STEPS + IVec2::new(x, z)))
-            .filter_map(|spot| self.thing(strata, spot, spacing))
+            .filter_map(|spot| self.thing(strata, spot))
             .collect()
     }
 
-    fn thing(&self, strata: &Strata, spot: IVec2, spacing: f32) -> Option<Thing> {
+    /// The tree or rock that belongs on a square, if there is one.
+    #[must_use]
+    pub fn thing(&self, strata: &Strata, spot: IVec2) -> Option<Thing> {
         let number = |purpose: u64| unit_at(self.places ^ mix(purpose), spot.x, spot.y);
-        let place = (spot.as_vec2() + Vec2::new(number(1), number(2)) * 0.85) * spacing;
+        let place = (spot.as_vec2() + Vec2::new(number(1), number(2)) * 0.85) * SPACING;
         let column = strata.column(place);
         if column.form.height < WATER_LEVEL + 0.9 || column.steepness > 0.8 {
             return None;
@@ -93,7 +115,7 @@ impl Scatter {
         let at = Vec3::new(place.x, column.form.height, place.y);
         let variant = u32::try_from(mix(self.looks ^ u64::from(number(5).to_bits())) >> 32);
         let turn = number(6) * std::f32::consts::TAU;
-        Some(Thing { kind, at, size, turn, variant: variant.unwrap_or(0) })
+        Some(Thing { kind, spot, at, size, turn, variant: variant.unwrap_or(0) })
     }
 
     /// How much of the land around a place is wood, from 0 to 1.
@@ -112,11 +134,7 @@ impl Scatter {
         if chance < grove * 0.4 + high * 0.12 {
             return Some(self.tree(form.moisture, high, place));
         }
-        match chance {
-            c if c > 0.985 => Some(Kind::Rock),
-            c if c > 0.94 && form.moisture > 0.35 && high < 0.3 => Some(Kind::Flowers),
-            _ => None,
-        }
+        (chance > 0.985).then_some(Kind::Rock)
     }
 
     fn tree(&self, moisture: f32, high: f32, place: Vec2) -> Kind {

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:08.858958
++ Revised: 	2026/12/27 19:49:08.858958
+*/
+
 //! Where a player looks.
 
 use glam::{Quat, Vec3};

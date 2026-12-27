@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:07.612491
++ Revised: 	2026/12/27 19:49:07.612491
+*/
+
 //! How living things pass on their traits.
 //!
 //! Each trait comes in two copies, one from each parent, as in real life. The stronger copy

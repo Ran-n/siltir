@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:08.560794
++ Revised: 	2026/12/27 19:49:08.560794
+*/
+
 //! Checks that hold for every language.
 
 use siltir_language::{Language, Text, fill_in};

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:18.231644
++ Revised: 	2026/12/27 19:49:18.231644
+*/
+
 //! Keeps the right land on the screen as the player moves and digs.
 
 use crate::drape::{Sources, drape, water};
@@ -11,7 +17,8 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
-use siltir_ui_shared::{Homeland, LandChanged, Me, Stage};
+use siltir_ui_shared::style::renewed;
+use siltir_ui_shared::{Drawn, Homeland, LandChanged, Look, Me, Stage, world_is_open};
 use siltir_world::scatter::Scatter;
 use siltir_world::surface::Surface;
 use siltir_world::{CHUNK_METRES, ChunkPos, Land};
@@ -54,10 +61,10 @@ pub struct Ground;
 pub struct LandDrawn;
 
 pub fn build(app: &mut App) {
-    app.init_resource::<Terrain>();
+    renewed::<Terrain>(app);
     app.add_systems(
         Update,
-        (redraw_changes, collect, plan, show).chain().in_set(LandDrawn).run_if(resource_exists::<Homeland>),
+        (redraw_changes, collect, plan, show).chain().in_set(LandDrawn).run_if(world_is_open),
     );
     app.add_systems(Update, begin.run_if(in_state(Stage::Growing)).after(show));
 }
@@ -68,11 +75,13 @@ struct Easel<'w, 's> {
     commands: Commands<'w, 's>,
     meshes: ResMut<'w, Assets<Mesh>>,
     materials: Res<'w, LandMaterials>,
+    look: Res<'w, Look>,
 }
 
 impl Easel<'_, '_> {
     fn stand(&mut self, corner: Vec3) -> Entity {
-        self.commands.spawn((Transform::from_translation(corner), Visibility::Hidden)).id()
+        let place = Transform::from_translation(corner);
+        self.commands.spawn((Drawn, place, Visibility::Hidden)).id()
     }
 
     fn put_water(&mut self, parent: Entity, water: Mesh) {
@@ -115,7 +124,7 @@ impl Terrain {
         let Some(column) = self.columns.get_mut(&pos.0.xz()) else { return };
         let old = column.drawn.remove(&pos.0.y).flatten();
         let climate = column.climate;
-        let fresh = mesh(&surface, &climate).map(|mesh| {
+        let fresh = mesh(&surface, &climate, *easel.look).map(|mesh| {
             let surface = Arc::new(surface);
             let entity = easel.put_ground(column.entity, mesh);
             let height = Transform::from_xyz(0.0, pos.corner().y, 0.0);
@@ -165,9 +174,9 @@ fn collect(mut terrain: ResMut<Terrain>, mut homeland: ResMut<Homeland>, mut eas
         terrain.place(&mut easel, pos, surface);
     }
     let mut done = Vec::new();
-    terrain.draping.retain(|tile, task| {
-        check_ready(task).map(|meshes| done.push((*tile, meshes))).is_none()
-    });
+    terrain
+        .draping
+        .retain(|tile, task| check_ready(task).map(|meshes| done.push((*tile, meshes))).is_none());
     for (tile, (ground, water)) in done {
         let corner = tile.corner();
         let entity = easel.stand(Vec3::new(corner.x, 0.0, corner.y));
@@ -204,7 +213,7 @@ fn plan(
         } else if let Some(sheet) = terrain.sheets.get_mut(&tile) {
             sheet.needed_at = now;
         } else if terrain.draping.len() < DRAPING {
-            terrain.draping.entry(tile).or_insert_with(|| start_sheet(land, tile));
+            terrain.draping.entry(tile).or_insert_with(|| start_sheet(land, tile, *easel.look));
         }
     }
     include_depths(&mut terrain.columns, feet);
@@ -222,10 +231,10 @@ fn start_column(land: &Land, easel: &mut Easel, tile: Tile) -> Column {
     Column::plan(land, tile.at, entity)
 }
 
-fn start_sheet(land: &Land, tile: Tile) -> Task<Meshes2> {
+fn start_sheet(land: &Land, tile: Tile, look: Look) -> Task<Meshes2> {
     let (strata, scatter) = (land.strata(), Scatter::new(land.seed()));
     AsyncComputeTaskPool::get().spawn(async move {
-        let ground = drape(Sources { strata: &strata, scatter: &scatter }, tile);
+        let ground = drape(Sources { strata: &strata, scatter: &scatter, look }, tile);
         (Some(ground), water(&strata.landforms, tile))
     })
 }
@@ -279,7 +288,8 @@ fn show(
     if columns.len() < before {
         needed_at.retain(|at, _| columns.contains_key(at));
         let near = |pos: ChunkPos| {
-            (-1..=1).any(|z| (-1..=1).any(|x| columns.contains_key(&(pos.0.xz() + IVec2::new(x, z)))))
+            (-1..=1)
+                .any(|z| (-1..=1).any(|x| columns.contains_key(&(pos.0.xz() + IVec2::new(x, z)))))
         };
         homeland.bypass_change_detection().0.land.forget_unless(near);
     }

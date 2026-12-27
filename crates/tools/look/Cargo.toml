@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 19:49:16.253531
+#+ Revised: 	2026/12/27 19:49:16.253531
+# ------------------------------------------------------------------------------
+
 [package]
 name = "siltir-look"
 description = "Takes pictures of the running game without a window"

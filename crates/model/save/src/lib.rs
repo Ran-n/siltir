@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:10.268476
++ Revised: 	2026/12/27 19:49:10.268476
+*/
+
 //! Worlds on disk.
 //!
 //! A world is a folder. `world.json` holds its seed, time, fields and player; `land.bin` holds the
@@ -22,6 +28,8 @@ const LAND: &str = "land.bin";
 /// A world and the player in it, as saved.
 #[derive(Clone, Debug)]
 pub struct Saved {
+    /// What the player called it.
+    pub name: String,
     pub realm: Realm,
     pub belongings: Belongings,
     pub feet: Vec3,
@@ -60,6 +68,22 @@ impl From<io::Error> for SaveError {
 #[must_use]
 pub fn exists(folder: &Path) -> bool {
     folder.join(WORLD).is_file()
+}
+
+/// What a list of worlds shows of one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Summary {
+    pub name: String,
+    /// The day it is there, counted from 1.
+    pub day: u32,
+}
+
+/// Reads only what a list of worlds needs.
+///
+/// # Errors
+/// When the file is missing, damaged or made by a newer version.
+pub fn summary(folder: &Path) -> Result<Summary, SaveError> {
+    record::summary(&fs::read_to_string(folder.join(WORLD))?)
 }
 
 /// Writes a world into its folder.

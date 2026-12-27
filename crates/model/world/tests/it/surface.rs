@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:15.679746
++ Revised: 	2026/12/27 19:49:15.679746
+*/
+
 use glam::{IVec3, Vec3};
 use siltir_world::surface::{Block, draw_surface};
 use siltir_world::{Cell, Ground};

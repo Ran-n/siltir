@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:09.294789
++ Revised: 	2026/12/27 19:49:09.294789
+*/
+
 //! The time of day.
 
 use serde::{Deserialize, Serialize};
@@ -22,6 +28,12 @@ impl Clock {
     /// Lets time pass.
     pub fn pass(&mut self, seconds: f32) {
         self.seconds += f64::from(seconds);
+    }
+
+    /// Every second since the first midnight.
+    #[must_use]
+    pub const fn seconds(self) -> f64 {
+        self.seconds
     }
 
     /// The day, counted from 1.

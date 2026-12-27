@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:14.946213
++ Revised: 	2026/12/27 19:49:14.946213
+*/
+
 use glam::Vec3;
 use proptest::prelude::*;
 use siltir_world::scatter::starting_place;

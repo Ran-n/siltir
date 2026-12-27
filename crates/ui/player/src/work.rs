@@ -1,15 +1,22 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:21.545083
++ Revised: 	2026/12/27 19:49:21.545083
+*/
+
 //! Uses the tool in hand where the player aims.
 
 use crate::Step;
 use crate::keys::next_ground;
 use bevy::prelude::*;
-use siltir_realm::Deed;
-use siltir_ui_shared::{Aim, Do, Hand, Homeland, Me, Stage, Tool};
+use siltir_realm::{Deed, Edge};
+use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, Stage, Tool};
 use siltir_world::{CellPos, Ground};
 
 /// Seconds between strokes while the button stays down.
 const SOFT: f32 = 0.27;
 const HARD: f32 = 0.75;
+const CHOP: f32 = 0.5;
 
 /// How the tool is being swung.
 #[derive(Resource, Clone, Copy, Debug, Default)]
@@ -46,7 +53,10 @@ fn work(
     stroke.swing = (stroke.swing - time.delta_secs() * 3.8).max(0.0);
     let Some(aimed) = hands.aim.0 else { return };
     if hands.keys.just_pressed(KeyCode::KeyE) {
-        asked.write(Do(Deed::Harvest(aimed.point)));
+        asked.write(Do(match aimed.caught {
+            Some(Caught::Small(wild)) => Deed::Gather(wild.spot),
+            _ => Deed::Harvest(aimed.point),
+        }));
         stroke.swing = 1.0;
         return;
     }
@@ -55,31 +65,54 @@ fn work(
         return;
     }
     let deed = if hands.mouse.pressed(MouseButton::Left) {
-        hands.use_tool(aimed.point)
-    } else if hands.mouse.pressed(MouseButton::Right) && hands.hand.tool == Tool::Spade {
+        hands.use_tool(aimed)
+    } else if hands.mouse.pressed(MouseButton::Right)
+        && hands.hand.tool == Tool::Spade
+        && !matches!(aimed.caught, Some(Caught::Large(_)))
+    {
         Some(hands.put_down(aimed.point))
     } else {
         None
     };
     if let Some(deed) = deed {
-        let ground = hands.homeland.0.land.cell(CellPos::at(aimed.point)).ground;
-        let digs = matches!(deed, Deed::Dig(_) | Deed::Level(..));
-        stroke.rest = if digs && ground.is_hard() { HARD } else { SOFT };
+        stroke.rest = hands.pace(deed);
         stroke.swing = 1.0;
         asked.write(Do(deed));
     }
 }
 
 impl Hands<'_> {
-    fn use_tool(&self, point: Vec3) -> Option<Deed> {
+    /// Seconds a deed takes.
+    fn pace(&self, deed: Deed) -> f32 {
+        let is_hard = |point| self.homeland.0.land.cell(CellPos::at(point)).ground.is_hard();
+        match deed {
+            Deed::Strike(..) => CHOP,
+            Deed::Dig(point) | Deed::Level(point, _) if is_hard(point) => HARD,
+            _ => SOFT,
+        }
+    }
+
+    fn use_tool(&self, aimed: Aimed) -> Option<Deed> {
         let once = self.mouse.just_pressed(MouseButton::Left);
+        let point = aimed.point;
+        match aimed.caught {
+            Some(Caught::Large(thing)) => {
+                let edge = if self.hand.tool == Tool::Axe { Edge::Axe } else { Edge::Other };
+                return Some(Deed::Strike(thing.spot, edge));
+            }
+            Some(Caught::Small(wild)) if !self.hand.tool.is_for_fields() => {
+                return Some(Deed::Gather(wild.spot));
+            }
+            _ => {}
+        }
         match self.hand.tool {
+            Tool::Axe => None,
             Tool::Spade => Some(Deed::Dig(point)),
             Tool::Rake => Some(Deed::Level(point, self.me.body.feet.y)),
             Tool::Hoe if once => Some(Deed::Till(point)),
-            Tool::WateringCan => Some(Deed::Water(point)).filter(|_| once || self.is_dry(point)),
+            Tool::WateringCan if once || self.is_dry(point) => Some(Deed::Water(point)),
             Tool::Seeds(crop) if once || self.is_empty(point) => Some(Deed::Sow(point, crop)),
-            Tool::Hoe | Tool::Seeds(_) => None,
+            Tool::Hoe | Tool::WateringCan | Tool::Seeds(_) => None,
         }
     }
 

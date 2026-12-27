@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:20.155339
++ Revised: 	2026/12/27 19:49:20.155339
+*/
+
 //! The eye of the player, inside the head or behind the back.
 
 use crate::Step;
@@ -11,7 +17,7 @@ use bevy::pbr::{AtmosphereSettings, ScreenSpaceAmbientOcclusion};
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 use siltir_player::body::EYES;
-use siltir_ui_shared::{Homeland, Me, View};
+use siltir_ui_shared::{Homeland, Look, Me, Stage, View};
 use siltir_world::WATER_LEVEL;
 
 /// How far behind the back the eye is, in metres.
@@ -25,6 +31,7 @@ pub struct Eye;
 
 pub fn build(app: &mut App) {
     app.add_systems(Startup, open_eye);
+    app.add_systems(OnEnter(Stage::Growing), restyle);
     app.add_systems(Update, follow.in_set(Step::Look));
 }
 
@@ -50,9 +57,14 @@ fn open_eye(mut commands: Commands) {
             Tonemapping::AcesFitted,
             Bloom::NATURAL,
             AtmosphereSettings::default(),
-            AtmosphereEnvironmentMapLight { intensity: 1.7, ..default() },
+            AtmosphereEnvironmentMapLight::default(),
         ),
     ));
+}
+
+/// Shadows are brighter in the cartoon look.
+fn restyle(look: Res<Look>, mut sky: Single<&mut AtmosphereEnvironmentMapLight, With<Eye>>) {
+    sky.intensity = look.choose(1.0, 1.7);
 }
 
 fn follow(
@@ -74,7 +86,11 @@ fn follow(
             let hit = homeland.0.land.aim(head, way, away.length() + 0.4);
             let room = hit.map_or(away.length(), |hit| (hit.distance(head) - 0.4).max(0.3));
             let place = head + way * room;
-            place.with_y(place.y.max(if head.y > WATER_LEVEL { WATER_LEVEL + 0.15 } else { f32::MIN }))
+            place.with_y(place.y.max(if head.y > WATER_LEVEL {
+                WATER_LEVEL + 0.15
+            } else {
+                f32::MIN
+            }))
         }
     };
 }

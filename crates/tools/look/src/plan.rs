@@ -1,12 +1,20 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 19:49:16.439640
++ Revised: 	2026/12/27 19:49:16.439640
+*/
+
 //! What to take pictures of.
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// A list of scenes in one world.
+/// A list of scenes, in one world or on the start screen.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Plan {
-    pub seed: u64,
+    /// The seed of the world. Without one the scenes are of the start screen.
+    #[serde(default)]
+    pub seed: Option<u64>,
     #[serde(default = "wide")]
     pub width: u32,
     #[serde(default = "high")]
@@ -23,6 +31,7 @@ const fn high() -> u32 {
 }
 
 /// One picture.
+#[expect(clippy::struct_excessive_bools, reason = "each is one switch in a plan file")]
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Scene {
@@ -41,6 +50,10 @@ pub struct Scene {
     /// Looks at the farmer from this many degrees round, instead of at the world.
     pub portrait: Option<f32>,
     pub language: Option<String>,
+    /// `realistic` or `cartoon`. It stays for the scenes after it.
+    pub look: Option<String>,
+    /// Shows the form for a new world, on the start screen.
+    pub form: bool,
     pub light: bool,
     pub paused: bool,
     /// The number of the tool in hand, from 1.
