@@ -1,0 +1,24 @@
+[package]
+name = "siltir-ui-shared"
+description = "What every part of the screen shares"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+siltir-farming = { workspace = true }
+siltir-language = { workspace = true }
+siltir-player = { workspace = true }
+siltir-realm = { workspace = true }
+siltir-world = { workspace = true }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

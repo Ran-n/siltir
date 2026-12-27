@@ -1,0 +1,19 @@
+[package]
+name = "siltir-ui-farming"
+description = "Draws the fields and crops"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+siltir-farming = { workspace = true }
+siltir-heredity = { workspace = true }
+siltir-ui-shared = { workspace = true }
+siltir-world = { workspace = true }

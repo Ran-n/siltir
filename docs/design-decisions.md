@@ -1,0 +1,74 @@
+# Design decisions
+
+[README](../README.md) · [Development guide](development.md) · **Design decisions**
+
+## The engine: Bevy
+
+Siltir is written in Rust with [Bevy](https://bevy.org) 0.20. Of the Rust engines it is the fullest: free, active, made
+for large 3D worlds, with sun, shadows and a physically based sky built in.
+
+What it costs: there is no ready-made road to consoles, and each new version of Bevy changes code that uses it. So the
+world, the farming, the breeding and the saves live in crates that know nothing of Bevy (`crates/model/`). They can be
+tested without a screen and would survive a change of engine.
+
+## Smooth land that still counts
+
+The land looks smooth but is a hidden grid of half-metre cells, each holding 0 to 255 units of ground. One spadeful is
+always 1,020 units, shared out in a bowl around the point aimed at. What leaves the land is exactly what enters the bag,
+so digging a hole and filling it again never gains or loses anything. The surface is drawn through the grid with the
+surface nets method.
+
+The land is a full volume and not a height map, because caves and tunnels need ground above them.
+
+## Saves hold only what changed
+
+The land grows back from its seed, so a save holds the seed, the changed cells, the fields and the player. The cost: the
+code that grows the land may never change its result, or old worlds would no longer fit their changes. Tests compare
+heights with recorded ones for that reason.
+
+## Everything is a deed
+
+Players change the world only through deeds (`siltir-realm`): dig, fill, level, till, sow, water, harvest. Playing
+together can then send deeds between computers instead of the state of the world.
+
+## Near and far
+
+Real, diggable ground is drawn only around the player. Beyond it lie coarser and coarser sheets out to two kilometres. A
+sheet is replaced only once everything finer under it is ready, so no hole ever shows.
+
+## Temperature
+
+Every place has a temperature worked out from the seed, the height and the hour. Nothing is stored, so it costs nothing
+in saves. Crops slow down and stop outside the range they like but never die of it: losing a field overnight would punish
+the calm way of playing the game is made for. The land around the start is always mild.
+
+## Folders
+
+`crates/<layer>/<name>`, one crate per subject:
+
+```
+siltir/
+├── crates/
+│   ├── app/siltir/            starts the game; the only crate that knows all the others
+│   ├── model/                 rules and data, without the engine
+│   │   ├── world/                land, caves, plants that grow wild, temperature
+│   │   ├── heredity/             traits and breeding
+│   │   ├── farming/              crops, fields, seeds
+│   │   ├── player/               walking and swimming
+│   │   ├── realm/                one world with everything in it, and the deeds that change it
+│   │   ├── language/             every text, in every language
+│   │   └── save/                 worlds on disk
+│   ├── ui/                    what is drawn, with Bevy
+│   │   ├── shared/               the world being played, shapes and pictures made in code
+│   │   ├── land/  nature/  farming/  player/  screen/
+│   ├── platform/storage/      folders and settings
+│   └── tools/look/            takes pictures of the game without a window
+├── assets/  docs/
+```
+
+`app` depends on everything, `ui` on `model`, `model` on other `model` crates only. Parts of the screen talk through
+messages and shared resources, never to each other directly; the exceptions are `nature`, which grows grass on the
+surfaces `land` draws, and the picture tool.
+
+The engine's guides put everything in one crate. This layout splits by subject because a change then rebuilds only its
+own crate and those above it.

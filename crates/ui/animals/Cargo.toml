@@ -1,0 +1,15 @@
+[package]
+name = "siltir-ui-animals"
+description = "The shapes of animals"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+siltir-ui-shared = { workspace = true }

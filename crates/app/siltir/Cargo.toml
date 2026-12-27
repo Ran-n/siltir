@@ -1,0 +1,27 @@
+[package]
+name = "siltir"
+description = "A farming sandbox on endless, smooth, diggable land"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+siltir-heredity = { workspace = true }
+siltir-language = { workspace = true }
+siltir-player = { workspace = true }
+siltir-realm = { workspace = true }
+siltir-save = { workspace = true }
+siltir-storage = { workspace = true }
+siltir-ui-farming = { workspace = true }
+siltir-ui-land = { workspace = true }
+siltir-ui-nature = { workspace = true }
+siltir-ui-player = { workspace = true }
+siltir-ui-screen = { workspace = true }
+siltir-ui-shared = { workspace = true }
+siltir-world = { workspace = true }

@@ -1,0 +1,68 @@
+//! What to take pictures of.
+
+use serde::Deserialize;
+use std::path::{Path, PathBuf};
+
+/// A list of scenes in one world.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Plan {
+    pub seed: u64,
+    #[serde(default = "wide")]
+    pub width: u32,
+    #[serde(default = "high")]
+    pub height: u32,
+    pub scenes: Vec<Scene>,
+}
+
+const fn wide() -> u32 {
+    1920
+}
+
+const fn high() -> u32 {
+    1080
+}
+
+/// One picture.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Scene {
+    /// Where the picture goes.
+    pub file: PathBuf,
+    /// Metres east and south of the starting place.
+    pub at: [f32; 2],
+    /// Metres above the ground, for views from the air.
+    pub lift: f32,
+    /// Where to look: a turn to the left and a tilt up, in degrees.
+    pub turn: f32,
+    pub tilt: f32,
+    /// The hour of the day.
+    pub hour: Option<f32>,
+    pub from_behind: bool,
+    /// Looks at the farmer from this many degrees round, instead of at the world.
+    pub portrait: Option<f32>,
+    pub language: Option<String>,
+    pub light: bool,
+    pub paused: bool,
+    /// The number of the tool in hand, from 1.
+    pub tool: Option<usize>,
+    /// Plants a field in front of the player.
+    pub field: bool,
+    /// Puts three sheep beside the farmer.
+    pub sheep: bool,
+    /// Digs a hole and heaps the earth beside it.
+    pub dig: bool,
+    /// Walks forward meanwhile, for measuring speed on the move.
+    pub walk: bool,
+    /// Hides everything flat, for pictures of the world alone.
+    pub bare: bool,
+    /// Seconds to wait before the picture.
+    pub wait: f32,
+}
+
+impl Plan {
+    /// Reads a plan from a file.
+    pub fn read(path: &Path) -> Result<Self, String> {
+        let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+        serde_json::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))
+    }
+}

@@ -1,0 +1,37 @@
+//! Checks that hold for every language.
+
+use siltir_language::{Language, Text, fill_in};
+
+fn blanks(text: &str) -> usize {
+    text.matches('{').count()
+}
+
+#[test]
+fn every_text_says_something_with_the_same_blanks_in_every_language() {
+    for text in Text::ALL {
+        let expected = blanks(Language::English.say(text));
+        for language in Language::ALL {
+            let said = language.say(text);
+            assert!(!said.trim().is_empty(), "{text:?} is empty in {language:?}");
+            assert_eq!(blanks(said), expected, "{text:?} in {language:?}");
+            assert_eq!(said.matches('}').count(), expected, "{text:?} in {language:?}");
+        }
+    }
+}
+
+#[test]
+fn blanks_are_filled_in_order() {
+    assert_eq!(fill_in("{a} of {b}.", &["2", "wheat"]), "2 of wheat.");
+    assert_eq!(fill_in("nothing here", &["x"]), "nothing here");
+    assert_eq!(fill_in("{missing} value", &[]), " value");
+}
+
+#[test]
+fn system_codes_find_their_language() {
+    assert_eq!(Language::from_code("gl-ES"), Language::Galician);
+    assert_eq!(Language::from_code("GL"), Language::Galician);
+    assert_eq!(Language::from_code("es-ES"), Language::English);
+    for language in Language::ALL {
+        assert_eq!(Language::from_code(language.code()), language);
+    }
+}

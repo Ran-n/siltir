@@ -1,0 +1,175 @@
+//! What lies under the ground: soil, stone, ore and caves.
+
+use crate::cell::{CELL, CHUNK, Cell, ChunkPos, FULL, Ground, index_in_chunk};
+use crate::landform::{Landform, Landforms, WATER_LEVEL};
+use crate::noise::{plane, ramp, space};
+use crate::seed::WorldSeed;
+use glam::{IVec3, Vec2, Vec3};
+
+const SOIL_DEPTH: f32 = 2.6;
+const TURF_DEPTH: f32 = 0.7;
+const SNOW_HEIGHT: f32 = 62.0;
+/// Land steeper than this (metres up per metre along) is bare rock.
+const ROCK_STEEPNESS: f32 = 1.15;
+
+/// A vertical line through the land, worked out once and used for every cell on it.
+#[derive(Clone, Copy, Debug)]
+pub struct Column {
+    pub form: Landform,
+    /// Metres up per metre along.
+    pub steepness: f32,
+    /// How close caves may come to the surface: 1 where they may open to the sky.
+    mouth: f32,
+}
+
+/// The untouched ground of one seed.
+#[derive(Clone, Debug)]
+pub struct Strata {
+    pub landforms: Landforms,
+    tunnels: [u64; 2],
+    mouths: u64,
+    veins: [u64; 3],
+    clay: u64,
+}
+
+impl Strata {
+    /// The ground that grows from `seed`.
+    #[must_use]
+    pub fn new(seed: WorldSeed) -> Self {
+        Self {
+            landforms: Landforms::new(seed),
+            tunnels: [seed.stream(20), seed.stream(21)],
+            mouths: seed.stream(22),
+            veins: [seed.stream(23), seed.stream(24), seed.stream(25)],
+            clay: seed.stream(26),
+        }
+    }
+
+    /// The column through a place, given as `(x, z)`.
+    #[must_use]
+    pub fn column(&self, place: Vec2) -> Column {
+        let form = self.landforms.at(place);
+        let east = self.landforms.at(place + Vec2::new(CELL, 0.0)).height;
+        let south = self.landforms.at(place + Vec2::new(0.0, CELL)).height;
+        self.with_slope(place, form, Vec2::new(east - form.height, south - form.height) / CELL)
+    }
+
+    fn with_slope(&self, place: Vec2, form: Landform, slope: Vec2) -> Column {
+        let mouth = ramp(plane(self.mouths, place / 45.0), 0.25, 0.5);
+        Column { form, steepness: slope.length(), mouth }
+    }
+
+    /// The cell with its middle at `point`, on its own column.
+    #[must_use]
+    pub fn cell(&self, column: &Column, point: Vec3) -> Cell {
+        let depth = column.form.height - point.y;
+        let level = depth / (1.0 + column.steepness * column.steepness).sqrt();
+        let mut fill = (level / CELL + 0.5).clamp(0.0, 1.0);
+        if fill > 0.0 {
+            fill = fill.min(self.outside_caves(column, point, depth));
+        }
+        Cell { fill: to_fill(fill), ground: self.ground(column, point, depth) }
+    }
+
+    /// Every cell of a chunk, in the order of [`index_in_chunk`].
+    #[must_use]
+    pub fn chunk(&self, pos: ChunkPos) -> Vec<Cell> {
+        let columns = self.columns(pos);
+        let first = pos.first_cell();
+        let mut cells = vec![Cell::default(); index_in_chunk(IVec3::splat(CHUNK - 1)) + 1];
+        for z in 0..CHUNK {
+            for y in 0..CHUNK {
+                for x in 0..CHUNK {
+                    let local = IVec3::new(x, y, z);
+                    let point = ((first + local).as_vec3() + 0.5) * CELL;
+                    let column = &columns[index_in_chunk(IVec3::new(x, z, 0))];
+                    cells[index_in_chunk(local)] = self.cell(column, point);
+                }
+            }
+        }
+        cells
+    }
+
+    fn columns(&self, pos: ChunkPos) -> Vec<Column> {
+        let first = pos.first_cell();
+        let place = |x: i32, z: i32| {
+            Vec2::new((first.x + x).as_metres() + CELL / 2.0, (first.z + z).as_metres() + CELL / 2.0)
+        };
+        (0..CHUNK)
+            .flat_map(|z| (0..CHUNK).map(move |x| (x, z)))
+            .map(|(x, z)| self.column(place(x, z)))
+            .collect()
+    }
+
+    /// How full a cell stays once the caves are cut out of it.
+    fn outside_caves(&self, column: &Column, point: Vec3, depth: f32) -> f32 {
+        if column.form.height < WATER_LEVEL + 1.5 {
+            return 1.0;
+        }
+        let room = ramp(depth, 2.0, 9.0).max(column.mouth);
+        if room <= 0.0 {
+            return 1.0;
+        }
+        let stretched = point * Vec3::new(1.0, 1.7, 1.0) / 30.0;
+        let a = space(self.tunnels[0], stretched);
+        let b = space(self.tunnels[1], stretched);
+        let width = 0.125 * room;
+        let metres = ((a * a + b * b).sqrt() - width) * 16.0;
+        (metres / CELL + 0.5).clamp(0.0, 1.0)
+    }
+
+    /// What lies in sight at the top of a column.
+    #[must_use]
+    pub fn top(&self, column: &Column) -> Ground {
+        self.ground(column, Vec3::ZERO, 0.0)
+    }
+
+    fn ground(&self, column: &Column, point: Vec3, depth: f32) -> Ground {
+        let height = column.form.height;
+        if height < WATER_LEVEL + 0.8 && depth < SOIL_DEPTH {
+            return Ground::Sand;
+        }
+        if height > SNOW_HEIGHT && column.steepness < 1.6 && depth < 1.2 {
+            return Ground::Snow;
+        }
+        let rocky = column.steepness > ROCK_STEEPNESS || height > SNOW_HEIGHT;
+        if rocky || depth > SOIL_DEPTH {
+            return self.deep_ground(point, depth);
+        }
+        if depth < TURF_DEPTH { Ground::Turf } else { Ground::Soil }
+    }
+
+    fn deep_ground(&self, point: Vec3, depth: f32) -> Ground {
+        if depth < 1.0 {
+            return Ground::Stone;
+        }
+        let vein = |index: usize, size: f32| space(self.veins[index], point / size);
+        if depth > 14.0 && vein(2, 5.0) > 0.66 {
+            Ground::Crystal
+        } else if depth > 7.0 && vein(1, 6.0) > 0.62 {
+            Ground::Iron
+        } else if vein(0, 6.0) > 0.6 {
+            Ground::Copper
+        } else if depth < 7.0 && space(self.clay, point / 11.0) > 0.42 {
+            Ground::Clay
+        } else {
+            Ground::Stone
+        }
+    }
+}
+
+trait AsMetres {
+    fn as_metres(self) -> f32;
+}
+
+impl AsMetres for i32 {
+    #[expect(clippy::cast_precision_loss, reason = "exact up to 16 million cells from the start")]
+    fn as_metres(self) -> f32 {
+        self as f32 * CELL
+    }
+}
+
+#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "always 0 to 255")]
+fn to_fill(part: f32) -> u8 {
+    (part * f32::from(FULL)).round() as u8
+}

@@ -1,0 +1,24 @@
+[package]
+name = "siltir-ui-screen"
+description = "What is written over the world: tools, news and the menu"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+siltir-farming = { workspace = true }
+siltir-language = { workspace = true }
+siltir-realm = { workspace = true }
+siltir-ui-shared = { workspace = true }
+siltir-world = { workspace = true }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

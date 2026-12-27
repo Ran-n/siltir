@@ -1,0 +1,26 @@
+[package]
+name = "siltir-look"
+description = "Takes pictures of the running game without a window"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+siltir = { workspace = true }
+siltir-farming = { workspace = true }
+siltir-heredity = { workspace = true }
+siltir-language = { workspace = true }
+siltir-realm = { workspace = true }
+siltir-ui-animals = { workspace = true }
+siltir-ui-player = { workspace = true }
+siltir-ui-screen = { workspace = true }
+siltir-ui-shared = { workspace = true }
+siltir-world = { workspace = true }

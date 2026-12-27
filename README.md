@@ -1,0 +1,133 @@
+<div align="center">
+
+# Siltir
+
+### Farm an endless land that is yours to shape
+
+A calm farming sandbox. The land is smooth and goes on for ever, every spadeful counts, and the crops you grow today
+are the parents of better ones tomorrow.
+
+<img src="assets/screenshots/field.png" width="900" alt="A farmer in a straw hat beside a field of wheat, cabbages and pumpkins, with trees and mountains behind">
+
+[Why Siltir?](#why-siltir) · [A day on the farm](#a-day-on-the-farm) · [Your data](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
+
+</div>
+
+> [!NOTE]
+> Siltir is at its very beginning and its name is provisional. There is no download yet, and it has only been run on
+> Windows. Animals, cooking, crafting, building, villages, enemies and playing together are planned, not built.
+
+---
+
+## Why Siltir?
+
+- **Land without blocks.** Hills, rivers, cliffs and caves are smooth, and you can dig, heap up and level all of it.
+- **Every spadeful counts.** One spadeful is always one earth. Put it back and the hole is gone.
+- **Crops with parents.** Ripe neighbours cross. Keep the best seeds and breed for bigger harvests, faster growth,
+  hardiness or colour.
+- **Warm and cold places.** Pumpkins like it hot and cabbages don't. Hardy plants let you farm further up the mountain.
+- **An endless world from one number.** The same seed always grows the same land.
+- **Through your eyes or over your shoulder.** One key switches the view.
+
+---
+
+## A day on the farm
+
+1. You wake in a mild meadow near water, with a handful of wild seeds.
+2. Take the rake and level a patch of ground. The earth you scrape off goes into your bag.
+3. Turn it with the hoe, sow wheat in rows and water it.
+4. While it grows, dig into the hillside. Copper and iron lie deeper down.
+5. Harvest the ripe wheat with E. Ears that grew side by side give crossed seeds.
+6. Sow again. The game always sows your most promising seed first.
+
+| Key | What it does |
+| --- | --- |
+| W A S D, Shift, Space | Walk, run, jump |
+| 1 to 8, mouse wheel | Choose a tool or seeds |
+| Left button | Use it |
+| Right button, Q | Put earth down, change which kind |
+| E | Harvest |
+| V | Change the view |
+| Esc | Pause, language, save and quit |
+
+---
+
+## Privacy and your data
+
+- **No account, no telemetry, no network.** The game never goes online.
+- **Your world stays on your computer.** It is saved when you pause, when you leave and every two minutes. The
+  [development guide](docs/development.md#where-worlds-are-kept) says where.
+
+---
+
+## Questions
+
+<details><summary><b>Is it free?</b></summary>
+
+Yes, for personal and other non-commercial use. Commercial use shares its revenue under the license.
+</details>
+
+<details><summary><b>Which computers does it run on?</b></summary>
+
+So far it has been tried on one Windows PC with a GeForce RTX 2060. Other systems come later.
+</details>
+
+<details><summary><b>What does the name mean?</b></summary>
+
+It joins two old Celtic words, for "seed" and "dry land". It may still change.
+</details>
+
+<details><summary><b>How do I report a problem?</b></summary>
+
+See [Reporting Bugs](CONTRIBUTING.md#reporting-bugs).
+</details>
+
+---
+
+## Run from source
+
+With [Rust](https://rustup.rs) installed, in this folder:
+
+```
+cargo run --release -p siltir
+```
+
+The first build takes a while. The [development guide](docs/development.md) has the rest.
+
+---
+
+## Contributing
+
+Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Contributors are recorded in
+[CONTRIBUTORS](CONTRIBUTORS), which is also the license's record of revenue shares.
+
+---
+
+## Technical details
+
+| Document | What's in it |
+| --- | --- |
+| [Development guide](docs/development.md) | Building, checking, taking pictures, where files are kept |
+| [Design decisions](docs/design-decisions.md) | Why it is built the way it is |
+| [Changelog](CHANGELOG.md) | What changed |
+
+**Built with** Rust and [Bevy](https://bevy.org).
+
+**Credits:** Fira Sans by The Mozilla Foundation and Telefonica S.A., under the
+[SIL Open Font License 1.1](assets/fonts/FiraSans-LICENSE.txt). Everything else is drawn in code.
+
+---
+
+## License
+
+[PayBack License (PBL) v2.1](LICENSE): free for personal and non-commercial use; commercial use shares its revenue.
+
+---
+
+<div align="center">
+
+<a href="https://breren.com"><img src="assets/brand/breren-logo.svg" width="56" alt="Breren"></a>
+
+Made by **[Breren](https://breren.com)**
+
+</div>

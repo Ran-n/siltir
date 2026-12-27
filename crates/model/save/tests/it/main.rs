@@ -1,0 +1,133 @@
+//! Tests of saved worlds, on a real disk.
+
+use glam::Vec3;
+use siltir_farming::Crop;
+use siltir_heredity::Chance;
+use siltir_player::Gaze;
+use siltir_realm::{Belongings, Deed, Realm};
+use siltir_save::{SaveError, Saved, exists, load, save};
+use siltir_world::scatter::starting_place;
+use siltir_world::{Ground, WorldSeed};
+use std::fs;
+use std::path::Path;
+
+fn lived_in() -> Saved {
+    let mut realm = Realm::new(WorldSeed(u64::MAX - 5));
+    let mut own = Belongings::to_start_with(&mut Chance::new(3));
+    let start = starting_place(realm.land.seed());
+    let top = realm.land.aim(start + Vec3::Y * 4.0, Vec3::NEG_Y, 10.0).expect("ground");
+    for deed in [
+        Deed::Till(top),
+        Deed::Sow(top, Crop::Duskbell),
+        Deed::Water(top),
+        Deed::Dig(top + Vec3::X * 6.0),
+        Deed::Dig(top + Vec3::X * 7.0),
+        Deed::Fill(top + Vec3::Z * 6.0, Ground::Soil),
+    ] {
+        realm.perform(deed, &mut own);
+    }
+    realm.pass(77.5);
+    Saved { realm, belongings: own, feet: top, gaze: Gaze { yaw: 1.5, pitch: -0.25 } }
+}
+
+fn assert_same(one: &Saved, other: &Saved) {
+    assert_eq!(one.realm.land.seed(), other.realm.land.seed());
+    assert_eq!(one.realm.field, other.realm.field);
+    assert_eq!(one.realm.clock, other.realm.clock);
+    assert_eq!(one.realm.chance, other.realm.chance);
+    assert_eq!((&one.belongings, one.feet, one.gaze), (&other.belongings, other.feet, other.gaze));
+    assert_eq!(edits(one), edits(other));
+}
+
+fn edits(saved: &Saved) -> Vec<String> {
+    let mut all: Vec<String> =
+        saved.realm.land.edits().map(|(pos, edits)| format!("{pos:?} {edits:?}")).collect();
+    all.sort();
+    all
+}
+
+#[test]
+fn a_world_comes_back_as_it_was() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let world = folder.path().join("my world");
+    assert!(!exists(&world));
+    let saved = lived_in();
+    save(&world, &saved).expect("it saves");
+    assert!(exists(&world));
+    let back = load(&world).expect("it loads");
+    assert_same(&saved, &back);
+    assert!(!edits(&back).is_empty());
+}
+
+#[test]
+fn saving_again_replaces_the_save_and_leaves_nothing_behind() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut saved = lived_in();
+    save(folder.path(), &saved).expect("it saves");
+    saved.realm.pass(10.0);
+    save(folder.path(), &saved).expect("it saves again");
+    assert_same(&saved, &load(folder.path()).expect("it loads"));
+    assert_eq!(fs::read_dir(folder.path()).expect("it is there").count(), 2);
+}
+
+#[test]
+fn a_damaged_save_is_refused_and_not_touched() {
+    let folder = tempfile::tempdir().expect("a folder");
+    save(folder.path(), &lived_in()).expect("it saves");
+    let land = folder.path().join("land.bin");
+    let whole = fs::read(&land).expect("it is there");
+    for broken in [&whole[..whole.len() - 3], &whole[..5], b"something else entirely"] {
+        fs::write(&land, broken).expect("it writes");
+        assert!(matches!(load(folder.path()), Err(SaveError::Unreadable(_))));
+        assert_eq!(fs::read(&land).expect("it is there"), broken);
+    }
+}
+
+#[test]
+fn a_save_from_a_newer_game_is_named_as_such() {
+    let folder = tempfile::tempdir().expect("a folder");
+    save(folder.path(), &lived_in()).expect("it saves");
+    fs::write(folder.path().join("world.json"), r#"{"format": 99, "all": "new"}"#).expect("writes");
+    assert!(matches!(load(folder.path()), Err(SaveError::TooNew(99))));
+}
+
+/// Players keep their worlds for years, so the first format must always open.
+#[test]
+fn the_first_format_still_opens() {
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/it/golden/format-1");
+    let saved = load(&golden).expect("the golden world opens");
+    assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
+    assert_eq!(saved.realm.field.plots().count(), 1);
+    assert_eq!(saved.belongings.bag.earths(Ground::Soil), 1);
+    let again = tempfile::tempdir().expect("a folder");
+    save(again.path(), &saved).expect("it saves");
+    for file in ["world.json", "land.bin"] {
+        let read = |folder: &Path| fs::read(folder.join(file)).expect("it is there");
+        assert_eq!(read(again.path()), read(&golden), "{file} is written differently");
+    }
+}
+
+/// Run by hand, once, when a new save format begins: `cargo test -p siltir-save -- --ignored`.
+#[test]
+#[ignore = "writes the golden world of the newest format"]
+fn record_the_golden_world() {
+    let mut realm = Realm::new(WorldSeed(2026));
+    let mut own = Belongings::to_start_with(&mut Chance::new(1));
+    let start = starting_place(realm.land.seed());
+    let top = realm.land.aim(start + Vec3::Y * 4.0, Vec3::NEG_Y, 10.0).expect("ground");
+    let spot = top + Vec3::X * 5.0;
+    let floor = realm.land.aim(spot + Vec3::Y * 3.0, Vec3::NEG_Y, 10.0).expect("ground");
+    for deed in [
+        Deed::Till(top),
+        Deed::Sow(top, Crop::Pumpkin),
+        Deed::Water(top),
+        Deed::Dig(floor),
+        Deed::Dig(floor),
+        Deed::Fill(floor + Vec3::Z * 3.0, Ground::Soil),
+    ] {
+        realm.perform(deed, &mut own);
+    }
+    let saved = Saved { realm, belongings: own, feet: top, gaze: Gaze { yaw: 0.5, pitch: 0.25 } };
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/it/golden/format-1");
+    save(&golden, &saved).expect("it writes");
+}

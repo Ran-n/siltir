@@ -1,0 +1,80 @@
+//! Fixed texts that follow the language.
+
+use bevy::prelude::*;
+use siltir_farming::Crop;
+use siltir_language::Text as Words;
+use siltir_ui_shared::{Speech, Tool};
+use siltir_world::Ground;
+
+/// A text that says one thing in whatever language is in use.
+#[derive(Component, Clone, Copy, Debug)]
+#[require(Text)]
+pub struct Says(pub Words);
+
+pub fn build(app: &mut App) {
+    app.add_systems(PreUpdate, speak);
+}
+
+fn speak(speech: Res<Speech>, mut texts: Query<(Ref<Says>, &mut Text)>) {
+    for (says, mut text) in &mut texts {
+        if speech.is_changed() || says.is_changed() {
+            speech.say(says.0).clone_into(&mut text.0);
+        }
+    }
+}
+
+/// The name of a crop.
+#[must_use]
+pub const fn crop_name(crop: Crop) -> Words {
+    match crop {
+        Crop::Wheat => Words::Wheat,
+        Crop::Cabbage => Words::Cabbage,
+        Crop::Pumpkin => Words::Pumpkin,
+        Crop::Duskbell => Words::Duskbell,
+    }
+}
+
+/// The name of a kind of ground in the bag.
+#[must_use]
+pub const fn ground_name(ground: Ground) -> Words {
+    match ground {
+        Ground::Turf | Ground::Soil => Words::Soil,
+        Ground::Sand => Words::Sand,
+        Ground::Clay => Words::Clay,
+        Ground::Stone => Words::Stone,
+        Ground::Snow => Words::Snow,
+        Ground::Copper => Words::Copper,
+        Ground::Iron => Words::Iron,
+        Ground::Crystal => Words::Crystal,
+    }
+}
+
+/// The name of a tool.
+#[must_use]
+pub fn tool_name(speech: Speech, tool: Tool) -> String {
+    match tool {
+        Tool::Spade => speech.say(Words::Spade).to_owned(),
+        Tool::Rake => speech.say(Words::Rake).to_owned(),
+        Tool::Hoe => speech.say(Words::Hoe).to_owned(),
+        Tool::WateringCan => speech.say(Words::WateringCan).to_owned(),
+        Tool::Seeds(crop) => {
+            let name = speech.say(crop_name(crop));
+            // Galician joins the name into the phrase, where it is not a word of its own.
+            let start = speech.say(Words::SeedsOf).starts_with('{');
+            let name = if start { name.to_owned() } else { name.to_lowercase() };
+            speech.say_with(Words::SeedsOf, &[&name])
+        }
+    }
+}
+
+/// What a tool does.
+#[must_use]
+pub const fn tool_help(tool: Tool) -> Words {
+    match tool {
+        Tool::Spade => Words::HelpSpade,
+        Tool::Rake => Words::HelpRake,
+        Tool::Hoe => Words::HelpHoe,
+        Tool::WateringCan => Words::HelpWateringCan,
+        Tool::Seeds(_) => Words::HelpSeeds,
+    }
+}

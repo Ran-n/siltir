@@ -1,0 +1,24 @@
+[package]
+name = "siltir-player"
+description = "How a player walks, jumps, swims and looks"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+glam = { workspace = true }
+serde = { workspace = true }
+siltir-world = { workspace = true }
+
+[dev-dependencies]
+
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
