@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.774998
-+ Revised: 	2026/12/27 19:49:08.774998
++ Revised: 	2026/12/27 21:36:42.586125
 */
 
 //! Walking, jumping, climbing slopes and swimming.
@@ -15,6 +15,7 @@ pub const EYES: f32 = 1.62;
 const GIRTH: f32 = 0.3;
 const WALK: f32 = 4.6;
 const RUN: f32 = 8.0;
+const SNEAK: f32 = 1.5;
 const SWIM: f32 = 3.0;
 const JUMP: f32 = 7.4;
 const GRAVITY: f32 = 21.0;
@@ -50,6 +51,8 @@ pub struct Intent {
     pub walk: Vec2,
     pub jump: bool,
     pub run: bool,
+    /// Walks slowly and carefully.
+    pub sneak: bool,
 }
 
 /// A player's body.
@@ -98,6 +101,8 @@ impl Body {
     fn steer(&mut self, heading: Quat, intent: Intent, seconds: f32) {
         let pace = if self.swims {
             SWIM
+        } else if intent.sneak {
+            SNEAK
         } else if intent.run {
             RUN
         } else {

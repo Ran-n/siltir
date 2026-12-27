@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:13.838170
-+ Revised: 	2026/12/27 19:49:13.838170
++ Revised: 	2026/12/27 21:36:42.861621
 */
 
 //! What lies under the ground: soil, stone, ore and caves.
@@ -92,13 +92,23 @@ impl Strata {
     }
 
     fn columns(&self, pos: ChunkPos) -> Vec<Column> {
+        const LINE: i32 = CHUNK + 1;
         let first = pos.first_cell();
         let place = |x: i32, z: i32| {
             Vec2::new((first.x + x).metres() + CELL / 2.0, (first.z + z).metres() + CELL / 2.0)
         };
+        // Neighbours share their heights, so each is worked out once and not three times.
+        let forms: Vec<Landform> =
+            (0..LINE * LINE).map(|at| self.landforms.at(place(at % LINE, at / LINE))).collect();
+        let form = |x: i32, z: i32| forms[usize::try_from(z * LINE + x).unwrap_or(0)];
         (0..CHUNK)
             .flat_map(|z| (0..CHUNK).map(move |x| (x, z)))
-            .map(|(x, z)| self.column(place(x, z)))
+            .map(|(x, z)| {
+                let here = form(x, z);
+                let (east, south) = (form(x + 1, z).height, form(x, z + 1).height);
+                let slope = Vec2::new(east - here.height, south - here.height) / CELL;
+                self.with_slope(place(x, z), here, slope)
+            })
             .collect()
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.686392
-+ Revised: 	2026/12/27 19:49:24.686392
++ Revised: 	2026/12/27 21:36:43.915748
 */
 
 //! Tests of the shared parts that need no screen.
@@ -82,6 +82,16 @@ fn things_are_laid_on_a_sculpture_and_not_in_it() {
     }
     let touched = ball.touch(Vec3::new(0.0, 1.0, -0.8), Vec3::Z * 0.001);
     assert!((touched.z + 0.5).abs() < 2e-3);
+}
+
+/// Small things are painted by looking only around them, which must not cut anything off.
+#[test]
+fn lines_are_whole_wherever_they_are() {
+    let ends = [Vec2::new(0.02, 0.9), Vec2::new(0.7, 0.31)];
+    let (mut quick, mut slow) = (Canvas::new(64, 64), Canvas::new(64, 64));
+    quick.line(Color::WHITE, ends, 0.09);
+    slow.fill(Color::WHITE, |at| siltir_ui_shared::canvas::from_line(at, ends) - 0.045);
+    assert_eq!(quick.picture().data, slow.picture().data);
 }
 
 #[test]

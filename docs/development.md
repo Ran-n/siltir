@@ -53,7 +53,7 @@ scene reached.
 ## Where worlds are kept
 
 In the usual data folder of each system, under `Siltir`: `%APPDATA%\Siltir\data` on Windows. Each folder in
-`worlds/` is one world and `settings.json` holds the settings. Copy the folder to back it up.
+`worlds/` is one world, `pictures/` has what F2 saved and `settings.json` holds the settings. Copy the folder to back it up.
 
 ## Rules that are easy to break
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.075897
-+ Revised: 	2026/12/27 19:49:16.075897
++ Revised: 	2026/12/27 21:36:43.043109
 */
 
 //! Where the game keeps things on this computer, and its settings.
@@ -14,6 +14,7 @@ use std::time::SystemTime;
 
 const SETTINGS: &str = "settings.json";
 const WORLDS: &str = "worlds";
+const PICTURES: &str = "pictures";
 
 /// What a person chose, remembered between games.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -25,6 +26,8 @@ pub struct Settings {
     pub from_behind: bool,
     /// The name of the look of the game, once someone chose one.
     pub look: Option<String>,
+    /// Whether the game runs in a window instead of filling the screen.
+    pub windowed: bool,
 }
 
 /// The folder that holds settings and worlds.
@@ -63,6 +66,14 @@ impl Storage {
         let worlds = self.folder.join(WORLDS);
         let numbered = (1_u32..).map(|number| worlds.join(format!("world-{number}")));
         numbered.into_iter().find(|path| !path.exists()).unwrap_or(worlds)
+    }
+
+    /// The file for a new picture of the game.
+    #[must_use]
+    pub fn fresh_picture(&self) -> PathBuf {
+        let pictures = self.folder.join(PICTURES);
+        let numbered = (1_u32..).map(|number| pictures.join(format!("siltir-{number}.png")));
+        numbered.into_iter().find(|path| !path.exists()).unwrap_or(pictures)
     }
 
     /// Reads the settings. Missing or damaged ones count as never chosen.

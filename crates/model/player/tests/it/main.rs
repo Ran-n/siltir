@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.043585
-+ Revised: 	2026/12/27 19:49:09.043585
++ Revised: 	2026/12/27 21:36:42.779556
 */
 
 //! Tests of how a body moves, on simple made-up ground and on real land.
@@ -24,7 +24,7 @@ impl<F: Fn(Vec3) -> f32> Solid for Shape<F> {
     }
 }
 
-const FORWARD: Intent = Intent { walk: Vec2::Y, jump: false, run: false };
+const FORWARD: Intent = Intent { walk: Vec2::Y, jump: false, run: false, sneak: false };
 
 fn walk(land: &impl Solid, body: &mut Body, intent: Intent, seconds: f32) {
     let mut left = seconds;

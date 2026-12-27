@@ -57,7 +57,23 @@ sheet is replaced only once everything finer under it is ready, so no hole ever 
 
 Every place has a temperature worked out from the seed, the height and the hour. Nothing is stored, so it costs nothing
 in saves. Crops slow down and stop outside the range they like but never die of it: losing a field overnight would punish
-the calm way of playing the game is made for. The land around the start is always mild.
+players for being elsewhere, building or exploring. The land around the start is always mild.
+
+## A sandbox with even sides
+
+Building, automatic farms, discovering land, mining and crafting, and creatures and fighting weigh the same. A new part
+is judged by what it adds to the others, and no side is built out while another has nothing.
+
+## Players build the machines
+
+A farm here is a build that gathers something by itself. The game has no finished farm to place: it has rules the world
+follows and single parts, and a farm is what a player makes of them. Four things move a farm: water and falling, signals
+through wires, turning shafts and belts, and creatures that work. Parts must therefore act the same way every time, so
+that a build that works once works always.
+
+Work happens only near players. A far-off farm goes on only if its builder also builds the contraption that keeps its
+chunks awake, which makes that a goal of its own and keeps large worlds light. None of this is built yet, and today
+fields still grow at any distance.
 
 ## Folders
 

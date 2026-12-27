@@ -19,7 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a start screen that lists the saved worlds and creates new ones with a name and a seed.
 - Added temperature by region, height, hour and depth, which speeds up or holds back crops.
 - Added day and night, sky, clouds, stars, and grass that moves in the wind.
-- Added walking, running, jumping and swimming, in first and third person.
+- Added walking, running, sneaking, jumping and swimming, in first and third person, with the keys of Minecraft.
+- Added pictures with F2, a screen without texts with F1 and full screen with F11.
 - Added saving on pause, on leaving and every two minutes.
 - Added Galician and English, and colours that follow the system's light or dark theme.
 - Added a Windows installer and a portable copy.

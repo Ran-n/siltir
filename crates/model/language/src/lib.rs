@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/27 19:49:08.442597
++ Revised: 	2026/12/27 21:36:42.346471
 */
 
 //! Every text of the game, in every language.
@@ -138,13 +138,14 @@ pub enum Text {
     Create,
     Back,
     Quit,
+    PictureSaved,
     SaveFailed,
     LoadFailed,
 }
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 80] = [
+    pub const ALL: [Self; 81] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -223,6 +224,7 @@ impl Text {
         Self::Create,
         Self::Back,
         Self::Quit,
+        Self::PictureSaved,
         Self::SaveFailed,
         Self::LoadFailed,
     ];

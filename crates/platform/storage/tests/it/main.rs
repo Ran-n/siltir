@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.155736
-+ Revised: 	2026/12/27 19:49:16.155736
++ Revised: 	2026/12/27 21:36:43.176250
 */
 
 //! Tests of settings on a real disk.
@@ -13,8 +13,12 @@ fn settings_come_back_and_damaged_ones_count_as_none() {
     let folder = tempfile::tempdir().expect("a folder");
     let storage = Storage::at(&folder.path().join("deep/inside"));
     assert_eq!(storage.settings(), Settings::default());
-    let chosen =
-        Settings { language: Some("gl".into()), from_behind: true, look: Some("cartoon".into()) };
+    let chosen = Settings {
+        language: Some("gl".into()),
+        from_behind: true,
+        look: Some("cartoon".into()),
+        windowed: true,
+    };
     storage.remember(&chosen).expect("it writes");
     assert_eq!(storage.settings(), chosen);
     std::fs::write(folder.path().join("deep/inside/settings.json"), "{oops").expect("it writes");

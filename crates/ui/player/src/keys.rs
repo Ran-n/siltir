@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.020333
-+ Revised: 	2026/12/27 19:49:21.020333
++ Revised: 	2026/12/27 21:36:43.381242
 */
 
-//! What each key and the mouse mean.
+//! What each key and the mouse mean. They are the ones players know from Minecraft.
 
 use crate::Step;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
@@ -29,6 +29,9 @@ const NUMBERS: [KeyCode; 9] = [
     KeyCode::Digit9,
 ];
 
+/// The longest time between two presses that count as one double press, in seconds.
+const DOUBLE: f32 = 0.3;
+
 /// Which way the player wants to go.
 #[derive(Resource, Clone, Copy, Debug, Default)]
 pub struct Wish(pub Intent);
@@ -40,9 +43,7 @@ pub fn build(app: &mut App) {
     app.add_systems(Update, (pause, pause_when_left));
     app.add_systems(
         Update,
-        (turn, wish, choose_tool, choose_ground, switch_view)
-            .in_set(Step::Look)
-            .run_if(in_state(Stage::Playing)),
+        (turn, wish, choose_tool, switch_view).in_set(Step::Look).run_if(in_state(Stage::Playing)),
     );
 }
 
@@ -92,7 +93,20 @@ fn turn(mouse: Res<AccumulatedMouseMotion>, mut me: ResMut<Me>) {
     }
 }
 
-fn wish(keys: Res<ButtonInput<KeyCode>>, mut wish: ResMut<Wish>) {
+/// Running, once begun, goes on until the player stops walking forward.
+#[derive(Default)]
+struct Run {
+    on: bool,
+    /// Seconds since the forward key was last pressed, if it ever was.
+    since: Option<f32>,
+}
+
+fn wish(
+    keys: Res<ButtonInput<KeyCode>>,
+    time: Res<Time>,
+    mut wish: ResMut<Wish>,
+    mut run: Local<Run>,
+) {
     let push = |forth: [KeyCode; 2], back: [KeyCode; 2]| {
         f32::from(u8::from(keys.any_pressed(forth))) - f32::from(u8::from(keys.any_pressed(back)))
     };
@@ -100,10 +114,18 @@ fn wish(keys: Res<ButtonInput<KeyCode>>, mut wish: ResMut<Wish>) {
         push([KeyCode::KeyD, KeyCode::ArrowRight], [KeyCode::KeyA, KeyCode::ArrowLeft]),
         push([KeyCode::KeyW, KeyCode::ArrowUp], [KeyCode::KeyS, KeyCode::ArrowDown]),
     );
+    run.since = run.since.map(|since| since + time.delta_secs());
+    if keys.just_pressed(KeyCode::KeyW) {
+        run.on = run.since.is_some_and(|since| since < DOUBLE);
+        run.since = Some(0.0);
+    }
+    run.on |= keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    run.on &= walk.y > 0.0;
     wish.0 = Intent {
         walk,
         jump: keys.pressed(KeyCode::Space),
-        run: keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]),
+        run: run.on,
+        sneak: keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]),
     };
 }
 
@@ -121,12 +143,6 @@ fn choose_tool(
     }
 }
 
-fn choose_ground(keys: Res<ButtonInput<KeyCode>>, me: Res<Me>, mut hand: ResMut<Hand>) {
-    if keys.just_pressed(KeyCode::KeyQ) {
-        hand.ground = next_ground(&me, hand.ground);
-    }
-}
-
 /// The next kind of ground with a whole earth in the bag, or the same one if there is no other.
 #[must_use]
 pub fn next_ground(me: &Me, now: Ground) -> Ground {
@@ -139,7 +155,7 @@ pub fn next_ground(me: &Me, now: Ground) -> Ground {
 }
 
 fn switch_view(keys: Res<ButtonInput<KeyCode>>, mut me: ResMut<Me>) {
-    if keys.just_pressed(KeyCode::KeyV) {
+    if keys.just_pressed(KeyCode::F5) {
         me.view = match me.view {
             View::ThroughTheEyes => View::FromBehind,
             View::FromBehind => View::ThroughTheEyes,

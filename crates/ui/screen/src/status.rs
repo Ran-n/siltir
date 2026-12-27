@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/27 19:49:22.874951
++ Revised: 	2026/12/27 21:36:43.611274
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
 
 use crate::theme::{Letters, Role, Style, sheet};
 use crate::words::{crop_name, find_name};
+use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
 use siltir_farming::{Feeling, Plot, PlotPos};
 use siltir_language::Text as Words;
@@ -39,6 +40,14 @@ pub fn build(app: &mut App) {
     let ready = world_is_open;
     app.add_systems(Update, (tell_hour, tell_plant, sink).run_if(ready));
     app.add_systems(OnEnter(Stage::Title), hide);
+    app.init_resource::<Bare>();
+    app.add_systems(OnExit(Stage::Playing), |mut bare: ResMut<Bare>| bare.0 = false);
+    app.add_systems(
+        Update,
+        (|mut bare: ResMut<Bare>| bare.0 = !bare.0)
+            .run_if(in_state(Stage::Playing).and_then(input_just_pressed(KeyCode::F1))),
+    );
+    app.add_systems(PostUpdate, bare_screen.run_if(resource_changed::<Bare>));
 }
 
 fn lay_out(mut commands: Commands, letters: Res<Letters>) {
@@ -81,6 +90,16 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
     let plant = commands.spawn((PlantSheet, sheet(node), Visibility::Hidden, ChildOf(above))).id();
     let line = (Text::default(), TextLayout::justify(Justify::Center));
     commands.spawn((PlantWords, line, letters.style(Style::Body, Role::Ink), ChildOf(plant)));
+}
+
+/// Whether F1 took everything flat off the screen, to see only the world.
+#[derive(Resource, Default)]
+struct Bare(bool);
+
+fn bare_screen(bare: Res<Bare>, mut flat: Query<&mut Node, Without<ChildOf>>) {
+    for mut node in &mut flat {
+        node.display = if bare.0 { Display::None } else { Display::Flex };
+    }
 }
 
 type Flat = Or<(With<HourSheet>, With<Cross>, With<PlantSheet>, With<Underwater>)>;

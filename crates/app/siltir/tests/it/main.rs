@@ -1,11 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/27 19:49:06.431420
++ Revised: 	2026/12/27 21:36:41.365134
 */
 
 //! Plays the whole game without a window or a graphics card.
 
+use bevy::input::ButtonState;
+use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::input::mouse::MouseButtonInput;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
 use bevy::render::settings::WgpuSettings;
@@ -13,9 +16,10 @@ use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use siltir::{Launch, game};
 use siltir_storage::Storage;
+use siltir_ui_player::keys::Wish;
 use siltir_ui_screen::{Errand, Worlds};
-use siltir_ui_shared::{Homeland, Look, Me, Stage};
-use siltir_world::WorldSeed;
+use siltir_ui_shared::{Hand, Homeland, Look, Me, Stage, Tool, View};
+use siltir_world::{SPADE, WorldSeed};
 use std::time::{Duration, Instant};
 
 fn start(storage: Storage) -> App {
@@ -94,4 +98,74 @@ fn the_look_changes_while_playing_and_is_remembered() {
     until(&mut app, Stage::Playing);
     let again = start(Storage::at(folder.path()));
     assert_eq!(*again.world().resource::<Look>(), other);
+}
+
+fn key(app: &mut App, key_code: KeyCode, state: ButtonState) {
+    app.world_mut().write_message(KeyboardInput {
+        key_code,
+        logical_key: Key::Unidentified(bevy::input::keyboard::NativeKey::Unidentified),
+        state,
+        text: None,
+        repeat: false,
+        window: Entity::PLACEHOLDER,
+    });
+    app.update();
+}
+
+fn mouse(app: &mut App, button: MouseButton, state: ButtonState) {
+    app.world_mut().write_message(MouseButtonInput { button, state, window: Entity::PLACEHOLDER });
+    app.update();
+}
+
+fn click(app: &mut App, button: MouseButton) {
+    let bag = |app: &App| app.world().resource::<Me>().belongings.bag.clone();
+    eprintln!("PROBE before {:?}", bag(app));
+    mouse(app, button, ButtonState::Pressed);
+    eprintln!("PROBE down {:?} {:?}", bag(app), app.world().resource::<siltir_ui_shared::Aim>().0);
+    mouse(app, button, ButtonState::Released);
+    eprintln!("PROBE up {:?} {:?}", bag(app), app.world().resource::<Hand>().ground);
+}
+
+#[test]
+fn keys_and_mouse_do_what_minecraft_players_expect() {
+    use ButtonState::{Pressed, Released};
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Keys".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+
+    let view = |app: &App| app.world().resource::<Me>().view;
+    assert_eq!(view(&app), View::ThroughTheEyes);
+    key(&mut app, KeyCode::F5, Pressed);
+    assert_eq!(view(&app), View::FromBehind);
+
+    let runs = |app: &App| app.world().resource::<Wish>().0.run;
+    key(&mut app, KeyCode::KeyW, Pressed);
+    assert!(!runs(&app), "one press only walks");
+    key(&mut app, KeyCode::ControlLeft, Pressed);
+    key(&mut app, KeyCode::ControlLeft, Released);
+    assert!(runs(&app), "running goes on without the key");
+    key(&mut app, KeyCode::KeyW, Released);
+    assert!(!runs(&app));
+    key(&mut app, KeyCode::KeyW, Pressed);
+    assert!(runs(&app), "two quick presses run");
+    key(&mut app, KeyCode::KeyW, Released);
+
+    app.world_mut().resource_mut::<Me>().gaze.pitch = -1.3;
+    app.world_mut().resource_mut::<Hand>().tool = Tool::Spade;
+    app.update();
+    let carried = |app: &App| {
+        let bag = &app.world().resource::<Me>().belongings.bag;
+        bag.iter().map(|(_, units)| units).sum::<u32>()
+    };
+    let before = carried(&app);
+    // The first click may only pick a flower that stands there.
+    for _ in 0..3 {
+        click(&mut app, MouseButton::Left);
+    }
+    let dug = carried(&app);
+    assert!(dug > before, "the left button digs");
+    click(&mut app, MouseButton::Right);
+    app.update();
+    assert_eq!(carried(&app), dug - SPADE, "the right button puts one earth down");
 }

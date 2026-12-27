@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/27 19:49:08.154122
++ Revised: 	2026/12/27 21:36:41.661944
 */
 
 //! The English texts.
@@ -28,11 +28,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::Copper => "Copper ore",
         Text::Iron => "Iron ore",
         Text::Crystal => "Crystal",
-        Text::HelpSpade => "Left button digs, right button puts down, Q changes what",
-        Text::HelpRake => "Hold the left button to make the ground level with your feet",
-        Text::HelpHoe => "Left button turns the ground into a field",
-        Text::HelpWateringCan => "Left button waters a field",
-        Text::HelpSeeds => "Left button sows",
+        Text::HelpSpade => {
+            "Left button digs, right button puts down, middle button picks the ground you look at"
+        }
+        Text::HelpRake => "Hold the right button to make the ground level with your feet",
+        Text::HelpHoe => "Right button turns the ground into a field",
+        Text::HelpWateringCan => "Right button waters a field",
+        Text::HelpSeeds => "Right button sows",
         Text::Harvested => "Harvested: {amount} {crop}",
         Text::HarvestedCrossed => {
             "Harvested: {amount} {crop}. Its seeds are crossed with the plant beside it"
@@ -44,7 +46,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::NotRipe => "It is not ripe yet",
         Text::RipeIn => "{crop}, {part} % grown",
         Text::Ripe => "{crop}, ripe",
-        Text::PressToHarvest => "E harvests",
+        Text::PressToHarvest => "Left button harvests",
         Text::Dry => "Dry soil: water it and it grows faster",
         Text::TooCold => "Too cold for it: it grows slowly or not at all",
         Text::TooHot => "Too hot for it: it grows slowly or not at all",
@@ -54,7 +56,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::LanguageName => "Language",
         Text::SaveAndLeave => "Save and leave",
         Text::Controls => {
-            "WASD to walk, Shift to run, Space to jump\n1 to 9 or the wheel to choose a tool\nE to harvest or pick up, V to change the view, Esc to pause"
+            "WASD to walk, Ctrl or W twice to run, Shift to sneak, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
         }
         Text::GrowingTheWorld => "Growing the world…",
         Text::Axe => "Axe",
@@ -76,7 +78,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Pine => "Pine",
         Text::Gathered => "Gathered: {amount} {name}",
         Text::NeedsAxe => "A tree only falls to the axe",
-        Text::PressToGather => "E picks it up",
+        Text::PressToGather => "Left button picks it up",
         Text::FellWithAxe => "Fell it with the axe",
         Text::StrikeToBreak => "Hold the left button to break it",
         Text::Look => "Look",
@@ -95,6 +97,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Create => "Create",
         Text::Back => "Back",
         Text::Quit => "Quit",
+        Text::PictureSaved => "Picture saved",
         Text::SaveFailed => "The world could not be saved. Check that the disk has room",
         Text::LoadFailed => "The saved world could not be read. It was left as it is",
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/27 19:49:08.300037
++ Revised: 	2026/12/27 21:36:42.092603
 */
 
 //! Os textos en galego.
@@ -29,12 +29,12 @@ pub const fn say(text: Text) -> &'static str {
         Text::Iron => "Mena de ferro",
         Text::Crystal => "Cristal",
         Text::HelpSpade => {
-            "Botón esquerdo para cavar, dereito para botar, Q para mudar o que botas"
+            "Botón esquerdo para cavar, dereito para botar, o do medio colle a terra que miras"
         }
-        Text::HelpRake => "Mantén o botón esquerdo para igualar o chan á altura dos teus pés",
-        Text::HelpHoe => "O botón esquerdo fai do chan unha leira",
-        Text::HelpWateringCan => "O botón esquerdo rega a leira",
-        Text::HelpSeeds => "O botón esquerdo sementa",
+        Text::HelpRake => "Mantén o botón dereito para igualar o chan á altura dos teus pés",
+        Text::HelpHoe => "O botón dereito fai do chan unha leira",
+        Text::HelpWateringCan => "O botón dereito rega a leira",
+        Text::HelpSeeds => "O botón dereito sementa",
         Text::Harvested => "Colleita: {amount} de {crop}",
         Text::HarvestedCrossed => {
             "Colleita: {amount} de {crop}. As sementes saíron cruzadas coa planta do lado"
@@ -46,7 +46,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::NotRipe => "Aínda non está no punto",
         Text::RipeIn => "{crop}, medrou un {part} %",
         Text::Ripe => "{crop}, no punto",
-        Text::PressToHarvest => "E para colleitar",
+        Text::PressToHarvest => "Botón esquerdo para colleitar",
         Text::Dry => "Terra seca: se a regas, medra máis axiña",
         Text::TooCold => "Vai moito frío para ela: medra amodo ou nada",
         Text::TooHot => "Vai moita calor para ela: medra amodo ou nada",
@@ -56,7 +56,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::LanguageName => "Lingua",
         Text::SaveAndLeave => "Gardar e saír",
         Text::Controls => {
-            "WASD para andar, Maiús para correr, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nE para colleitar ou apañar, V para mudar a vista, Esc para pausar"
+            "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para ir amodo, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
         }
         Text::GrowingTheWorld => "O mundo está a medrar…",
         Text::Axe => "Machado",
@@ -78,7 +78,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Pine => "Piñeiro",
         Text::Gathered => "Apañaches: {amount} de {name}",
         Text::NeedsAxe => "As árbores só caen co machado",
-        Text::PressToGather => "E para apañar",
+        Text::PressToGather => "Botón esquerdo para apañar",
         Text::FellWithAxe => "Tálase co machado",
         Text::StrikeToBreak => "Mantén o botón esquerdo para rompela",
         Text::Look => "Aspecto",
@@ -97,6 +97,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Create => "Crear",
         Text::Back => "Volver",
         Text::Quit => "Saír",
+        Text::PictureSaved => "Foto gardada",
         Text::SaveFailed => "Non se puido gardar o mundo. Mira se queda sitio no disco",
         Text::LoadFailed => "Non se puido ler o mundo gardado. Quedou tal como estaba",
     }

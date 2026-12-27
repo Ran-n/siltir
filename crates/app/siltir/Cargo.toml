@@ -6,7 +6,7 @@
 
 [package]
 name = "siltir"
-description = "A farming sandbox on endless, smooth, diggable land"
+description = "A sandbox on endless, smooth, diggable land"
 version.workspace = true
 edition.workspace = true
 license-file.workspace = true

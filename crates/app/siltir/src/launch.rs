@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.028004
-+ Revised: 	2026/12/27 19:49:06.028004
++ Revised: 	2026/12/27 21:36:40.807192
 */
 
 //! Starts a game: on the start screen, or straight in a world.
 
 use crate::keeper::{Keeper, KeeperPlugin};
+use crate::window::WindowPlugin;
 use bevy::app::PluginGroupBuilder;
 use bevy::prelude::*;
 use siltir_heredity::Chance;
@@ -77,6 +78,7 @@ pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
         FarmingPlugin,
         ScreenPlugin,
         KeeperPlugin,
+        WindowPlugin,
     ));
     app
 }

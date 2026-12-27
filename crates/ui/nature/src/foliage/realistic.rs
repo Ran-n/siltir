@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:18.744488
-+ Revised: 	2026/12/27 19:49:18.744488
++ Revised: 	2026/12/27 21:36:43.308770
 */
 
 //! Small leaves with veins, and pine needles.
@@ -30,7 +30,8 @@ pub fn leaves() -> Image {
 fn leaf_at(canvas: &mut Canvas, middle: Vec2, along: Vec2, light: f32) {
     let (long, wide) = (0.050, 0.023);
     let side = along.perp();
-    canvas.fill(grey(light), |at| {
+    let room = Vec2::splat(long);
+    canvas.fill_within(grey(light), [middle - room, middle + room], |at| {
         let away = at - middle;
         let (x, y) = (away.dot(along) / long, away.dot(side) / wide);
         // Two arcs that meet in a point at either end.

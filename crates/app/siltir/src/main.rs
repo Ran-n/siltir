@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.338791
-+ Revised: 	2026/12/27 19:49:06.338791
++ Revised: 	2026/12/27 21:36:41.159584
 */
 
 //! Starts the game.
@@ -11,6 +11,7 @@
 use bevy::app::AppExit;
 use bevy::prelude::*;
 use bevy::window::{PresentMode, WindowMode};
+use siltir::window::FULL_SCREEN;
 use siltir::{Launch, game};
 use siltir_storage::Storage;
 
@@ -23,9 +24,10 @@ fn main() -> AppExit {
         bevy::log::error!("the system names no folder to keep worlds in");
         return AppExit::error();
     };
+    let launch = Launch::from_storage(storage);
     let window = Window {
         title: "Siltir".to_owned(),
-        mode: WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+        mode: if launch.settings.windowed { WindowMode::Windowed } else { FULL_SCREEN },
         present_mode: PresentMode::AutoVsync,
         ..Window::default()
     };
@@ -35,5 +37,5 @@ fn main() -> AppExit {
         close_when_requested: false,
         ..WindowPlugin::default()
     });
-    game(engine, Launch::from_storage(storage)).run()
+    game(engine, launch).run()
 }

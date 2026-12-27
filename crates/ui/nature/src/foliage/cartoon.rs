@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:18.645004
-+ Revised: 	2026/12/27 19:49:18.645004
++ Revised: 	2026/12/27 21:36:43.234234
 */
 
 //! A few large leaves with clear edges.
@@ -30,7 +30,8 @@ pub fn leaves() -> Image {
 fn leaf_at(canvas: &mut Canvas, middle: Vec2, along: Vec2, light: f32) {
     let (long, wide) = (0.098, 0.056);
     let side = along.perp();
-    canvas.fill(grey(light), |at| {
+    let room = Vec2::splat(long);
+    canvas.fill_within(grey(light), [middle - room, middle + room], |at| {
         let away = at - middle;
         let (x, y) = (away.dot(along) / long, away.dot(side) / wide);
         // Two arcs that meet in a point at either end.

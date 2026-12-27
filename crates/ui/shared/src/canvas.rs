@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.420814
-+ Revised: 	2026/12/27 19:49:23.420814
++ Revised: 	2026/12/27 21:36:43.745973
 */
 
 //! Draws small pictures in code: leaves, icons and flags.
@@ -29,12 +29,31 @@ impl Canvas {
     /// Paints wherever `distance` is below zero, with a soft edge one dot wide. Distances are in
     /// widths of the picture.
     pub fn fill(&mut self, colour: Color, distance: impl Fn(Vec2) -> f32) {
+        self.fill_within(colour, [Vec2::ZERO, Vec2::MAX], distance);
+    }
+
+    /// The same for something small, looking only at the dots between two corners. A picture of a
+    /// tree's leaves has thousands of lines, and looking at every dot for each takes seconds.
+    pub fn fill_within(
+        &mut self,
+        colour: Color,
+        [low, high]: [Vec2; 2],
+        distance: impl Fn(Vec2) -> f32,
+    ) {
         let ink = colour.to_srgba();
         let ink = Vec4::new(ink.red, ink.green, ink.blue, ink.alpha);
         let scale = f32::from(self.width);
-        let wide = self.width;
-        let places = (0..self.height).flat_map(|row| (0..wide).map(move |column| (column, row)));
-        for ((column, row), dot) in places.zip(&mut self.dots) {
+        let near = |from: f32, to: f32, all: u16| {
+            // Two dots more on each side leave room for the soft edge.
+            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "kept")]
+            let line = |place: f32| (place * scale).clamp(0.0, f32::from(all)) as u16;
+            line(from).saturating_sub(2)..line(to).saturating_add(3).min(all)
+        };
+        let columns = near(low.x, high.x, self.width);
+        let rows = near(low.y, high.y, self.height);
+        for (column, row) in rows.flat_map(|row| columns.clone().map(move |column| (column, row))) {
+            let dot =
+                &mut self.dots[usize::from(row) * usize::from(self.width) + usize::from(column)];
             let at = Vec2::new(f32::from(column) + 0.5, f32::from(row) + 0.5) / scale;
             let cover = (0.5 - distance(at) * scale).clamp(0.0, 1.0) * ink.w;
             if cover > 0.0 {
@@ -45,7 +64,9 @@ impl Canvas {
 
     /// Paints a thick line with round ends.
     pub fn line(&mut self, colour: Color, ends: [Vec2; 2], thick: f32) {
-        self.fill(colour, |at| from_line(at, ends) - thick / 2.0);
+        let room = Vec2::splat(thick / 2.0);
+        let corners = [ends[0].min(ends[1]) - room, ends[0].max(ends[1]) + room];
+        self.fill_within(colour, corners, |at| from_line(at, ends) - thick / 2.0);
     }
 
     /// Paints an ellipse, turned by some radians.

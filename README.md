@@ -2,20 +2,21 @@
 
 # Siltir
 
-### Farm an endless land that is yours to shape
+### An endless land to explore, reshape and put to work
 
-A calm farming sandbox. The land is smooth and goes on for ever, every spadeful counts, and the crops you grow today
-are the parents of better ones tomorrow.
+A sandbox with smooth land that goes on for ever. Discover it, dig it, build on it, and find out how to make it work for
+you.
 
-<img src="assets/screenshots/field.png" width="900" alt="A farmer in a straw hat beside a field of wheat, cabbages and pumpkins, with trees and mountains behind">
+<img src="assets/screenshots/field.png" width="900" alt="A person in a straw hat beside a field of wheat, cabbages and pumpkins, with trees and mountains behind">
 
-[Why Siltir?](#why-siltir) · [A day on the farm](#a-day-on-the-farm) · [Your data](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
+[Why Siltir?](#why-siltir) · [A first day](#a-first-day) · [Your data](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
 
 </div>
 
 > [!NOTE]
 > Siltir is at its very beginning and its name is provisional. There is no download yet, and it has only been run on
-> Windows. Animals, cooking, crafting, building, villages, enemies and playing together are planned, not built.
+> Windows. Building, machines and electronics for farms that run by themselves, crafting, cooking, animals, villages,
+> enemies and playing together are planned, not built.
 
 ---
 
@@ -33,7 +34,7 @@ are the parents of better ones tomorrow.
 
 ---
 
-## A day on the farm
+## A first day
 
 1. You create a world, with a seed of your own or a surprise, and wake in a mild meadow near water with a handful of
    wild seeds.
@@ -41,17 +42,20 @@ are the parents of better ones tomorrow.
 3. Turn it with the hoe, sow wheat in rows and water it.
 4. While it grows, dig into the hillside. Copper and iron lie deeper down. Or
    take the axe to the woods and gather flowers on the way.
-5. Harvest the ripe wheat with E. Ears that grew side by side give crossed seeds.
+5. Harvest the ripe wheat with the left button. Ears that grew side by side give crossed seeds.
 6. Sow again. The game always sows your most promising seed first.
 
 | Key | What it does |
 | --- | --- |
-| W A S D, Shift, Space | Walk, run, jump |
+| W A S D, Space | Walk, jump |
+| Ctrl, or W twice | Run |
+| Shift | Sneak |
+| Left button | Dig, break, pick, harvest |
+| Right button | Use what you hold: put earth down, level, till, water, sow |
+| Middle button | Take what goes with the thing you look at |
 | 1 to 9, mouse wheel | Choose a tool or seeds |
-| Left button | Use it |
-| Right button, Q | Put earth down, change which kind |
-| E | Harvest a crop, pick up what grows wild |
-| V | Change the view |
+| E | Show or hide the bag |
+| F1, F2, F5, F11 | Hide the texts, save a picture, change the view, full screen |
 | Esc | Pause: look, language, save and leave |
 
 ---

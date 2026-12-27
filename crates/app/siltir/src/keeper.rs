@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:05.809704
-+ Revised: 	2026/12/27 19:49:05.809704
++ Revised: 	2026/12/27 21:36:40.593775
 */
 
 //! Keeps the worlds and the settings on disk, and opens and closes worlds.
@@ -9,7 +9,7 @@
 use crate::launch::new_world;
 use bevy::app::AppExit;
 use bevy::prelude::*;
-use bevy::window::WindowCloseRequested;
+use bevy::window::{WindowCloseRequested, WindowMode};
 use siltir_language::Text as Words;
 use siltir_player::Body;
 use siltir_save::{SaveError, Saved};
@@ -73,6 +73,18 @@ impl Keeper {
         }
         self.opening = Some(world);
         Ok(())
+    }
+
+    /// Remembers whether the game runs in a window or fills the screen.
+    pub fn remember_window(&mut self, mode: WindowMode) {
+        self.settings.windowed = mode == WindowMode::Windowed;
+        self.remember();
+    }
+
+    /// Where the next picture of the game goes.
+    #[must_use]
+    pub fn fresh_picture(&self) -> Option<PathBuf> {
+        self.storage.as_ref().map(Storage::fresh_picture)
     }
 
     fn remember(&self) {

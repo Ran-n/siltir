@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.829980
-+ Revised: 	2026/12/27 19:49:21.829980
++ Revised: 	2026/12/27 21:36:43.530779
 */
 
 //! The row of tools at the bottom, with the bag above it.
@@ -9,6 +9,7 @@
 use crate::icons::{Icons, web};
 use crate::theme::{Fill, Letters, Role, Style, sheet};
 use crate::words::{crop_name, find_name, ground_name, tool_help, tool_name};
+use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
 use siltir_farming::Crop;
 use siltir_language::{Language, Text as Words};
@@ -38,6 +39,10 @@ struct BagRow;
 pub fn build(app: &mut App) {
     app.add_systems(Startup, lay_out);
     app.add_systems(Update, show_bar);
+    app.add_systems(
+        Update,
+        open_bag.run_if(in_state(Stage::Playing).and_then(input_just_pressed(KeyCode::KeyE))),
+    );
     app.add_systems(Update, (show_choice, show_counts, show_bag).run_if(resource_exists::<Me>));
 }
 
@@ -117,6 +122,11 @@ fn lay_out_slot(
         let count = letters.style(Style::Strong, Role::Ink);
         commands.spawn((Count(tool), Text::default(), count, corner, ChildOf(slot)));
     }
+}
+
+/// Shows or hides what is in the bag.
+fn open_bag(mut row: Single<&mut Node, With<BagRow>>) {
+    row.display = if row.display == Display::None { Display::Flex } else { Display::None };
 }
 
 fn show_bar(stage: Res<State<Stage>>, mut bar: Single<&mut Visibility, With<Bar>>) {
