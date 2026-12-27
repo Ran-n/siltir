@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.545083
-+ Revised: 	2026/12/27 22:49:19.590402
++ Revised: 	2026/12/27 23:27:29.734903
 */
 
 //! Uses the tool in hand where the player aims.
 
 use crate::Step;
-use crate::keys::next_ground;
+use crate::keys::{Wish, next_ground};
 use bevy::prelude::*;
 use siltir_building::Piece;
 use siltir_farming::{Plot, PlotPos};
 use siltir_realm::{Deed, Edge, Find, Good};
-use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, Stage, Tool};
+use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, OpenChest, Stage, Tool};
 use siltir_world::{CELL, CellPos, Ground};
 
 /// Seconds between strokes while the button stays down.
@@ -42,6 +42,9 @@ struct Hands<'w> {
     aim: Res<'w, Aim>,
     me: Res<'w, Me>,
     homeland: Res<'w, Homeland>,
+    wish: Res<'w, Wish>,
+    chest: ResMut<'w, OpenChest>,
+    next: ResMut<'w, NextState<Stage>>,
 }
 
 fn work(
@@ -55,6 +58,9 @@ fn work(
     let Some(aimed) = hands.aim.0 else { return };
     if hands.mouse.just_pressed(MouseButton::Middle) {
         hands.pick(aimed);
+        return;
+    }
+    if hands.mouse.just_pressed(MouseButton::Right) && hands.open(aimed) {
         return;
     }
     let fresh = hands.mouse.any_just_pressed([MouseButton::Left, MouseButton::Right]);
@@ -87,6 +93,18 @@ impl Hands<'_> {
         }
     }
 
+    /// Opens the chest in sight, if there is one. Whoever sneaks builds against it instead, as with
+    /// doors.
+    fn open(&mut self, aimed: Aimed) -> bool {
+        let Some(Caught::Built(hit)) = aimed.caught else { return false };
+        if hit.built.piece != Piece::Chest || self.wish.0.sneak {
+            return false;
+        }
+        self.chest.0 = Some(hit.place);
+        self.next.set(Stage::Packing);
+        true
+    }
+
     /// The left button takes whatever is there: breaks, picks, harvests or digs.
     fn take(&self, aimed: Aimed) -> Option<Deed> {
         match aimed.caught {
@@ -114,6 +132,7 @@ impl Hands<'_> {
         let point = aimed.point;
         if let Some(Caught::Built(hit)) = aimed.caught
             && hit.built.piece == Piece::Door
+            && !self.wish.0.sneak
         {
             return once.then_some(Deed::Swing(hit.place));
         }

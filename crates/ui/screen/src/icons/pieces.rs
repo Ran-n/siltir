@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.839727
-+ Revised: 	2026/12/27 22:49:21.872016
++ Revised: 	2026/12/27 23:27:29.835124
 */
 
 //! The small pictures of the pieces to build with, seen from above a corner.
@@ -25,6 +25,7 @@ pub fn draw(canvas: &mut Canvas, piece: Piece) {
         Piece::Door => door(canvas),
         Piece::Ladder => ladder(canvas),
         Piece::Torch => torch(canvas),
+        Piece::Chest => chest(canvas),
     }
 }
 
@@ -115,6 +116,15 @@ fn ladder(canvas: &mut Canvas) {
     for x in [0.28, 0.72] {
         canvas.line(web(WOOD[1]), [at(x, 0.05), at(x, 0.95)], 0.08);
     }
+}
+
+fn chest(canvas: &mut Canvas) {
+    cuboid(canvas, Vec3::new(0.05, 0.0, 0.12), Vec3::new(0.95, 0.5, 0.88), WOOD);
+    let lid = [0x00C8_9050, 0x0098_6434, 0x0074_4824];
+    cuboid(canvas, Vec3::new(0.02, 0.5, 0.08), Vec3::new(0.98, 0.78, 0.92), lid);
+    canvas.line(web(0x0050_5458), [place(0.02, 0.5, 0.92), place(0.98, 0.5, 0.92)], 0.03);
+    let lock = place(0.5, 0.46, 0.94);
+    canvas.ellipse(web(0x00E8_C060), (lock, at(0.055, 0.07)), 0.0);
 }
 
 fn torch(canvas: &mut Canvas) {

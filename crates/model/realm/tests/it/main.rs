@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.858919
-+ Revised: 	2026/12/27 22:49:18.733997
++ Revised: 	2026/12/27 23:27:29.226105
 */
 
 //! Tests of deeds on real land.
 
 mod build;
+mod chests;
 mod laid;
 mod wilds;
 

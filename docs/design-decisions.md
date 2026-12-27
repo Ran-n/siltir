@@ -84,6 +84,13 @@ sinks in a little instead of standing over it.
 A piece is made straight from what is in the bag, without a crafting step, and taking it down gives back exactly what it
 cost. Trying things out is free, which is what building is about.
 
+## Chests count things, not places
+
+A chest holds 1,728 things of any mix, and there are no stacks to sort. One earth counts as one thing.
+Everything that moves goods goes through `Good` and the same hand-over function, so whatever later fills or empties a
+chest by itself (hoppers, belts, creatures) cannot lose or double anything. A chest that is taken down gives its contents
+to whoever takes it down.
+
 ## Folders
 
 `crates/<layer>/<name>`, one crate per subject:

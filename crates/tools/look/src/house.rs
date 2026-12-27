@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.469324
-+ Revised: 	2026/12/27 22:49:20.617987
++ Revised: 	2026/12/27 23:27:29.427182
 */
 
 //! A small house, to look at every piece in one picture.
@@ -52,5 +52,6 @@ pub fn build(realm: &mut Realm, near: Vec3) {
     for x in (-3..3).chain(5..9) {
         put(x, 0, 8, (Piece::Fence, 0));
     }
+    put(-2, 0, 7, (Piece::Chest, 0));
     (0..3).for_each(|level| put(-1, level * 2, 2, (Piece::Ladder, 3)));
 }

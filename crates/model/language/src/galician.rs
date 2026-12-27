@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/27 22:49:18.193544
++ Revised: 	2026/12/27 23:27:28.917672
 */
 
 //! Os textos en galego.
@@ -85,6 +85,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::Missing => "Antes cómpreche: {amount} de {name}",
         Text::PressToTake => "Botón esquerdo para recollela",
         Text::PressToSwing => "O botón dereito ábrea e péchaa",
+        Text::Chest => "Arca",
+        Text::HelpChest => {
+            "Preme nunha cousa para pasala toda, ou con Maiús para pasar unha. Co E péchase a arca"
+        }
+        Text::ChestFull => "A arca está chea",
+        Text::PressToOpen => "O botón dereito ábrea",
+        Text::FullBy => "{things} de {room}",
         Text::Wood => "Madeira",
         Text::Stick => "Pau",
         Text::Pebble => "Seixo",

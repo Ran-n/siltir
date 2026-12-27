@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/27 22:49:18.145474
++ Revised: 	2026/12/27 23:27:28.868342
 */
 
 //! The English texts.
@@ -85,6 +85,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::Missing => "You need this first: {amount} {name}",
         Text::PressToTake => "Left button takes it back",
         Text::PressToSwing => "Right button opens and closes it",
+        Text::Chest => "Chest",
+        Text::HelpChest => {
+            "Click a thing to move all of it, or hold Shift to move one. E closes the chest"
+        }
+        Text::ChestFull => "The chest is full",
+        Text::PressToOpen => "Right button opens it",
+        Text::FullBy => "{things} of {room}",
         Text::Wood => "Wood",
         Text::Stick => "Stick",
         Text::Pebble => "Pebble",

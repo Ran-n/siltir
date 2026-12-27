@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.749246
-+ Revised: 	2026/12/27 22:49:21.819086
++ Revised: 	2026/12/27 23:27:29.636484
 */
 
 //! Keeps the pieces on the screen in step with the world.
@@ -24,6 +24,10 @@ use siltir_world::seed::mix;
 
 /// How far away pieces are drawn, in metres.
 const SIGHT: f32 = 192.0;
+
+/// The light of a torch, in lumens. It is far more than a real one gives, because the night is
+/// brighter than a real one too.
+const BRIGHT: f32 = 110_000.0;
 
 /// The columns on the screen.
 #[derive(Resource, Default)]
@@ -132,7 +136,7 @@ impl Easel<'_, '_> {
     fn light(&mut self, column: Entity, at: Vec3) {
         let light = PointLight {
             color: Color::srgb(1.0, 0.68, 0.36),
-            intensity: 900_000.0,
+            intensity: BRIGHT,
             range: 18.0,
             radius: 0.05,
             shadow_maps_enabled: false,
@@ -186,6 +190,6 @@ fn flicker(time: Res<Time>, mut flames: Query<(&Flicker, &mut Transform, &mut Po
         let now = time.elapsed_secs() + own.0;
         let dance = (now * 11.0).sin() * 0.5 + (now * 17.3).sin() * 0.3 + (now * 29.0).sin() * 0.2;
         place.scale = Vec3::new(1.0 - dance * 0.06, 1.0 + dance * 0.14, 1.0 - dance * 0.06);
-        light.intensity = 900_000.0 * (1.0 + dance * 0.08);
+        light.intensity = BRIGHT * (1.0 + dance * 0.08);
     }
 }

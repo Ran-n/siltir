@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.154850
-+ Revised: 	2026/12/27 22:49:20.424035
++ Revised: 	2026/12/27 23:27:28.766587
 */
 
 //! The kinds of pieces.
@@ -47,13 +47,15 @@ pub enum Piece {
     Ladder,
     /// Gives light.
     Torch,
+    /// Keeps things.
+    Chest,
 }
 
 impl Piece {
     /// Every kind, in the order it is listed.
     pub fn every() -> impl Iterator<Item = Self> {
         let plain = |matter| Form::ALL.map(|form| Self::Plain(form, matter));
-        let rest = [Self::Fence, Self::Door, Self::Ladder, Self::Torch];
+        let rest = [Self::Fence, Self::Door, Self::Ladder, Self::Torch, Self::Chest];
         plain(Matter::Wood).into_iter().chain(plain(Matter::Stone)).chain(rest)
     }
 
@@ -63,7 +65,7 @@ impl Piece {
         match self {
             Self::Plain(Form::Slab, _) => 1,
             Self::Door => 4,
-            Self::Plain(..) | Self::Fence | Self::Ladder | Self::Torch => 2,
+            Self::Plain(..) | Self::Fence | Self::Ladder | Self::Torch | Self::Chest => 2,
         }
     }
 }

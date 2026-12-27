@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.155400
-+ Revised: 	2026/12/27 22:49:19.880358
++ Revised: 	2026/12/27 23:27:30.036233
 */
 
 //! Fixed texts that follow the language.
@@ -90,6 +90,7 @@ pub const fn piece_name(piece: Piece) -> Words {
         Piece::Door => Words::Door,
         Piece::Ladder => Words::Ladder,
         Piece::Torch => Words::Torch,
+        Piece::Chest => Words::Chest,
     }
 }
 

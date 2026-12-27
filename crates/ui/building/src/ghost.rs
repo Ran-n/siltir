@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.610691
-+ Revised: 	2026/12/27 22:49:21.713796
++ Revised: 	2026/12/27 23:27:29.583811
 */
 
 //! Shows, see-through, the piece that the right button would build.
@@ -66,7 +66,10 @@ fn haunt(
     let (shown, mesh, material, place, sight) = &mut *ghost;
     let target = match hand.tool() {
         Tool::Piece(piece) if *stage.get() == Stage::Playing => {
-            aim.0.and_then(|aimed| Some((piece, aimed.room_for(piece, &homeland.0, &me)?)))
+            let room = aim.0.and_then(|aimed| aimed.room_for(piece, &homeland.0, &me));
+            // Where it does not fit nothing shows, or it would hide what is in the way.
+            room.filter(|(at, turn)| homeland.0.takes(piece, *at) && !me.is_in(piece, *at, *turn))
+                .map(|room| (piece, room))
         }
         _ => None,
     };
@@ -77,9 +80,7 @@ fn haunt(
         let setting = Setting { look: *look, number: 1, joins: Vec::new() };
         mesh.0 = meshes.add(piece_shape(piece, &setting).mesh());
     }
-    let can = me.belongings.possible(piece) > 0
-        && homeland.0.takes(piece, at)
-        && !me.is_in(piece, at, turn);
+    let can = me.belongings.possible(piece) > 0;
     let wanted = if can { &mist.good } else { &mist.bad };
     if material.0 != *wanted {
         material.0 = wanted.clone();

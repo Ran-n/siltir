@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:07.272915
-+ Revised: 	2026/12/27 19:49:07.272915
++ Revised: 	2026/12/27 23:27:28.819496
 */
 
 //! Seeds, and the pouch they are carried in.
@@ -33,6 +33,19 @@ impl SeedPouch {
     #[must_use]
     pub fn count(&self, crop: Crop) -> usize {
         self.seeds.iter().filter(|seed| seed.crop == crop).count()
+    }
+
+    /// Hands over some seeds of a kind, the first ones gathered first.
+    pub fn hand_over(&mut self, to: &mut Self, crop: Crop, count: usize) {
+        let mut left = count;
+        self.seeds.retain(|seed| {
+            let goes = left > 0 && seed.crop == crop;
+            if goes {
+                left -= 1;
+                to.seeds.push(*seed);
+            }
+            !goes
+        });
     }
 
     /// Takes the best seed of a kind: the one whose useful traits add up to the most.

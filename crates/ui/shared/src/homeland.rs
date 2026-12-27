@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.710322
-+ Revised: 	2026/12/27 22:49:19.992253
++ Revised: 	2026/12/27 23:27:30.088065
 */
 
 //! The world being played, and the one road by which it changes.
@@ -85,6 +85,10 @@ impl Me {
     }
 }
 
+/// The chest the player looks into, by the place of its foot.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OpenChest(pub Option<Place>);
+
 /// What the player aims at, if anything is close enough.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
 pub struct Aim(pub Option<Aimed>);
@@ -120,12 +124,14 @@ pub fn world_is_open(homeland: Option<Res<Homeland>>, me: Option<Res<Me>>) -> bo
 }
 
 pub fn build(app: &mut App) {
+    app.init_resource::<OpenChest>();
     app.add_message::<Do>()
         .add_message::<LandChanged>()
         .add_message::<FieldChanged>()
         .add_message::<WildChanged>()
         .add_message::<BuiltChanged>()
         .add_message::<Told>()
+        .add_systems(OnExit(Stage::Packing), |mut open: ResMut<OpenChest>| open.0 = None)
         .add_systems(OnEnter(Stage::Title), close)
         .add_systems(Update, (perform, pass_time).chain().run_if(world_goes_on));
 }

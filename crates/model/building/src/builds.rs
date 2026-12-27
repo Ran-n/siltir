@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:49.740096
-+ Revised: 	2026/12/27 22:49:20.280430
++ Revised: 	2026/12/27 23:27:28.713434
 */
 
 //! Everything built in one world.
@@ -179,6 +179,7 @@ impl Builds {
             }
             Piece::Door => vec![part(Vec3::new(-0.5, 0.0, 0.32), Vec3::new(0.5, 2.0, 0.5))],
             Piece::Ladder => vec![part(Vec3::new(-0.4, 0.0, -0.5), Vec3::new(0.4, 1.0, -0.4))],
+            Piece::Chest => vec![part(Vec3::new(-0.45, 0.0, -0.36), Vec3::new(0.45, 0.72, 0.36))],
             Piece::Torch => vec![part(Vec3::new(-0.07, 0.0, -0.07), Vec3::new(0.07, 0.7, 0.07))],
         }
     }
@@ -205,7 +206,7 @@ impl Builds {
             let beside = self.holding(place.beside(*side));
             beside.is_some_and(|(_, built)| match built.piece {
                 Piece::Fence | Piece::Door | Piece::Plain(Form::Block, _) => true,
-                Piece::Plain(..) | Piece::Ladder | Piece::Torch => false,
+                Piece::Plain(..) | Piece::Ladder | Piece::Torch | Piece::Chest => false,
             })
         })
     }

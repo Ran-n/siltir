@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.795929
-+ Revised: 	2026/12/27 22:49:20.043841
++ Revised: 	2026/12/27 23:27:30.138410
 */
 
 //! What every part of the screen shares: the world being played, the player, the tool in hand and
@@ -22,8 +22,8 @@ pub mod worked;
 
 pub use dice::Dice;
 pub use homeland::{
-    Aim, Aimed, BuiltChanged, Caught, Do, FieldChanged, Homeland, LandChanged, Me, Told, View,
-    WildChanged, world_is_open,
+    Aim, Aimed, BuiltChanged, Caught, Do, FieldChanged, Homeland, LandChanged, Me, OpenChest, Told,
+    View, WildChanged, world_is_open,
 };
 pub use shape::{Shape, Stuff, paint};
 pub use speech::Speech;

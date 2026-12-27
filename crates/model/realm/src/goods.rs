@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.640986
-+ Revised: 	2026/12/27 22:49:18.538730
++ Revised: 	2026/12/27 23:27:29.123685
 */
 
 //! One name for everything that can be carried or stored.
@@ -79,8 +79,12 @@ impl Belongings {
         match good {
             Good::Earth(ground) => self.bag.take(ground, amount),
             Good::Crop(crop) => match self.crops.get_mut(&crop) {
-                Some(held) if *held >= amount => {
+                Some(held) if *held > amount => {
                     *held -= amount;
+                    true
+                }
+                Some(held) if *held == amount => {
+                    self.crops.remove(&crop);
                     true
                 }
                 _ => false,

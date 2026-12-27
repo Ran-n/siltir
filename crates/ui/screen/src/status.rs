@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/27 22:49:19.830897
++ Revised: 	2026/12/27 23:27:29.983919
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
@@ -146,7 +146,7 @@ fn tell_plant(
     let said = aimed.and_then(|aimed| {
         if let Some(caught) = aimed.caught {
             // Whoever builds knows their own walls, and words on each would be in the way.
-            if matches!(caught, Caught::Built(hit) if hit.built.piece != Piece::Door) {
+            if matches!(caught, Caught::Built(hit) if !can_be_used(hit.built.piece)) {
                 return None;
             }
             return Some(name_wild(*speech, caught));
@@ -160,6 +160,10 @@ fn tell_plant(
     }
 }
 
+const fn can_be_used(piece: Piece) -> bool {
+    matches!(piece, Piece::Door | Piece::Chest)
+}
+
 /// The name of something wild, and how to get it.
 fn name_wild(speech: Speech, caught: Caught) -> String {
     let (name, how) = match caught {
@@ -167,6 +171,7 @@ fn name_wild(speech: Speech, caught: Caught) -> String {
         Caught::Large(thing) if thing.kind.is_tree() => (tree_name(thing.kind), Words::FellWithAxe),
         Caught::Large(_) => (Words::Rock, Words::StrikeToBreak),
         Caught::Built(hit) if hit.built.piece == Piece::Door => (Words::Door, Words::PressToSwing),
+        Caught::Built(hit) if hit.built.piece == Piece::Chest => (Words::Chest, Words::PressToOpen),
         Caught::Built(hit) => (piece_name(hit.built.piece), Words::PressToTake),
     };
     format!("{}\n{}", speech.say(name), speech.say(how))

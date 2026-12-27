@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/27 22:49:19.782010
++ Revised: 	2026/12/27 23:27:29.934124
 */
 
 //! Short messages about what just happened.
@@ -93,6 +93,7 @@ pub fn write(speech: Speech, news: News) -> Option<String> {
 const fn plain(news: News) -> Option<Words> {
     Some(match news {
         News::NoRoom => Words::NoRoom,
+        News::ChestFull => Words::ChestFull,
         News::NeedsTurf => Words::NeedsTurf,
         News::NeedsAxe => Words::NeedsAxe,
         News::NoEarth => Words::NoEarth,

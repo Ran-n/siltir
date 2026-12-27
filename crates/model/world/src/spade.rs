@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:13.725903
-+ Revised: 	2026/12/27 19:49:13.725903
++ Revised: 	2026/12/27 23:27:29.377567
 */
 
 //! Digging and filling by exact amounts.
@@ -43,7 +43,11 @@ impl Bag {
         if held < units {
             return false;
         }
-        self.units.insert(ground.once_dug(), held - units);
+        if held == units {
+            self.units.remove(&ground.once_dug());
+        } else {
+            self.units.insert(ground.once_dug(), held - units);
+        }
         true
     }
 

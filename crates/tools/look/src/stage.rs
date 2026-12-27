@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/27 22:49:19.111339
++ Revised: 	2026/12/27 23:27:29.530095
 */
 
 //! Sets each scene, waits for the land and takes the picture.
@@ -26,8 +26,8 @@ use siltir_ui_screen::theme::Theme;
 use siltir_ui_screen::title::Page;
 use siltir_ui_screen::{WorldLine, Worlds};
 use siltir_ui_shared::{
-    BuiltChanged, Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, Speech, Stage, Tool, View,
-    WildChanged, Worked, paint, world_is_open,
+    BuiltChanged, Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, OpenChest, Speech, Stage,
+    Tool, View, WildChanged, Worked, paint, world_is_open,
 };
 use siltir_world::{Ground, SPADE};
 use std::path::PathBuf;
@@ -132,6 +132,7 @@ struct Props<'w, 's> {
     field: MessageWriter<'w, FieldChanged>,
     built: MessageWriter<'w, BuiltChanged>,
     look_again: MessageWriter<'w, WildChanged>,
+    chest: ResMut<'w, OpenChest>,
     flat: Query<'w, 's, &'static mut Node, Without<ChildOf>>,
 }
 
@@ -253,7 +254,7 @@ fn columns_near(place: Vec3) -> std::collections::HashSet<IVec2> {
 
 impl Props<'_, '_> {
     fn set(&mut self, scene: &Scene, start: Vec3) {
-        self.next.set(match scene {
+        *self.next = NextState::PendingIfDifferent(match scene {
             Scene { paused: true, .. } => Stage::Paused,
             Scene { bag: true, .. } => Stage::Packing,
             _ => Stage::Playing,
@@ -312,6 +313,9 @@ impl Props<'_, '_> {
                 self.built.write(BuiltChanged(place));
             });
         }
+        if scene.chest {
+            self.fill_chest();
+        }
         if scene.bag {
             self.fill_bag();
         }
@@ -327,6 +331,19 @@ impl Props<'_, '_> {
         }
         Crop::ALL.iter().for_each(|crop| *own.crops.entry(*crop).or_default() += 7);
         (1_u32..).zip(Find::ALL).for_each(|(number, find)| own.keep(find, number * 2));
+    }
+
+    /// Puts half of what is in the bag into the first chest, and opens it.
+    fn fill_chest(&mut self) {
+        self.fill_bag();
+        let mut pieces = self.homeland.0.builds.iter();
+        let Some((place, _)) = pieces.find(|(_, built)| built.piece == Piece::Chest) else {
+            return;
+        };
+        for (good, amount) in self.me.belongings.goods() {
+            self.asked.write(Do(Deed::Store(place, good, amount / 2)));
+        }
+        self.chest.0 = Some(place);
     }
 
     fn lay_things(&mut self) {

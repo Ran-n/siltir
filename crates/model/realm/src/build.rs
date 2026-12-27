@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.334286
-+ Revised: 	2026/12/27 22:49:20.517443
++ Revised: 	2026/12/27 23:27:29.025584
 */
 
 //! Building and taking down, and what each piece costs.
@@ -33,7 +33,7 @@ pub fn cost(piece: Piece) -> Vec<(Good, u32)> {
             }
         }
         Piece::Fence => find(Find::Wood, 1),
-        Piece::Door => find(Find::Wood, 4),
+        Piece::Door | Piece::Chest => find(Find::Wood, 4),
         Piece::Ladder => find(Find::Stick, 2),
         Piece::Torch => vec![(Good::Find(Find::Stick), 1), (Good::Find(Find::Grass), 1)],
     }
@@ -152,6 +152,7 @@ impl Realm {
 
     pub(crate) fn take_down(&mut self, place: Place, own: &mut Belongings) -> Outcome {
         let Some(built) = self.builds.take(place) else { return Outcome::default() };
+        self.empty_chest(place, own);
         cost(built.piece).into_iter().for_each(|(good, amount)| own.add(good, amount));
         let grown = columns_at(place.foot());
         Outcome { news: Some(News::TakenDown), grown, built: Some(place), ..Outcome::default() }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.385684
-+ Revised: 	2026/12/27 22:49:18.876972
++ Revised: 	2026/12/27 23:27:29.277167
 */
 
 //! The `world.json` file.
@@ -41,6 +41,8 @@ struct Record {
     laid: Vec<(Find, [f32; 3])>,
     #[serde(default)]
     builds: Vec<PieceRecord>,
+    #[serde(default)]
+    chests: Vec<ChestRecord>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -49,11 +51,25 @@ struct PlayerRecord {
     gaze: Gaze,
     #[serde(default)]
     belt: Belt,
+    #[serde(flatten)]
+    own: GoodsRecord,
+}
+
+/// Everything carried or stored together.
+#[derive(Serialize, Deserialize)]
+struct GoodsRecord {
     /// Units held of each ground, by its number.
     bag: Vec<(u8, u32)>,
     pouch: SeedPouch,
     crops: BTreeMap<Crop, u32>,
     finds: BTreeMap<Find, u32>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ChestRecord {
+    #[serde(flatten)]
+    place: Place,
+    inside: GoodsRecord,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -83,8 +99,32 @@ struct Heading {
     clock: Clock,
 }
 
+impl GoodsRecord {
+    fn of(own: &Belongings) -> Self {
+        Self {
+            bag: own.bag.iter().map(|(ground, units)| (ground.number(), units)).collect(),
+            pouch: own.pouch.clone(),
+            crops: own.crops.clone(),
+            finds: own.finds.clone(),
+        }
+    }
+
+    fn read(self) -> Result<Belongings, SaveError> {
+        let mut own = Belongings {
+            pouch: self.pouch,
+            crops: self.crops,
+            finds: self.finds,
+            ..Belongings::default()
+        };
+        for (number, units) in self.bag {
+            let ground = Ground::from_number(number);
+            own.bag.add(ground.ok_or_else(|| broken(format!("ground {number}")))?, units);
+        }
+        Ok(own)
+    }
+}
+
 pub fn write(saved: &Saved) -> Result<String, SaveError> {
-    let own = &saved.belongings;
     let record = Record {
         format: FORMAT,
         name: saved.name.clone(),
@@ -95,10 +135,7 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
             feet: saved.feet.to_array(),
             gaze: saved.gaze,
             belt: saved.belt,
-            bag: own.bag.iter().map(|(ground, units)| (ground.number(), units)).collect(),
-            pouch: own.pouch.clone(),
-            crops: own.crops.clone(),
-            finds: own.finds.clone(),
+            own: GoodsRecord::of(&saved.belongings),
         },
         plots: saved
             .realm
@@ -108,6 +145,12 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
             .collect(),
         felled: saved.realm.taken.felled().collect(),
         picked: saved.realm.taken.wild().collect(),
+        chests: saved
+            .realm
+            .chests
+            .iter()
+            .map(|(place, inside)| ChestRecord { place, inside: GoodsRecord::of(inside) })
+            .collect(),
         builds: saved
             .realm
             .builds
@@ -151,16 +194,10 @@ pub fn read(text: &str) -> Result<Saved, SaveError> {
     }
     record.builds.into_iter().for_each(|one| realm.builds.put(one.place, one.built));
     let player = record.player;
-    let mut own = Belongings {
-        pouch: player.pouch,
-        crops: player.crops,
-        finds: player.finds,
-        ..Belongings::default()
-    };
-    for (number, units) in player.bag {
-        let ground = Ground::from_number(number);
-        own.bag.add(ground.ok_or_else(|| broken(format!("ground {number}")))?, units);
+    for chest in record.chests {
+        realm.chests.restore(chest.place, chest.inside.read()?);
     }
+    let own = player.own.read()?;
     let feet = Vec3::from_array(player.feet);
     let (gaze, belt) = (player.gaze, player.belt);
     Ok(Saved { name: record.name, realm, belongings: own, feet, gaze, belt })

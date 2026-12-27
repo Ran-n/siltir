@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.389751
-+ Revised: 	2026/12/27 22:49:18.488890
++ Revised: 	2026/12/27 23:27:29.074674
 */
 
 //! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
 
 use crate::belongings::Belongings;
+use crate::chests::Chests;
 use crate::clock::Clock;
 use crate::finds::Find;
 use crate::goods::Good;
@@ -48,6 +49,10 @@ pub enum Deed {
     TakeDown(Place),
     /// Opens or closes the door that has its foot in a place.
     Swing(Place),
+    /// Puts up to an amount of something into the chest that has its foot in a place.
+    Store(Place, Good, u32),
+    /// Takes up to an amount of something out of it.
+    Withdraw(Place, Good, u32),
 }
 
 /// What a blow is struck with.
@@ -99,6 +104,9 @@ pub enum News {
     TakenDown,
     /// Something is in the way of a piece.
     NoRoom,
+    /// Something went into or came out of a chest.
+    Stored,
+    ChestFull,
     /// A piece needs this much of something, and there is less.
     Missing {
         good: Good,
@@ -139,6 +147,7 @@ pub struct Realm {
     pub taken: Taken,
     pub laid: Laid,
     pub builds: Builds,
+    pub chests: Chests,
     pub clock: Clock,
     pub chance: Chance,
 }
@@ -153,6 +162,7 @@ impl Realm {
             taken: Taken::default(),
             laid: Laid::default(),
             builds: Builds::default(),
+            chests: Chests::default(),
             clock: Clock::default(),
             chance: Chance::new(seed.stream(90)),
         }
@@ -204,6 +214,8 @@ impl Realm {
             Deed::Build(place, piece, turn) => self.build(place, (piece, turn), own),
             Deed::TakeDown(place) => self.take_down(place, own),
             Deed::Swing(place) => self.swing(place),
+            Deed::Store(place, good, amount) => self.store(place, (good, amount), own),
+            Deed::Withdraw(place, good, amount) => self.withdraw(place, (good, amount), own),
         }
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.922064
-+ Revised: 	2026/12/27 22:49:21.920017
++ Revised: 	2026/12/27 23:27:30.193898
 */
 
 //! The shapes of the pieces players build with. Each has its foot at the origin and its front
@@ -38,6 +38,7 @@ pub fn piece_shape(piece: Piece, setting: &Setting) -> Shape {
         Piece::Door => maker.door(),
         Piece::Ladder => maker.ladder(),
         Piece::Torch => maker.torch(),
+        Piece::Chest => maker.chest(),
     }
     maker.shape
 }
@@ -243,6 +244,29 @@ impl Maker {
         let head = Limb { from: Vec3::Y * 0.46, to: Vec3::Y * 0.62, thick: 0.045, thin: 0.06 };
         self.shape.limb(head, 12, straw);
         self.shape.ball((Vec3::Y * 0.62, Vec3::new(0.06, 0.02, 0.06)), 8, |_| straw * 0.4);
+    }
+}
+
+impl Maker {
+    fn chest(&mut self) {
+        let gap = 0.004;
+        for low in [0.0, LAYER] {
+            let space = [Vec3::new(-0.43, low, -0.34), Vec3::new(0.43, low + LAYER - gap, 0.34)];
+            self.board(space, Vec3::X);
+        }
+        // The lid is a little wider, and lower towards the front and the back.
+        for (low, deep, high) in [(0.5, 0.36, 0.12), (0.62, 0.27, 0.1)] {
+            let colour = self.wood() * 0.86;
+            let space = [Vec3::new(-0.45, low, -deep), Vec3::new(0.45, low + high, deep)];
+            self.painted_board(space, Vec3::X, colour);
+        }
+        let iron = paint(self.look.choose(0x0054_585C, 0x0070_7884));
+        for x in [-0.3, 0.3] {
+            let low = Vec3::new(x - 0.035, 0.0, -0.375);
+            self.brick([low, Vec3::new(x + 0.035, 0.625, 0.375)], Stuff::Metal, iron);
+        }
+        let lock = [Vec3::new(-0.07, 0.38, 0.33), Vec3::new(0.07, 0.56, 0.385)];
+        self.brick(lock, Stuff::Metal, paint(0x00C8_9C48));
     }
 }
 

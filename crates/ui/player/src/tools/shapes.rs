@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.385190
-+ Revised: 	2026/12/27 22:49:19.497108
++ Revised: 	2026/12/27 23:27:29.685119
 */
 
 //! The shapes of the tools.
 
 use bevy::prelude::*;
-use siltir_building::Face;
+use siltir_building::{Face, Piece};
 use siltir_realm::Find;
-use siltir_ui_shared::pieces::{Setting, piece_shape};
+use siltir_ui_shared::pieces::{FLAME, Setting, flame, piece_shape};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
 use siltir_ui_shared::small::{Sketch, draw};
 use siltir_ui_shared::{Look, Tool, paint};
@@ -36,9 +36,18 @@ pub fn shape_of(tool: Tool, look: Look) -> Shape {
         Tool::Find(find) => found(&mut shape, find, look),
         Tool::Piece(piece) => {
             let setting = Setting { look, number: 3, joins: vec![Face::East, Face::West] };
-            let small = 0.62 / f32::from(i8::try_from(piece.height().max(2)).unwrap_or(2));
-            let place = Transform::from_xyz(0.0, -0.2, 0.0).with_scale(Vec3::splat(small));
+            // Small things are held whole, and large ones as if they were toys.
+            let (small, low) = match piece {
+                Piece::Torch => (0.75, -0.22),
+                Piece::Door => (0.13, -0.08),
+                _ => (0.21, -0.08),
+            };
+            let place = Transform::from_xyz(0.0, low, 0.0).with_scale(Vec3::splat(small));
             shape.add(&piece_shape(piece, &setting), &place);
+            if piece == Piece::Torch {
+                let burning = place * Transform::from_xyz(0.0, FLAME, 0.0);
+                shape.add(&flame(look), &burning);
+            }
         }
     }
     shape

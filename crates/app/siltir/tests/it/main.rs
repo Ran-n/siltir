@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/27 22:49:18.097206
++ Revised: 	2026/12/27 23:27:28.653711
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -21,8 +21,9 @@ use siltir_building::{Form, Matter, Piece};
 use siltir_realm::{Find, Good};
 use siltir_storage::Storage;
 use siltir_ui_player::keys::Wish;
+use siltir_ui_screen::heap::{Clicked, Heap, Thing};
 use siltir_ui_screen::{Errand, Worlds};
-use siltir_ui_shared::{Hand, Homeland, Look, Me, Stage, Tool, View};
+use siltir_ui_shared::{Hand, Homeland, Look, Me, OpenChest, Stage, Tool, View};
 use siltir_world::{SPADE, WorldSeed};
 use std::time::{Duration, Instant};
 
@@ -298,4 +299,46 @@ fn a_wall_goes_up_piece_by_piece_and_comes_down_again() {
         assert_eq!(state(&app).0, left);
     }
     assert_eq!(state(&app), (0, 10));
+}
+
+#[test]
+fn a_chest_opens_and_takes_what_is_clicked() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Chest".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let mut me = app.world_mut().resource_mut::<Me>();
+    me.gaze.pitch = -0.6;
+    me.belongings.keep(Find::Wood, 4);
+    me.belongings.keep(Find::Poppy, 6);
+    app.world_mut().resource_mut::<Hand>().belt.take(Tool::Piece(Piece::Chest));
+    (0..3).for_each(|_| app.update());
+    for _ in 0..2 {
+        // The first click builds the chest, and the second opens it.
+        click(&mut app, MouseButton::Right);
+        app.update();
+    }
+    assert_eq!(*app.world().resource::<State<Stage>>().get(), Stage::Packing);
+    let place = app.world().resource::<OpenChest>().0.expect("it is open");
+
+    let poppies = Good::Find(Find::Poppy);
+    let held = |app: &App| {
+        let inside = app.world().resource::<Homeland>().0.chests.inside(place);
+        let stored = inside.map_or(0, |inside| inside.whole(poppies));
+        (app.world().resource::<Me>().belongings.whole(poppies), stored)
+    };
+    let move_from = |app: &mut App, heap: Heap| {
+        app.world_mut().write_message(Clicked { thing: Thing::Good(poppies), heap });
+        (0..3).for_each(|_| app.update());
+    };
+    move_from(&mut app, Heap::Bag);
+    assert_eq!(held(&app), (0, 6));
+    key(&mut app, KeyCode::ShiftLeft, ButtonState::Pressed);
+    move_from(&mut app, Heap::Chest);
+    assert_eq!(held(&app), (1, 5));
+    key(&mut app, KeyCode::ShiftLeft, ButtonState::Released);
+
+    key(&mut app, KeyCode::KeyE, ButtonState::Pressed);
+    (0..2).for_each(|_| app.update());
+    assert_eq!(app.world().resource::<OpenChest>().0, None, "E closes it");
 }
