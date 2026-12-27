@@ -5020,12 +5020,14 @@ name = "siltir"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "siltir-building",
  "siltir-heredity",
  "siltir-language",
  "siltir-player",
  "siltir-realm",
  "siltir-save",
  "siltir-storage",
+ "siltir-ui-building",
  "siltir-ui-farming",
  "siltir-ui-land",
  "siltir-ui-nature",
@@ -5035,6 +5037,14 @@ dependencies = [
  "siltir-world",
  "tempfile",
  "winresource",
+]
+
+[[package]]
+name = "siltir-building"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "serde",
 ]
 
 [[package]]
@@ -5066,6 +5076,7 @@ dependencies = [
  "serde",
  "serde_json",
  "siltir",
+ "siltir-building",
  "siltir-farming",
  "siltir-heredity",
  "siltir-language",
@@ -5092,6 +5103,7 @@ version = "0.1.0"
 dependencies = [
  "glam",
  "serde",
+ "siltir-building",
  "siltir-farming",
  "siltir-heredity",
  "siltir-world",
@@ -5104,6 +5116,7 @@ dependencies = [
  "glam",
  "serde",
  "serde_json",
+ "siltir-building",
  "siltir-farming",
  "siltir-heredity",
  "siltir-player",
@@ -5132,6 +5145,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "siltir-ui-building"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "siltir-building",
+ "siltir-realm",
+ "siltir-ui-shared",
+ "siltir-world",
+]
+
+[[package]]
 name = "siltir-ui-farming"
 version = "0.1.0"
 dependencies = [
@@ -5156,6 +5180,7 @@ name = "siltir-ui-nature"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "siltir-building",
  "siltir-farming",
  "siltir-realm",
  "siltir-ui-land",
@@ -5168,6 +5193,7 @@ name = "siltir-ui-player"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "siltir-building",
  "siltir-farming",
  "siltir-player",
  "siltir-realm",
@@ -5180,6 +5206,7 @@ name = "siltir-ui-screen"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "siltir-building",
  "siltir-farming",
  "siltir-language",
  "siltir-realm",
@@ -5192,6 +5219,7 @@ name = "siltir-ui-shared"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "siltir-building",
  "siltir-farming",
  "siltir-language",
  "siltir-player",

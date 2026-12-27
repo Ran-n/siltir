@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.348073
-+ Revised: 	2026/12/27 19:49:16.348073
++ Revised: 	2026/12/27 22:49:19.018111
 */
 
 //! Takes pictures of the running game without opening a window.
@@ -9,6 +9,7 @@
 //! `siltir-look <plan.json>` plays a list of scenes in one unsaved world and writes a picture of
 //! each. See [`plan`] for what a scene can ask for.
 
+mod house;
 mod plan;
 mod stage;
 

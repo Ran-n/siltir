@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.686392
-+ Revised: 	2026/12/27 22:19:58.320737
++ Revised: 	2026/12/27 22:49:20.186416
 */
 
 //! Tests of the shared parts that need no screen.
 
 use bevy::prelude::*;
+use siltir_building::{Face, Piece};
 use siltir_ui_shared::canvas::Canvas;
+use siltir_ui_shared::pieces::{Setting, piece_shape};
 use siltir_ui_shared::sculpt::{Lump, Sculpture};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
 use siltir_ui_shared::{Dice, Look, paint};
@@ -100,4 +102,34 @@ fn far_pictures_stay_as_full_as_near_ones() {
     let (large, small) = (full(0, 64 * 64), full((64 * 64 + 32 * 32) * 4, 16 * 16));
     assert!((large - small).abs() < 0.08, "{large} and {small}");
     assert_eq!(image.texture_descriptor.mip_level_count, 7);
+}
+
+/// The volume inside a closed mesh, which comes out wrong when a side is missing or faces inwards.
+fn volume(mesh: &Mesh) -> f32 {
+    let triangles = mesh.triangles().expect("it is made of triangles");
+    triangles.map(|one| one.vertices[0].dot(one.vertices[1].cross(one.vertices[2]))).sum::<f32>()
+        / 6.0
+}
+
+#[test]
+fn bricks_are_closed_and_lose_only_their_edges() {
+    let mut brick = Shape::default();
+    brick.brick((Vec3::new(2.0, 1.0, -3.0), Vec3::new(0.5, 0.25, 1.0)), 0.02, Vec3::ONE);
+    let held = volume(&brick.mesh());
+    assert!((0.98..1.0).contains(&held), "it holds {held} of 1");
+}
+
+#[test]
+fn every_piece_has_a_shape_in_both_looks_that_stays_in_its_place() {
+    for (piece, look) in Piece::every().flat_map(|piece| Look::ALL.map(|look| (piece, look))) {
+        let setting = Setting { look, number: 5, joins: Face::ALL.to_vec() };
+        let shape = piece_shape(piece, &setting);
+        assert!((50..1500).contains(&shape.triangles()), "{piece:?}: {}", shape.triangles());
+        let mesh = shape.worked();
+        let places = mesh.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|all| all.as_float3());
+        let high = 0.5 * piece.height() as f32;
+        for [x, y, z] in places.expect("it has corners") {
+            assert!(x.abs() < 0.54 && z.abs() < 0.58 && (-0.07..high + 0.12).contains(y));
+        }
+    }
 }

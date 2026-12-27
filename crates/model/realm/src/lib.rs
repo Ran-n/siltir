@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.577423
-+ Revised: 	2026/12/27 22:19:55.920094
++ Revised: 	2026/12/27 22:49:18.639666
 */
 
 //! Everything one world holds, and the only way to change it.
@@ -11,6 +11,7 @@
 
 pub mod belongings;
 pub mod belt;
+pub mod build;
 pub mod clock;
 pub mod deed;
 pub mod finds;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.989034
-+ Revised: 	2026/12/27 19:49:23.989034
++ Revised: 	2026/12/27 22:49:20.091459
 */
 
 //! Builds meshes in code from tubes, balls and flat pieces.
@@ -43,6 +43,7 @@ pub enum Stuff {
     Bark = 8,
     Leafy = 9,
     Wool = 10,
+    Stone = 11,
 }
 
 /// A mesh being built.
@@ -54,9 +55,16 @@ pub struct Shape {
     colours: Vec<[f32; 4]>,
     indices: Vec<u32>,
     stuffs: Vec<u8>,
+    /// Where each corner is in the pattern of its stuff, if that is not where it is on the thing.
+    grains: Vec<Option<Vec3>>,
     /// What the next corners are made of.
     pub stuff: Stuff,
 }
+
+const AXES: [Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z];
+
+/// Edges are worn, and so a little paler.
+const WORN: f32 = 1.12;
 
 /// A tube between two points, with a radius at each.
 #[derive(Clone, Copy, Debug)]
@@ -79,6 +87,7 @@ impl Shape {
         self.positions.push(corner.at.to_array());
         self.normals.push(corner.normal.to_array());
         self.stuffs.push(self.stuff as u8);
+        self.grains.push(None);
         self.uvs.push(corner.uv.to_array());
         self.colours.push(corner.colour.extend(1.0).to_array());
         u32::try_from(self.positions.len() - 1).unwrap_or(u32::MAX)
@@ -103,6 +112,52 @@ impl Shape {
         let ring = if outward { ring } else { [d, c, b, a] };
         let ring = ring.map(|at| self.corner(Corner { at, normal, uv: Vec2::ZERO, colour }));
         self.quad(ring);
+    }
+
+    /// Adds a box with its edges cut off, given by its middle and half its size.
+    pub fn brick(&mut self, space: (Vec3, Vec3), bevel: f32, colour: Vec3) {
+        for index in 0..3 {
+            self.brick_side(space, (index, -1.0), (bevel, colour));
+            self.brick_side(space, (index, 1.0), (bevel, colour));
+        }
+        let (middle, half) = space;
+        let inner = half - Vec3::splat(bevel);
+        for corner in 0_u8..8 {
+            let sign = |bit: u8| if (corner >> bit) & 1 == 1 { 1.0 } else { -1.0 };
+            let signs = Vec3::new(sign(0), sign(1), sign(2));
+            let [x, y, z] = AXES.map(|axis| middle + (inner + axis * bevel) * signs);
+            self.facet([x, y, z, z], middle, colour * WORN);
+        }
+    }
+
+    /// One side of a box, across an axis, and the two edges that lead from it to the next axis.
+    fn brick_side(
+        &mut self,
+        (middle, half): (Vec3, Vec3),
+        (index, side): (usize, f32),
+        (bevel, colour): (f32, Vec3),
+    ) {
+        let inner = half - Vec3::splat(bevel);
+        let [out, one, two] = [0, 1, 2].map(|step| AXES[(index + step) % 3]);
+        let reach = |axis: Vec3, size: Vec3| axis * size.dot(axis);
+        let face = middle + reach(out, half) * side;
+        let (across, along) = (reach(one, inner), reach(two, inner));
+        let ring = [-across - along, across - along, across + along, along - across];
+        self.facet(ring.map(|at| face + at), middle, colour);
+        for other in [-1.0, 1.0] {
+            let near = face + across * other;
+            let far = middle + reach(out, inner) * side + reach(one, half) * other;
+            let ring = [near - along, near + along, far + along, far - along];
+            self.facet(ring, middle, colour * WORN);
+        }
+    }
+
+    /// Makes the pattern of every corner so far depend on where it is now, moved by `aside`, so that
+    /// wood keeps its grain when it is turned and no two boards look the same.
+    pub fn fix_grain(&mut self, aside: Vec3) {
+        for (grain, at) in self.grains.iter_mut().zip(&self.positions) {
+            *grain = Some(Vec3::from_array(*at) + aside);
+        }
     }
 
     /// Whether nothing was added yet.
@@ -236,6 +291,7 @@ impl Shape {
         self.normals.extend(other.normals.iter().map(turned));
         self.uvs.extend(&other.uvs);
         self.stuffs.extend(&other.stuffs);
+        self.grains.extend(&other.grains);
         self.colours.extend(&other.colours);
         self.indices.extend(other.indices.iter().map(|index| index + first));
     }
@@ -250,9 +306,12 @@ impl Shape {
     /// is and what it is made of.
     #[must_use]
     pub fn worked(mut self) -> Mesh {
-        self.uvs = self.positions.iter().map(|[x, y, _]| [*x, *y]).collect();
-        let depths = self.positions.iter().zip(&self.stuffs);
-        let depths: Vec<[f32; 2]> = depths.map(|(at, stuff)| [at[2], f32::from(*stuff)]).collect();
+        let grains = self.grains.iter().zip(&self.positions);
+        let grains: Vec<Vec3> =
+            grains.map(|(grain, at)| grain.unwrap_or(Vec3::from_array(*at))).collect();
+        self.uvs = grains.iter().map(|at| [at.x, at.y]).collect();
+        let depths = grains.iter().zip(&self.stuffs);
+        let depths: Vec<[f32; 2]> = depths.map(|(at, stuff)| [at.z, f32::from(*stuff)]).collect();
         self.mesh().with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, depths)
     }
 

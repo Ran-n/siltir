@@ -1,21 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/27 22:19:57.147871
++ Revised: 	2026/12/27 22:49:19.111339
 */
 
 //! Sets each scene, waits for the land and takes the picture.
 
+use crate::house;
 use crate::plan::{Plan, Scene};
 use bevy::app::AppExit;
 use bevy::camera::RenderTarget;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
+use siltir_building::Piece;
 use siltir_farming::{Crop, Plant, Plot, PlotPos};
 use siltir_heredity::{Chance, Heritage};
 use siltir_language::Language;
 use siltir_realm::clock::DAY;
+use siltir_realm::wilds::column_of;
 use siltir_realm::{Deed, Find};
 use siltir_ui_animals::sheep::sheep;
 use siltir_ui_player::{Eye, keys::Wish};
@@ -23,8 +26,8 @@ use siltir_ui_screen::theme::Theme;
 use siltir_ui_screen::title::Page;
 use siltir_ui_screen::{WorldLine, Worlds};
 use siltir_ui_shared::{
-    Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, Speech, Stage, Tool, View, Worked, paint,
-    world_is_open,
+    BuiltChanged, Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, Speech, Stage, Tool, View,
+    WildChanged, Worked, paint, world_is_open,
 };
 use siltir_world::{Ground, SPADE};
 use std::path::PathBuf;
@@ -127,6 +130,8 @@ struct Props<'w, 's> {
     next: ResMut<'w, NextState<Stage>>,
     asked: MessageWriter<'w, Do>,
     field: MessageWriter<'w, FieldChanged>,
+    built: MessageWriter<'w, BuiltChanged>,
+    look_again: MessageWriter<'w, WildChanged>,
     flat: Query<'w, 's, &'static mut Node, Without<ChildOf>>,
 }
 
@@ -240,6 +245,12 @@ fn take(commands: &mut Commands, show: &Show, scene: &Scene) {
         });
 }
 
+/// The columns of chunks around a place.
+fn columns_near(place: Vec3) -> std::collections::HashSet<IVec2> {
+    let middle = column_of(place.xz());
+    (0..9).map(|index| middle + IVec2::new(index % 3 - 1, index / 3 - 1)).collect()
+}
+
 impl Props<'_, '_> {
     fn set(&mut self, scene: &Scene, start: Vec3) {
         self.next.set(match scene {
@@ -289,6 +300,17 @@ impl Props<'_, '_> {
         }
         if let Some(find) = scene.hold {
             self.hand.belt.take(Tool::Find(find));
+        }
+        if let Some(piece) = scene.piece.and_then(|number| Piece::every().nth(number - 1)) {
+            self.hand.belt.take(Tool::Piece(piece));
+            self.fill_bag();
+        }
+        if scene.house {
+            house::build(&mut self.homeland.0, self.me.body.feet);
+            self.look_again.write(WildChanged(columns_near(self.me.body.feet)));
+            self.homeland.0.builds.iter().for_each(|(place, _)| {
+                self.built.write(BuiltChanged(place));
+            });
         }
         if scene.bag {
             self.fill_bag();

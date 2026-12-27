@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.539281
-+ Revised: 	2026/12/27 22:19:56.823052
++ Revised: 	2026/12/27 22:49:18.924421
 */
 
 //! Tests of saved worlds, on a real disk.
 
 use glam::Vec3;
+use siltir_building::{Built, Piece, Place};
 use siltir_farming::Crop;
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
@@ -45,6 +46,10 @@ fn lived_in() -> Saved {
     realm.taken.fell(glam::IVec2::new(-4, 9));
     realm.pass(77.5);
     realm.laid.restore(Find::Violet, top + Vec3::X * 2.0);
+    let place = Place::at(top + Vec3::Z * 4.0);
+    for (up, piece) in (0..).zip(Piece::every()) {
+        realm.builds.put(place.up(up * 4), Built { piece, turn: 3, open: piece == Piece::Door });
+    }
     let mut belt = Belt::default();
     belt.choose(6);
     belt.put(Tool::Find(Find::Pebble));
@@ -63,6 +68,7 @@ fn assert_same(one: &Saved, other: &Saved) {
     assert_eq!(one.name, other.name);
     assert_eq!(one.realm.field, other.realm.field);
     assert_eq!(one.realm.taken, other.realm.taken);
+    assert_eq!(one.realm.builds, other.realm.builds);
     assert_eq!((&one.realm.laid, one.belt), (&other.realm.laid, other.belt));
     assert_eq!(one.realm.clock, other.realm.clock);
     assert_eq!(one.realm.chance, other.realm.chance);
@@ -142,6 +148,7 @@ fn every_format_still_opens() {
         assert!(saved.realm.taken.has_felled(glam::IVec2::new(3, -7)));
         let has_belt = format >= 2;
         assert_eq!(saved.realm.laid.iter().count(), usize::from(has_belt));
+        assert_eq!(saved.realm.builds.iter().count(), if has_belt { 12 } else { 0 });
         assert_eq!(saved.belt != Belt::default(), has_belt);
     }
 }
@@ -183,6 +190,10 @@ fn record_the_golden_world() {
     own.keep(Find::Poppy, 3);
     let gaze = Gaze { yaw: 0.5, pitch: 0.25 };
     realm.laid.restore(Find::Mushroom, top + Vec3::X * 2.0);
+    for (step, piece) in (0..).zip(Piece::every()) {
+        let place = Place::at(top + Vec3::Z * 4.0).up(step * 4);
+        realm.builds.put(place, Built { piece, turn: 1, open: false });
+    }
     let mut belt = Belt::default();
     belt.put(Tool::Find(Find::Poppy));
     let saved = Saved { name: "Golden".into(), realm, belongings: own, feet: top, gaze, belt };

@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.710322
-+ Revised: 	2026/12/27 22:19:58.151367
++ Revised: 	2026/12/27 22:49:19.992253
 */
 
 //! The world being played, and the one road by which it changes.
 
 use crate::stage::{Stage, world_goes_on};
 use bevy::prelude::*;
+use siltir_building::{Builds, Built, Hit, Piece, Place};
 use siltir_player::{Body, Gaze};
+use siltir_realm::build::{Site, turn_towards};
 use siltir_realm::{Belongings, Deed, News, Realm};
 use siltir_world::scatter::Thing;
 use siltir_world::{ChunkPos, Wild};
@@ -50,6 +52,37 @@ pub struct Aimed {
 pub enum Caught {
     Small(Wild),
     Large(Thing),
+    Built(Hit),
+}
+
+impl Aimed {
+    /// Where a piece would go, and how it would be turned. There is no answer where something wild
+    /// is in the way.
+    #[must_use]
+    pub fn room_for(&self, piece: Piece, realm: &Realm, me: &Me) -> Option<(Place, u8)> {
+        let onto = match self.caught {
+            Some(Caught::Large(_)) => return None,
+            Some(Caught::Built(hit)) => Some((hit.place, hit.built)),
+            Some(Caught::Small(_)) | None => None,
+        };
+        let site = Site { point: self.point, out: self.up, onto };
+        Some((site.place(realm, piece), turn_towards(me.gaze.yaw)))
+    }
+}
+
+impl Me {
+    /// Whether a piece would be built into this body.
+    #[must_use]
+    pub fn is_in(&self, piece: Piece, place: Place, turn: u8) -> bool {
+        let mut alone = Builds::default();
+        let built = Built { piece, turn, open: false };
+        alone.put(place, built);
+        let parts = if piece == Piece::Torch { Vec::new() } else { alone.parts(place, built) };
+        [0.35, 0.95, 1.5].iter().any(|high| {
+            let point = self.body.feet + Vec3::Y * *high;
+            parts.iter().any(|part| part.distance(point) < 0.26)
+        })
+    }
 }
 
 /// What the player aims at, if anything is close enough.
@@ -72,6 +105,10 @@ pub struct FieldChanged;
 #[derive(Message, Clone, Debug)]
 pub struct WildChanged(pub HashSet<IVec2>);
 
+/// A piece was built, taken down, opened or closed here.
+#[derive(Message, Clone, Copy, Debug)]
+pub struct BuiltChanged(pub Place);
+
 /// Something to tell the player.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Told(pub News);
@@ -87,6 +124,7 @@ pub fn build(app: &mut App) {
         .add_message::<LandChanged>()
         .add_message::<FieldChanged>()
         .add_message::<WildChanged>()
+        .add_message::<BuiltChanged>()
         .add_message::<Told>()
         .add_systems(OnEnter(Stage::Title), close)
         .add_systems(Update, (perform, pass_time).chain().run_if(world_goes_on));
@@ -103,6 +141,7 @@ struct Heralds<'w> {
     land: MessageWriter<'w, LandChanged>,
     field: MessageWriter<'w, FieldChanged>,
     wild: MessageWriter<'w, WildChanged>,
+    built: MessageWriter<'w, BuiltChanged>,
     news: MessageWriter<'w, Told>,
 }
 
@@ -122,6 +161,9 @@ fn perform(
         }
         if !outcome.grown.is_empty() {
             heralds.wild.write(WildChanged(outcome.grown));
+        }
+        if let Some(place) = outcome.built {
+            heralds.built.write(BuiltChanged(place));
         }
         if let Some(news) = outcome.news {
             heralds.news.write(Told(news));

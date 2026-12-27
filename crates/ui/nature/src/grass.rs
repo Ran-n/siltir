@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:18.829423
-+ Revised: 	2026/12/27 22:19:57.176271
++ Revised: 	2026/12/27 22:49:19.209510
 */
 
 //! Grass on the ground around the player, and the small things that grow in it.
@@ -19,6 +19,7 @@ use bevy::shader::ShaderRef;
 use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 use siltir_farming::PlotPos;
+use siltir_realm::Realm;
 use siltir_ui_land::palette::grass_colour;
 use siltir_ui_land::{LandDrawn, Piece};
 use siltir_ui_shared::shape::{Corner, Shape};
@@ -188,6 +189,7 @@ fn sprout(
             strata: realm.land.strata(),
             seed: realm.land.seed().stream(70),
             scatter: Scatter::new(realm.land.seed()),
+            covered: covered(realm, piece),
             laid: realm.laid.wilds().filter(|wild| is_near(&wild.spot)).collect(),
             style: Style::of(*look, detail),
         };
@@ -250,11 +252,27 @@ impl Style {
     }
 }
 
+/// The heights at which something with a closed floor stands, by square metre.
+fn covered(realm: &Realm, piece: &Piece) -> HashMap<IVec2, Vec<f32>> {
+    let column = piece.pos.0.xz();
+    let mut covered: HashMap<IVec2, Vec<f32>> = HashMap::new();
+    for (place, built) in realm.builds.iter() {
+        let foot = place.foot();
+        let is_near = (foot.xz() / CHUNK_METRES - column.as_vec2() - 0.5).abs().max_element() < 0.6;
+        if is_near && matches!(built.piece, siltir_building::Piece::Plain(..)) {
+            covered.entry(IVec2::new(place.x, place.z)).or_default().push(foot.y);
+        }
+    }
+    covered
+}
+
 /// Everything needed to grow the grass of one piece of ground in the background.
 struct Plan {
     piece: Piece,
     tilled: HashSet<PlotPos>,
     taken: HashSet<IVec2>,
+    /// The squares with a floor on the ground, where no grass shows.
+    covered: HashMap<IVec2, Vec<f32>>,
     /// What players put down.
     laid: Vec<Wild>,
     strata: Arc<Strata>,
@@ -340,7 +358,8 @@ impl Plan {
                 (u, v) = (1.0 - u, 1.0 - v);
             }
             let at = a + (b - a) * u + (c - a) * v;
-            if !self.tilled.contains(&PlotPos::at(self.piece.pos.corner() + at)) {
+            let place = self.piece.pos.corner() + at;
+            if !self.tilled.contains(&PlotPos::at(place)) && !self.is_covered(place) {
                 self.blade(shape, dice, self.root(at, patch.normal));
             }
         }
@@ -370,6 +389,7 @@ impl Plan {
             .map(|index| first + IVec2::new(index % WIDE, index / WIDE))
             .filter(|spot| !self.taken.contains(spot))
             .filter(|spot| !self.tilled.contains(&PlotPos { x: spot.x, z: spot.y }))
+            .filter(|spot| !self.covered.contains_key(spot))
             .filter_map(|spot| {
                 Some((spot, (self.scatter.wild(&self.strata, spot)?, Origin::Grown)))
             })
@@ -403,6 +423,12 @@ impl Plan {
                 wilds.remove(&spot);
             }
         }
+    }
+
+    /// Whether a piece stands on the ground here.
+    fn is_covered(&self, place: Vec3) -> bool {
+        let floors = self.covered.get(&place.xz().floor().as_ivec2());
+        floors.is_some_and(|floors| floors.iter().any(|floor| (floor - place.y).abs() < 0.55))
     }
 
     fn root(&self, at: Vec3, normal: Vec3) -> Root {

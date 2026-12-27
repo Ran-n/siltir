@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:20.155339
-+ Revised: 	2026/12/27 19:49:20.155339
++ Revised: 	2026/12/27 22:49:19.354448
 */
 
 //! The eye of the player, inside the head or behind the back.
@@ -83,8 +83,11 @@ fn follow(
             let away = eye.rotation * Vec3::new(ASIDE, 0.25, BEHIND);
             let way = away.normalize();
             // Land in between would hide the farmer, so the eye comes closer.
-            let hit = homeland.0.land.aim(head, way, away.length() + 0.4);
-            let room = hit.map_or(away.length(), |hit| (hit.distance(head) - 0.4).max(0.3));
+            let reach = away.length() + 0.4;
+            let land = homeland.0.land.aim(head, way, reach);
+            let wall = homeland.0.builds.aim(head, way, reach).map(|hit| hit.point);
+            let near = land.into_iter().chain(wall).map(|hit| hit.distance(head));
+            let room = (near.fold(reach, f32::min) - 0.4).max(0.3);
             let place = head + way * room;
             place.with_y(place.y.max(if head.y > WATER_LEVEL {
                 WATER_LEVEL + 0.15

@@ -104,6 +104,14 @@ fn finish_of(stuff: i32, at: vec3<f32>, close: f32) -> Finish {
             out.bump = curl.yzw * 0.13;
             out.rough = 0.98;
         }
+        case 11: { // Stone: pale and dark patches, pits and a few veins.
+            let patch_of = layered(SLANT * at * 5.0, 3);
+            let pit = noise(SLANT * at * 60.0);
+            let vein = abs(noise(SLANT * at * 3.1).x - 0.5);
+            out.light = 0.66 + 0.6 * patch_of.x - 0.22 * smoothstep(0.3, 0.12, pit.x) - 0.14 * smoothstep(0.03, 0.0, vein);
+            out.bump = patch_of.yzw * SLANT * 0.10 + pit.yzw * SLANT * 0.07;
+            out.rough = 0.88;
+        }
         default: {}
     }
     return out;

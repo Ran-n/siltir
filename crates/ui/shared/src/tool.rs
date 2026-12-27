@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.494729
-+ Revised: 	2026/12/27 22:19:58.293099
++ Revised: 	2026/12/27 22:49:20.138759
 */
 
 //! What the player holds.
@@ -32,14 +32,18 @@ impl Hand {
             Tool::Spade => Some(Good::Earth(self.ground.once_dug())),
             Tool::Seeds(crop) => Some(Good::Seeds(crop)),
             Tool::Find(find) => Some(Good::Find(find)),
-            Tool::Rake | Tool::Hoe | Tool::WateringCan | Tool::Axe => None,
+            // A piece can use up more than one kind of thing.
+            Tool::Piece(_) | Tool::Rake | Tool::Hoe | Tool::WateringCan | Tool::Axe => None,
         }
     }
 
     /// How many times a tool can still be used, if it uses up anything.
     #[must_use]
     pub fn left(&self, tool: Tool, own: &Belongings) -> Option<u32> {
-        self.uses(tool).map(|good| own.whole(good))
+        match tool {
+            Tool::Piece(piece) => Some(own.possible(piece)),
+            _ => self.uses(tool).map(|good| own.whole(good)),
+        }
     }
 }
 

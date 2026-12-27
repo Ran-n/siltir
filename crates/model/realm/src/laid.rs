@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.671748
-+ Revised: 	2026/12/27 22:19:59.188827
++ Revised: 	2026/12/27 22:49:18.590825
 */
 
 //! What players put back on the land.
@@ -60,7 +60,9 @@ impl Realm {
         let pos = PlotPos::at(aim);
         let spot = IVec2::new(pos.x, pos.z);
         let floor = self.land.floor_below(aim + Vec3::Y * 0.9, 1.5);
-        let is_free = self.wild(spot).is_none() && self.field.plot(pos).is_none();
+        let is_free = self.wild(spot).is_none()
+            && self.field.plot(pos).is_none()
+            && !self.builds.covers(aim + Vec3::Y * 0.1);
         let Some(floor) = floor.filter(|_| is_free) else { return Outcome::default() };
         let under = self.land.cell(CellPos::at(aim.with_y(floor - 0.2)));
         if kind.needs_turf() && under.ground != Ground::Turf {

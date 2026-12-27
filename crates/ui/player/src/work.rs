@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.545083
-+ Revised: 	2026/12/27 22:19:57.652557
++ Revised: 	2026/12/27 22:49:19.590402
 */
 
 //! Uses the tool in hand where the player aims.
@@ -9,6 +9,7 @@
 use crate::Step;
 use crate::keys::next_ground;
 use bevy::prelude::*;
+use siltir_building::Piece;
 use siltir_farming::{Plot, PlotPos};
 use siltir_realm::{Deed, Edge, Find, Good};
 use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, Stage, Tool};
@@ -81,6 +82,7 @@ impl Hands<'_> {
         match deed {
             Deed::Strike(..) => CHOP,
             Deed::Dig(point) | Deed::Level(point, _) if is_hard(point) => HARD,
+            Deed::TakeDown(_) => 0.34,
             _ => SOFT,
         }
     }
@@ -93,6 +95,7 @@ impl Hands<'_> {
                 return Some(Deed::Strike(thing.spot, edge));
             }
             Some(Caught::Small(wild)) => return Some(Deed::Gather(wild.spot)),
+            Some(Caught::Built(hit)) => return Some(Deed::TakeDown(hit.place)),
             None => {}
         }
         let plot = self.plot(aimed.point);
@@ -107,11 +110,26 @@ impl Hands<'_> {
 
     /// The right button uses what is in the hand.
     fn use_tool(&mut self, aimed: Aimed) -> Option<Deed> {
-        if matches!(aimed.caught, Some(Caught::Large(_))) {
-            return None;
-        }
         let once = self.mouse.just_pressed(MouseButton::Right);
         let point = aimed.point;
+        if let Some(Caught::Built(hit)) = aimed.caught
+            && hit.built.piece == Piece::Door
+        {
+            return once.then_some(Deed::Swing(hit.place));
+        }
+        if let Tool::Piece(piece) = self.hand.tool() {
+            let (place, turn) = aimed.room_for(piece, &self.homeland.0, &self.me)?;
+            let has_room =
+                self.homeland.0.takes(piece, place) && !self.me.is_in(piece, place, turn);
+            // Holding the button builds on, and only a fresh press complains.
+            return (once || has_room && self.me.belongings.possible(piece) > 0)
+                .then_some(())
+                .filter(|()| !self.me.is_in(piece, place, turn))
+                .map(|()| Deed::Build(place, piece, turn));
+        }
+        if matches!(aimed.caught, Some(Caught::Large(_) | Caught::Built(_))) {
+            return None;
+        }
         match self.hand.tool() {
             Tool::Spade => Some(self.put_down(point)),
             Tool::Rake => Some(Deed::Level(point, self.me.body.feet.y)),
@@ -121,7 +139,12 @@ impl Hands<'_> {
             Tool::Find(find) if aimed.caught.is_none() && (once || self.has(find)) => {
                 Some(Deed::Lay(point, find))
             }
-            Tool::Axe | Tool::Hoe | Tool::WateringCan | Tool::Seeds(_) | Tool::Find(_) => None,
+            Tool::Axe
+            | Tool::Hoe
+            | Tool::WateringCan
+            | Tool::Seeds(_)
+            | Tool::Find(_)
+            | Tool::Piece(_) => None,
         }
     }
 
@@ -129,6 +152,8 @@ impl Hands<'_> {
     fn pick(&mut self, aimed: Aimed) {
         if let Some(Caught::Large(_)) = aimed.caught {
             self.hand.belt.take(Tool::Axe);
+        } else if let Some(Caught::Built(hit)) = aimed.caught {
+            self.hand.belt.take(Tool::Piece(hit.built.piece));
         } else if let Some(Caught::Small(wild)) = aimed.caught {
             let find = Find::from(wild.kind);
             if self.has(find) {

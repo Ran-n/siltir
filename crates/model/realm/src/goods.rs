@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.640986
-+ Revised: 	2026/12/27 22:19:58.905258
++ Revised: 	2026/12/27 22:49:18.538730
 */
 
 //! One name for everything that can be carried or stored.
@@ -61,6 +61,33 @@ impl Belongings {
     pub fn whole(&self, good: Good) -> u32 {
         let amount = self.amount(good);
         if matches!(good, Good::Earth(_)) { amount / SPADE } else { amount }
+    }
+
+    /// Puts in some of something. Seeds are not counted but each its own, so they are not put in
+    /// this way.
+    pub fn add(&mut self, good: Good, amount: u32) {
+        match good {
+            Good::Earth(ground) => self.bag.add(ground, amount),
+            Good::Crop(crop) => *self.crops.entry(crop).or_default() += amount,
+            Good::Find(find) => self.keep(find, amount),
+            Good::Seeds(_) => {}
+        }
+    }
+
+    /// Takes out some of something other than seeds. The answer is whether there was enough.
+    pub fn remove(&mut self, good: Good, amount: u32) -> bool {
+        match good {
+            Good::Earth(ground) => self.bag.take(ground, amount),
+            Good::Crop(crop) => match self.crops.get_mut(&crop) {
+                Some(held) if *held >= amount => {
+                    *held -= amount;
+                    true
+                }
+                _ => false,
+            },
+            Good::Find(find) => self.spend(find, amount),
+            Good::Seeds(_) => false,
+        }
     }
 
     /// Everything there is some of.

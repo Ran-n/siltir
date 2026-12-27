@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.774998
-+ Revised: 	2026/12/27 21:36:42.586125
++ Revised: 	2026/12/27 22:49:18.291200
 */
 
 //! Walking, jumping, climbing slopes and swimming.
@@ -19,6 +19,11 @@ const SNEAK: f32 = 1.5;
 const SWIM: f32 = 3.0;
 const JUMP: f32 = 7.4;
 const GRAVITY: f32 = 21.0;
+/// The highest thing one can step onto without a jump, in metres.
+const STEP: f32 = 0.56;
+/// How fast the feet rise on a step, and on a ladder.
+const STEP_PACE: f32 = 6.0;
+const CLIMB: f32 = 2.8;
 const FASTEST_FALL: f32 = 40.0;
 /// Ground steeper than this (the upward part of its normal) lets the feet slide.
 const FOOTHOLD: f32 = 0.55;
@@ -32,6 +37,11 @@ pub trait Solid {
 
     /// Whether a point is in water.
     fn is_water(&self, point: Vec3) -> bool;
+
+    /// Whether there is something to climb at a point, such as a ladder.
+    fn climbs(&self, _point: Vec3) -> bool {
+        false
+    }
 }
 
 impl Solid for Land {
@@ -86,11 +96,20 @@ impl Body {
         self.steer(heading, intent, seconds);
         if self.swims {
             self.float(intent, seconds);
+        } else if land.climbs(self.feet + Vec3::Y * 0.05) {
+            self.climb(intent);
         } else {
             self.fall(intent, seconds);
         }
+        let stood = std::mem::take(&mut self.on_ground);
+        let moved = Vec3::new(self.velocity.x, 0.0, self.velocity.z) * seconds;
+        if stood && self.velocity.y <= 0.0 && self.can_step_up(land, moved) {
+            self.velocity.y = 0.0;
+            self.feet += moved * 0.6 + Vec3::Y * STEP_PACE * seconds;
+            self.on_ground = true;
+            return;
+        }
         self.feet += self.velocity * seconds;
-        self.on_ground = false;
         for _ in 0..4 {
             if !self.push_out(land) {
                 break;
@@ -122,6 +141,32 @@ impl Body {
         } else {
             self.velocity.y = (self.velocity.y - GRAVITY * seconds).max(-FASTEST_FALL);
         }
+    }
+
+    /// Up while going forward, slowly down otherwise, and held by sneaking.
+    fn climb(&mut self, intent: Intent) {
+        self.velocity.y = if intent.jump || intent.walk.y > 0.0 {
+            CLIMB
+        } else if intent.sneak {
+            0.0
+        } else {
+            self.velocity.y.clamp(-CLIMB, 0.0) - 0.3
+        };
+    }
+
+    /// Whether something low is in the way with room above it, such as a slab.
+    fn can_step_up(&self, land: &impl Solid, moved: Vec3) -> bool {
+        let Some(way) = moved.try_normalize() else { return false };
+        let is_free = |high: f32| {
+            let point = self.feet + Vec3::Y * high + way * (GIRTH + 0.08);
+            land.density(point) < 0.5
+        };
+        let low = self.feet + Vec3::Y * 0.12 + way * (GIRTH + 0.03);
+        // A slope is walked up and not climbed like a step: its face leans back.
+        land.density(low) > 0.5
+            && outward(land, low).y < FOOTHOLD
+            && [STEP, 1.0, 1.4, 1.8].into_iter().all(is_free)
+            && land.density(self.feet + Vec3::Y * 2.1) < 0.5
     }
 
     fn float(&mut self, intent: Intent, seconds: f32) {

@@ -1,15 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.384910
-+ Revised: 	2026/12/27 22:19:57.742729
++ Revised: 	2026/12/27 22:49:19.734519
 */
 
 //! The small pictures of tools, crops and flags, drawn in code.
 
 mod goods;
+mod pieces;
 
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use siltir_building::Piece;
 use siltir_language::Language;
 use siltir_realm::Good;
 use siltir_ui_shared::Tool;
@@ -49,7 +51,7 @@ pub fn build(app: &mut App) {
 
 fn draw_all(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     let mut icons = Icons::default();
-    for tool in Tool::OWNED {
+    for tool in Tool::OWNED.into_iter().chain(Piece::every().map(Tool::Piece)) {
         icons.tools.insert(tool, images.add(draw_tool(tool).picture()));
     }
     for good in Good::every() {
@@ -86,6 +88,7 @@ fn draw_tool(tool: Tool) -> Canvas {
         Tool::Hoe => hoe(&mut canvas),
         Tool::WateringCan => can(&mut canvas),
         Tool::Axe => axe(&mut canvas),
+        Tool::Piece(piece) => pieces::draw(&mut canvas, piece),
         Tool::Seeds(_) | Tool::Find(_) => {}
     }
     canvas

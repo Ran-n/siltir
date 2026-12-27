@@ -45,7 +45,7 @@ heights with recorded ones for that reason.
 ## Everything is a deed
 
 Players change the world only through deeds (`siltir-realm`): dig, fill, level, till, sow, water, harvest,
-gather and strike. Playing
+gather, strike, lay, build, take down and swing (a door). Playing
 together can then send deeds between computers instead of the state of the world.
 
 ## Near and far
@@ -75,6 +75,15 @@ Work happens only near players. A far-off farm goes on only if its builder also 
 chunks awake, which makes that a goal of its own and keeps large worlds light. None of this is built yet, and today
 fields still grow at any distance.
 
+## Smooth land, pieces on a grid
+
+What players build stands on a grid of whole metres, and half metres upwards, although the land under it is smooth.
+Pieces then always meet without gaps, and machines made of them can work the same everywhere. On uneven ground a piece
+sinks in a little instead of standing over it.
+
+A piece is made straight from what is in the bag, without a crafting step, and taking it down gives back exactly what it
+cost. Trying things out is free, which is what building is about.
+
 ## Folders
 
 `crates/<layer>/<name>`, one crate per subject:
@@ -86,6 +95,7 @@ siltir/
 │   ├── model/                 rules and data, without the engine
 │   │   ├── world/                land, caves, plants that grow wild, temperature
 │   │   ├── heredity/             traits and breeding
+│   │   ├── building/             the pieces players build with, and where they stand
 │   │   ├── farming/              crops, fields, seeds
 │   │   ├── player/               walking and swimming
 │   │   ├── realm/                one world with everything in it, and the deeds that change it
@@ -93,7 +103,7 @@ siltir/
 │   │   └── save/                 worlds on disk
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
-│   │   ├── land/  nature/  farming/  animals/  player/  screen/
+│   │   ├── land/  nature/  building/  farming/  animals/  player/  screen/
 │   ├── platform/storage/      folders and settings
 │   └── tools/look/            takes pictures of the game without a window
 ├── assets/  docs/

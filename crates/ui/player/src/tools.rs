@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.305141
-+ Revised: 	2026/12/27 22:19:57.543739
++ Revised: 	2026/12/27 22:49:19.449170
 */
 
 //! The tools as things in the hand.
@@ -88,7 +88,10 @@ fn swing(
             continue;
         }
         let bob = Vec3::new((beat * 0.5).cos() * 0.014, beat.sin().abs() * -0.018, 0.0) * pace;
-        let small = matches!(hand.tool(), Tool::Seeds(_) | Tool::WateringCan | Tool::Find(_));
+        let small = matches!(
+            hand.tool(),
+            Tool::Seeds(_) | Tool::WateringCan | Tool::Find(_) | Tool::Piece(_)
+        );
         let rest =
             if small { Vec3::new(0.30, -0.34, -0.62) } else { Vec3::new(0.34, -0.38, -0.62) };
         place.translation = rest + bob + Vec3::new(-0.05, -0.02, -0.16) * push;

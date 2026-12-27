@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/27 22:19:54.886126
++ Revised: 	2026/12/27 22:49:18.243138
 */
 
 //! Every text of the game, in every language.
@@ -109,6 +109,23 @@ pub enum Text {
     HelpFind,
     NeedsTurf,
     NoneLeft,
+    WoodBlock,
+    WoodSlab,
+    WoodStairs,
+    WoodRoof,
+    StoneBlock,
+    StoneSlab,
+    StoneStairs,
+    StoneRoof,
+    Fence,
+    Door,
+    Ladder,
+    Torch,
+    HelpPiece,
+    NoRoom,
+    Missing,
+    PressToTake,
+    PressToSwing,
     Wood,
     Stick,
     Pebble,
@@ -150,7 +167,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 86] = [
+    pub const ALL: [Self; 103] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -200,6 +217,23 @@ impl Text {
         Self::HelpFind,
         Self::NeedsTurf,
         Self::NoneLeft,
+        Self::WoodBlock,
+        Self::WoodSlab,
+        Self::WoodStairs,
+        Self::WoodRoof,
+        Self::StoneBlock,
+        Self::StoneSlab,
+        Self::StoneStairs,
+        Self::StoneRoof,
+        Self::Fence,
+        Self::Door,
+        Self::Ladder,
+        Self::Torch,
+        Self::HelpPiece,
+        Self::NoRoom,
+        Self::Missing,
+        Self::PressToTake,
+        Self::PressToSwing,
         Self::Wood,
         Self::Stick,
         Self::Pebble,

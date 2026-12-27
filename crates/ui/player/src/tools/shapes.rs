@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.385190
-+ Revised: 	2026/12/27 22:19:57.578080
++ Revised: 	2026/12/27 22:49:19.497108
 */
 
 //! The shapes of the tools.
 
 use bevy::prelude::*;
+use siltir_building::Face;
 use siltir_realm::Find;
+use siltir_ui_shared::pieces::{Setting, piece_shape};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
 use siltir_ui_shared::small::{Sketch, draw};
 use siltir_ui_shared::{Look, Tool, paint};
@@ -32,6 +34,12 @@ pub fn shape_of(tool: Tool, look: Look) -> Shape {
         Tool::Axe => axe(&mut shape),
         Tool::Seeds(_) => pouch(&mut shape),
         Tool::Find(find) => found(&mut shape, find, look),
+        Tool::Piece(piece) => {
+            let setting = Setting { look, number: 3, joins: vec![Face::East, Face::West] };
+            let small = 0.62 / f32::from(i8::try_from(piece.height().max(2)).unwrap_or(2));
+            let place = Transform::from_xyz(0.0, -0.2, 0.0).with_scale(Vec3::splat(small));
+            shape.add(&piece_shape(piece, &setting), &place);
+        }
     }
     shape
 }

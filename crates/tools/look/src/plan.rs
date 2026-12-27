@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.439640
-+ Revised: 	2026/12/27 22:19:56.852948
++ Revised: 	2026/12/27 22:49:19.064339
 */
 
 //! What to take pictures of.
@@ -61,6 +61,10 @@ pub struct Scene {
     pub bag: bool,
     /// Puts one of everything small on the ground in front of the player.
     pub lay: bool,
+    /// Builds a small house in front of the player.
+    pub house: bool,
+    /// A piece to hold, by its number in the bag from 1.
+    pub piece: Option<usize>,
     /// Something found to hold, by its name in a save.
     pub hold: Option<Find>,
     /// The number of the tool in hand, from 1.

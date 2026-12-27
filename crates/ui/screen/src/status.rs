@@ -1,15 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/27 21:36:43.611274
++ Revised: 	2026/12/27 22:49:19.830897
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
 
 use crate::theme::{Letters, Role, Style, sheet};
-use crate::words::{crop_name, find_name};
+use crate::words::{crop_name, find_name, piece_name};
 use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
+use siltir_building::Piece;
 use siltir_farming::{Feeling, Plot, PlotPos};
 use siltir_language::Text as Words;
 use siltir_realm::Find;
@@ -144,6 +145,10 @@ fn tell_plant(
     let aimed = aim.0.filter(|_| *stage.get() == Stage::Playing);
     let said = aimed.and_then(|aimed| {
         if let Some(caught) = aimed.caught {
+            // Whoever builds knows their own walls, and words on each would be in the way.
+            if matches!(caught, Caught::Built(hit) if hit.built.piece != Piece::Door) {
+                return None;
+            }
             return Some(name_wild(*speech, caught));
         }
         let plot = homeland.0.field.plot(PlotPos::at(aimed.point))?;
@@ -161,6 +166,8 @@ fn name_wild(speech: Speech, caught: Caught) -> String {
         Caught::Small(wild) => (find_name(Find::from(wild.kind)), Words::PressToGather),
         Caught::Large(thing) if thing.kind.is_tree() => (tree_name(thing.kind), Words::FellWithAxe),
         Caught::Large(_) => (Words::Rock, Words::StrikeToBreak),
+        Caught::Built(hit) if hit.built.piece == Piece::Door => (Words::Door, Words::PressToSwing),
+        Caught::Built(hit) => (piece_name(hit.built.piece), Words::PressToTake),
     };
     format!("{}\n{}", speech.say(name), speech.say(how))
 }

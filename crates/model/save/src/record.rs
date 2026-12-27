@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.385684
-+ Revised: 	2026/12/27 22:19:56.794060
++ Revised: 	2026/12/27 22:49:18.876972
 */
 
 //! The `world.json` file.
@@ -10,6 +10,7 @@ use crate::{SaveError, Saved, Summary};
 use glam::{IVec2, Vec3};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use siltir_building::{Built, Place};
 use siltir_farming::{Crop, Plot, PlotPos, SeedPouch};
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
@@ -18,7 +19,7 @@ use siltir_world::{Ground, WorldSeed};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// Format 2 added what players put down and what is on the belt.
+/// Format 2 added what players put down and built, and what is on the belt.
 const FORMAT: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
@@ -38,6 +39,8 @@ struct Record {
     /// What players put back on the land, and where.
     #[serde(default)]
     laid: Vec<(Find, [f32; 3])>,
+    #[serde(default)]
+    builds: Vec<PieceRecord>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -59,6 +62,14 @@ struct PlotRecord {
     pos: PlotPos,
     #[serde(flatten)]
     plot: Plot,
+}
+
+#[derive(Serialize, Deserialize)]
+struct PieceRecord {
+    #[serde(flatten)]
+    place: Place,
+    #[serde(flatten)]
+    built: Built,
 }
 
 #[derive(Deserialize)]
@@ -97,6 +108,12 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
             .collect(),
         felled: saved.realm.taken.felled().collect(),
         picked: saved.realm.taken.wild().collect(),
+        builds: saved
+            .realm
+            .builds
+            .iter()
+            .map(|(place, built)| PieceRecord { place, built })
+            .collect(),
         laid: saved.realm.laid.iter().map(|(find, at)| (find, at.to_array())).collect(),
     };
     serde_json::to_string_pretty(&record).map_err(|error| SaveError::Unreadable(error.to_string()))
@@ -132,6 +149,7 @@ pub fn read(text: &str) -> Result<Saved, SaveError> {
     for (find, at) in record.laid {
         realm.laid.restore(find, Vec3::from_array(at));
     }
+    record.builds.into_iter().for_each(|one| realm.builds.put(one.place, one.built));
     let player = record.player;
     let mut own = Belongings {
         pouch: player.pouch,

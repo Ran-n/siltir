@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:18.462019
-#+ Revised: 	2026/12/27 19:49:18.462019
+#+ Revised: 	2026/12/27 22:49:19.158560
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 bevy = { workspace = true }
+siltir-building = { workspace = true }
 siltir-farming = { workspace = true }
 siltir-realm = { workspace = true }
 siltir-ui-land = { workspace = true }

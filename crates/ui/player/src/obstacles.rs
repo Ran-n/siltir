@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.217660
-+ Revised: 	2026/12/27 19:49:21.217660
++ Revised: 	2026/12/27 22:49:19.401449
 */
 
 //! Tree trunks and rocks, which nobody can walk through.
 
 use bevy::prelude::*;
+use siltir_building::{Builds, Part};
 use siltir_player::Solid;
+use siltir_realm::Realm;
 use siltir_ui_shared::style::renewed;
 use siltir_ui_shared::{Homeland, LandChanged, Me, WildChanged, world_is_open};
 use siltir_world::scatter::{Kind, PATCH, Scatter, Thing};
@@ -24,16 +26,34 @@ pub struct Obstacles {
 pub struct Standing<'a> {
     pub land: &'a Land,
     pub obstacles: &'a Obstacles,
+    pub builds: &'a Builds,
+    /// The parts of pieces close to the body.
+    parts: Vec<Part>,
+}
+
+impl<'a> Standing<'a> {
+    /// What a body near a point can bump into.
+    #[must_use]
+    pub fn around(point: Vec3, realm: &'a Realm, obstacles: &'a Obstacles) -> Self {
+        let parts = realm.builds.parts_around(point).collect();
+        Self { land: &realm.land, obstacles, builds: &realm.builds, parts }
+    }
 }
 
 impl Solid for Standing<'_> {
     fn density(&self, point: Vec3) -> f32 {
         let around = |thing: &Thing| density_of(thing, point);
-        self.obstacles.things.iter().map(around).fold(self.land.density(point), f32::max)
+        let things = self.obstacles.things.iter().map(around);
+        let parts = self.parts.iter().map(|part| 0.5 - part.distance(point) / CELL);
+        things.chain(parts).fold(self.land.density(point), f32::max).min(1.0)
     }
 
     fn is_water(&self, point: Vec3) -> bool {
-        self.land.is_water(point)
+        self.land.is_water(point) && !self.builds.covers(point)
+    }
+
+    fn climbs(&self, point: Vec3) -> bool {
+        self.builds.climbs(point)
     }
 }
 

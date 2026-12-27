@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.995359
-+ Revised: 	2026/12/27 22:19:57.233796
++ Revised: 	2026/12/27 22:49:19.306710
 */
 
 //! Finds what the player looks at, ground or plant, and marks it.
@@ -14,7 +14,7 @@ use bevy::prelude::*;
 use siltir_farming::PlotPos;
 use siltir_player::body::EYES;
 use siltir_realm::Realm;
-use siltir_ui_shared::{Aim, Aimed, Caught, Hand, Homeland, Me, Stage};
+use siltir_ui_shared::{Aim, Aimed, Caught, Hand, Homeland, Me, Stage, Tool};
 use siltir_world::scatter::Thing;
 use siltir_world::{CELL, Land, Wild, WildKind};
 use std::collections::HashSet;
@@ -78,9 +78,14 @@ fn aim(
     let land = &homeland.0.land;
     let found = land.aim(start, way, REACH).filter(|point| point.distance(head) < REACH + 0.6);
     let room = found.map_or(REACH, |point| point.distance(start));
+    let built = homeland.0.builds.aim(start, way, room);
+    let built = built.filter(|hit| hit.point.distance(head) < REACH + 0.6);
+    let room = built.map_or(room, |hit| hit.point.distance(start));
     let sight = Sight { start, way, room };
     let aimed = if let Some((point, thing)) = sight.thing(&obstacles.things) {
         Some(Aimed { point, up: Vec3::Y, caught: Some(Caught::Large(thing)) })
+    } else if let Some(hit) = built {
+        Some(Aimed { point: hit.point, up: hit.out, caught: Some(Caught::Built(hit)) })
     } else {
         let wild = sight.wild(&homeland.0);
         let point = found.or(wild.map(|wild| wild.at));
@@ -154,7 +159,10 @@ fn show_marks(
     let aimed = aim.0.filter(|_| *stage.get() == Stage::Playing);
     let for_fields = hand.tool().is_for_fields();
     let sight = |shown: bool| if shown { Visibility::Inherited } else { Visibility::Hidden };
-    let large = aimed.is_some_and(|aimed| matches!(aimed.caught, Some(Caught::Large(_))));
+    // Something large is seen well enough, and a piece in the hand shows where it would go.
+    let large = matches!(hand.tool(), Tool::Piece(_))
+        || aimed
+            .is_some_and(|aimed| matches!(aimed.caught, Some(Caught::Large(_) | Caught::Built(_))));
     *ring.1 = sight(aimed.is_some() && !for_fields && !large);
     *square.1 = sight(aimed.is_some() && for_fields && !large);
     let Some(aimed) = aimed else { return };

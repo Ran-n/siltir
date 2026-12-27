@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.155400
-+ Revised: 	2026/12/27 22:19:58.121830
++ Revised: 	2026/12/27 22:49:19.880358
 */
 
 //! Fixed texts that follow the language.
 
 use bevy::prelude::*;
+use siltir_building::{Form, Matter, Piece};
 use siltir_farming::Crop;
 use siltir_language::Text as Words;
 use siltir_realm::{Find, Good};
@@ -73,6 +74,25 @@ pub const fn find_name(find: Find) -> Words {
     }
 }
 
+/// The name of a piece to build with.
+#[must_use]
+pub const fn piece_name(piece: Piece) -> Words {
+    match piece {
+        Piece::Plain(Form::Block, Matter::Wood) => Words::WoodBlock,
+        Piece::Plain(Form::Slab, Matter::Wood) => Words::WoodSlab,
+        Piece::Plain(Form::Stairs, Matter::Wood) => Words::WoodStairs,
+        Piece::Plain(Form::Roof, Matter::Wood) => Words::WoodRoof,
+        Piece::Plain(Form::Block, Matter::Stone) => Words::StoneBlock,
+        Piece::Plain(Form::Slab, Matter::Stone) => Words::StoneSlab,
+        Piece::Plain(Form::Stairs, Matter::Stone) => Words::StoneStairs,
+        Piece::Plain(Form::Roof, Matter::Stone) => Words::StoneRoof,
+        Piece::Fence => Words::Fence,
+        Piece::Door => Words::Door,
+        Piece::Ladder => Words::Ladder,
+        Piece::Torch => Words::Torch,
+    }
+}
+
 /// The name of a tool.
 #[must_use]
 pub fn tool_name(speech: Speech, tool: Tool) -> String {
@@ -84,6 +104,7 @@ pub fn tool_name(speech: Speech, tool: Tool) -> String {
         Tool::Axe => speech.say(Words::Axe).to_owned(),
         Tool::Seeds(crop) => seeds_name(speech, crop),
         Tool::Find(find) => speech.say(find_name(find)).to_owned(),
+        Tool::Piece(piece) => speech.say(piece_name(piece)).to_owned(),
     }
 }
 
@@ -117,5 +138,6 @@ pub const fn tool_help(tool: Tool) -> Words {
         Tool::Axe => Words::HelpAxe,
         Tool::Seeds(_) => Words::HelpSeeds,
         Tool::Find(_) => Words::HelpFind,
+        Tool::Piece(_) => Words::HelpPiece,
     }
 }

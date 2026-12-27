@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.389751
-+ Revised: 	2026/12/27 22:19:55.002150
++ Revised: 	2026/12/27 22:49:18.488890
 */
 
 //! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
@@ -9,10 +9,12 @@
 use crate::belongings::Belongings;
 use crate::clock::Clock;
 use crate::finds::Find;
+use crate::goods::Good;
 use crate::laid::Laid;
 use crate::taken::Taken;
 use crate::wilds::columns_at;
 use glam::{IVec2, Vec2, Vec3};
+use siltir_building::{Builds, Piece, Place};
 use siltir_farming::{Crop, Field, Plot, PlotPos, Weather};
 use siltir_heredity::Chance;
 use siltir_world::{ChunkPos, Ground, Land, WATER_LEVEL, Warmth, WorldSeed};
@@ -40,6 +42,12 @@ pub enum Deed {
     Strike(IVec2, Edge),
     /// Puts something found back on the ground.
     Lay(Vec3, Find),
+    /// Builds a piece, turned some quarters to the left.
+    Build(Place, Piece, u8),
+    /// Takes down the piece that has its foot in a place.
+    TakeDown(Place),
+    /// Opens or closes the door that has its foot in a place.
+    Swing(Place),
 }
 
 /// What a blow is struck with.
@@ -87,6 +95,15 @@ pub enum News {
     /// It only lives on turf.
     NeedsTurf,
     NoneLeft(Find),
+    Built,
+    TakenDown,
+    /// Something is in the way of a piece.
+    NoRoom,
+    /// A piece needs this much of something, and there is less.
+    Missing {
+        good: Good,
+        amount: u32,
+    },
 }
 
 /// What a deed did.
@@ -100,6 +117,8 @@ pub struct Outcome {
     pub field_changed: bool,
     /// The columns of chunks where something wild is gone.
     pub grown: HashSet<IVec2>,
+    /// Where something was built, taken down, opened or closed.
+    pub built: Option<Place>,
 }
 
 impl Outcome {
@@ -119,6 +138,7 @@ pub struct Realm {
     pub field: Field,
     pub taken: Taken,
     pub laid: Laid,
+    pub builds: Builds,
     pub clock: Clock,
     pub chance: Chance,
 }
@@ -132,6 +152,7 @@ impl Realm {
             field: Field::default(),
             taken: Taken::default(),
             laid: Laid::default(),
+            builds: Builds::default(),
             clock: Clock::default(),
             chance: Chance::new(seed.stream(90)),
         }
@@ -180,6 +201,9 @@ impl Realm {
             Deed::Gather(spot) => self.gather(spot, own),
             Deed::Strike(spot, edge) => self.strike(spot, edge, own),
             Deed::Lay(aim, find) => self.lay(aim, find, own),
+            Deed::Build(place, piece, turn) => self.build(place, (piece, turn), own),
+            Deed::TakeDown(place) => self.take_down(place, own),
+            Deed::Swing(place) => self.swing(place),
         }
     }
 
@@ -214,7 +238,7 @@ impl Realm {
         self.field.keep_where(|pos, plot| is_still_there(land, &redraw, pos, plot));
         let field_changed = self.field.plots().count() != before;
         let grown = self.save_uprooted(rooted, own);
-        Outcome { news: Some(news), redraw, field_changed, grown }
+        Outcome { news: Some(news), redraw, field_changed, grown, built: None }
     }
 
     fn till(&mut self, aim: Vec3, own: &mut Belongings) -> Outcome {

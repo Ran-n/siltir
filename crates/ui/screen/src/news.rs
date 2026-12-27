@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/27 22:19:57.802779
++ Revised: 	2026/12/27 22:49:19.782010
 */
 
 //! Short messages about what just happened.
 
 use crate::theme::{Letters, Role, Style, sheet};
-use crate::words::{crop_name, find_name};
+use crate::words::{crop_name, find_name, good_name};
 use bevy::prelude::*;
 use siltir_language::Text as Words;
 use siltir_realm::News;
@@ -69,42 +69,36 @@ fn tell(
 /// What to say about some news. What can be seen happening needs no words.
 #[must_use]
 pub fn write(speech: Speech, news: News) -> Option<String> {
-    let plain = |words: Words| Some(speech.say(words).to_owned());
-    match news {
-        News::Dug
-        | News::Filled
-        | News::Levelled
-        | News::Tilled
-        | News::Sown(_)
-        | News::Watered
-        | News::Laid
-        | News::Struck => None,
+    let named = |words: Words, name: &str| speech.say_with(words, &[&name.to_lowercase()]);
+    let counted = |words: Words, amount: u32, name: &str| {
+        speech.say_with(words, &[&amount.to_string(), &name.to_lowercase()])
+    };
+    Some(match news {
         News::Harvested { crop, amount, crossed } => {
             let words = if crossed { Words::HarvestedCrossed } else { Words::Harvested };
-            let name = speech.say(crop_name(crop)).to_lowercase();
-            Some(speech.say_with(words, &[&amount.to_string(), &name]))
+            counted(words, amount, speech.say(crop_name(crop)))
         }
         News::Gathered { find, amount } => {
-            let name = speech.say(find_name(find)).to_lowercase();
-            Some(speech.say_with(Words::Gathered, &[&amount.to_string(), &name]))
+            counted(Words::Gathered, amount, speech.say(find_name(find)))
         }
-        News::Broken { stones } => {
-            let name = speech.say(Words::Stone).to_lowercase();
-            Some(speech.say_with(Words::Gathered, &[&stones.to_string(), &name]))
-        }
-        News::NoneLeft(find) => {
-            let name = speech.say(find_name(find)).to_lowercase();
-            Some(speech.say_with(Words::NoneLeft, &[&name]))
-        }
-        News::NeedsTurf => plain(Words::NeedsTurf),
-        News::NeedsAxe => plain(Words::NeedsAxe),
-        News::NoEarth => plain(Words::NoEarth),
-        News::NoSeeds(crop) => {
-            let name = speech.say(crop_name(crop)).to_lowercase();
-            Some(speech.say_with(Words::NoSeeds, &[&name]))
-        }
-        News::PoorSoil => plain(Words::PoorSoil),
-        News::NotTilled => plain(Words::NotTilled),
-        News::NotRipe => plain(Words::NotRipe),
-    }
+        News::Broken { stones } => counted(Words::Gathered, stones, speech.say(Words::Stone)),
+        News::Missing { good, amount } => counted(Words::Missing, amount, &good_name(speech, good)),
+        News::NoneLeft(find) => named(Words::NoneLeft, speech.say(find_name(find))),
+        News::NoSeeds(crop) => named(Words::NoSeeds, speech.say(crop_name(crop))),
+        _ => speech.say(plain(news)?).to_owned(),
+    })
+}
+
+/// The words for news that names nothing.
+const fn plain(news: News) -> Option<Words> {
+    Some(match news {
+        News::NoRoom => Words::NoRoom,
+        News::NeedsTurf => Words::NeedsTurf,
+        News::NeedsAxe => Words::NeedsAxe,
+        News::NoEarth => Words::NoEarth,
+        News::PoorSoil => Words::PoorSoil,
+        News::NotTilled => Words::NotTilled,
+        News::NotRipe => Words::NotRipe,
+        _ => return None,
+    })
 }

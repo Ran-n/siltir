@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/27 22:19:54.749865
++ Revised: 	2026/12/27 22:49:18.145474
 */
 
 //! The English texts.
@@ -68,6 +68,23 @@ pub const fn say(text: Text) -> &'static str {
         Text::HelpFind => "Right button puts it down",
         Text::NeedsTurf => "It only lives where grass grows",
         Text::NoneLeft => "You have none left: {name}",
+        Text::WoodBlock => "Wooden block",
+        Text::WoodSlab => "Wooden slab",
+        Text::WoodStairs => "Wooden stairs",
+        Text::WoodRoof => "Shingle roof",
+        Text::StoneBlock => "Stone block",
+        Text::StoneSlab => "Stone slab",
+        Text::StoneStairs => "Stone stairs",
+        Text::StoneRoof => "Slate roof",
+        Text::Fence => "Fence",
+        Text::Door => "Door",
+        Text::Ladder => "Ladder",
+        Text::Torch => "Torch",
+        Text::HelpPiece => "Right button builds it, left button takes a piece back",
+        Text::NoRoom => "Something is in the way",
+        Text::Missing => "You need this first: {amount} {name}",
+        Text::PressToTake => "Left button takes it back",
+        Text::PressToSwing => "Right button opens and closes it",
         Text::Wood => "Wood",
         Text::Stick => "Stick",
         Text::Pebble => "Pebble",

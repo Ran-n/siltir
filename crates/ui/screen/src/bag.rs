@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.743127
-+ Revised: 	2026/12/27 22:19:59.823096
++ Revised: 	2026/12/27 22:49:19.686942
 */
 
 //! The bag behind E: everything a player has, to choose what goes on the belt.
@@ -14,6 +14,7 @@ use bevy::input::common_conditions::input_just_pressed;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
+use siltir_building::Piece;
 use siltir_language::{Language, Text as Words};
 use siltir_realm::{Belongings, Good, Tool};
 use siltir_ui_shared::{Hand, Me, Speech, Stage, place_pressed};
@@ -147,6 +148,10 @@ fn fill(
     let comma = if speech.0 == Language::English { '.' } else { ',' };
     for tool in Tool::OWNED {
         easel.lay(*things, Thing::Tool(tool), None);
+    }
+    for piece in Piece::every() {
+        let count = me.belongings.possible(piece).to_string();
+        easel.lay(*things, Thing::Tool(Tool::Piece(piece)), Some(count));
     }
     for (good, amount) in me.belongings.goods() {
         let count =

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.763134
-+ Revised: 	2026/12/27 22:19:55.958126
++ Revised: 	2026/12/27 22:49:18.686836
 */
 
 //! What grows and lies on the land by itself, and how a player gets it.
@@ -60,6 +60,10 @@ impl Realm {
         }
         let wild = self.laid.wild(spot).or_else(|| self.grown_wild(spot))?;
         let floor = footing(&self.land, &wild)?;
+        // Nothing grows through a floor.
+        if self.builds.covers(wild.at.with_y(floor + 0.1)) {
+            return None;
+        }
         Some(Wild { at: wild.at.with_y(floor), ..wild })
     }
 
@@ -121,15 +125,15 @@ impl Realm {
 
     fn bring_down(&mut self, thing: &Thing, own: &mut Belongings) -> News {
         self.taken.fell(thing.spot);
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "2 to 8")]
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "small")]
         let amount = |each: f32| (each * thing.size).round().max(1.0) as u32;
         if thing.kind == Kind::Rock {
-            own.bag.add(Ground::Stone, amount(3.0) * SPADE);
-            return News::Broken { stones: amount(3.0) };
+            own.bag.add(Ground::Stone, amount(6.0) * SPADE);
+            return News::Broken { stones: amount(6.0) };
         }
-        let wood = amount(if thing.kind == Kind::Pine { 6.0 } else { 4.0 });
+        let wood = amount(if thing.kind == Kind::Pine { 30.0 } else { 20.0 });
         own.keep(Find::Wood, wood);
-        own.keep(Find::Stick, 2);
+        own.keep(Find::Stick, 4);
         News::Gathered { find: Find::Wood, amount: wood }
     }
 

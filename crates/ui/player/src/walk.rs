@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.465497
-+ Revised: 	2026/12/27 22:19:57.614995
++ Revised: 	2026/12/27 22:49:19.543757
 */
 
 //! Moves the player's body in small even steps, whatever the speed of the screen.
@@ -37,6 +37,6 @@ fn walk(
 ) {
     let (me, footprint) = (&mut *moved.0, &mut *moved.1);
     footprint.0 = Some(me.body.feet);
-    let standing = Standing { land: &homeland.0.land, obstacles: &around.0 };
+    let standing = Standing::around(me.body.feet, &homeland.0, &around.0);
     me.body.step(&standing, (me.gaze.heading(), around.1.0), time.delta_secs());
 }

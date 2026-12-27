@@ -1207,5 +1207,143 @@
         104.008125
       ]
     ]
+  ],
+  "builds": [
+    {
+      "x": -34,
+      "y": 4,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "block",
+          "wood"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 8,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "slab",
+          "wood"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 12,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "stairs",
+          "wood"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 16,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "roof",
+          "wood"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 20,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "block",
+          "stone"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 24,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "slab",
+          "stone"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 28,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "stairs",
+          "stone"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 32,
+      "z": 108,
+      "piece": {
+        "plain": [
+          "roof",
+          "stone"
+        ]
+      },
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 36,
+      "z": 108,
+      "piece": "fence",
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 40,
+      "z": 108,
+      "piece": "door",
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 44,
+      "z": 108,
+      "piece": "ladder",
+      "turn": 1,
+      "open": false
+    },
+    {
+      "x": -34,
+      "y": 48,
+      "z": 108,
+      "piece": "torch",
+      "turn": 1,
+      "open": false
+    }
   ]
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.956870
-+ Revised: 	2026/12/27 22:19:56.307110
++ Revised: 	2026/12/27 22:49:18.781281
 */
 
 use crate::begin;
@@ -54,7 +54,7 @@ fn a_tree_falls_to_the_axe_alone_and_gives_wood() {
     }
     let last = realm.perform(Deed::Strike(tree.spot, Edge::Axe), &mut own);
     assert!(matches!(last.news, Some(News::Gathered { find: Find::Wood, .. })));
-    assert!(own.finds[&Find::Wood] >= 3 && own.finds[&Find::Stick] == 2);
+    assert!(own.finds[&Find::Wood] >= 3 && own.finds[&Find::Stick] == 4);
     assert_eq!(realm.thing(tree.spot), None);
 }
 

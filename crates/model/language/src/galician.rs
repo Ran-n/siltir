@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/27 22:19:54.830932
++ Revised: 	2026/12/27 22:49:18.193544
 */
 
 //! Os textos en galego.
@@ -68,6 +68,23 @@ pub const fn say(text: Text) -> &'static str {
         Text::HelpFind => "O botón dereito pousa o que levas",
         Text::NeedsTurf => "Só vive onde medra a herba",
         Text::NoneLeft => "Xa non che queda: {name}",
+        Text::WoodBlock => "Bloque de madeira",
+        Text::WoodSlab => "Taboleiro de madeira",
+        Text::WoodStairs => "Chanzos de madeira",
+        Text::WoodRoof => "Tellado de táboa",
+        Text::StoneBlock => "Bloque de pedra",
+        Text::StoneSlab => "Laxe de pedra",
+        Text::StoneStairs => "Chanzos de pedra",
+        Text::StoneRoof => "Tellado de lousa",
+        Text::Fence => "Valado",
+        Text::Door => "Porta",
+        Text::Ladder => "Escada de man",
+        Text::Torch => "Facho",
+        Text::HelpPiece => "O botón dereito constrúe, o esquerdo recolle unha peza",
+        Text::NoRoom => "Hai algo no medio",
+        Text::Missing => "Antes cómpreche: {amount} de {name}",
+        Text::PressToTake => "Botón esquerdo para recollela",
+        Text::PressToSwing => "O botón dereito ábrea e péchaa",
         Text::Wood => "Madeira",
         Text::Stick => "Pau",
         Text::Pebble => "Seixo",

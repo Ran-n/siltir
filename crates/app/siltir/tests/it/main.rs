@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/27 22:19:54.709565
++ Revised: 	2026/12/27 22:49:18.097206
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -17,6 +17,7 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::window::{ExitCondition, PrimaryWindow, WindowMode};
 use bevy::winit::WinitPlugin;
 use siltir::{Launch, game};
+use siltir_building::{Form, Matter, Piece};
 use siltir_realm::{Find, Good};
 use siltir_storage::Storage;
 use siltir_ui_player::keys::Wish;
@@ -268,4 +269,33 @@ fn the_function_keys_hide_photograph_and_fill_the_screen() {
         assert!(since.elapsed() < Duration::from_secs(20), "the picture is never written");
         app.update();
     }
+}
+
+#[test]
+fn a_wall_goes_up_piece_by_piece_and_comes_down_again() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Wall".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let block = Piece::Plain(Form::Block, Matter::Wood);
+    let mut me = app.world_mut().resource_mut::<Me>();
+    me.gaze.pitch = -0.6;
+    me.belongings.keep(Find::Wood, 10);
+    app.world_mut().resource_mut::<Hand>().belt.take(Tool::Piece(block));
+    (0..3).for_each(|_| app.update());
+    let state = |app: &App| {
+        let wood = app.world().resource::<Me>().belongings.whole(Good::Find(Find::Wood));
+        (app.world().resource::<Homeland>().0.builds.iter().count(), wood)
+    };
+    for step in 1..=2 {
+        click(&mut app, MouseButton::Right);
+        app.update();
+        assert_eq!(state(&app), (step, 10 - 2 * u32::try_from(step).expect("small")));
+    }
+    for left in [1, 0] {
+        click(&mut app, MouseButton::Left);
+        app.update();
+        assert_eq!(state(&app).0, left);
+    }
+    assert_eq!(state(&app), (0, 10));
 }

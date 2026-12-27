@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.609329
-+ Revised: 	2026/12/27 22:19:58.496675
++ Revised: 	2026/12/27 22:49:18.441545
 */
 
 //! What a player can hold, and the nine places of the belt that hold it ready.
 
 use crate::finds::Find;
 use serde::{Deserialize, Serialize};
+use siltir_building::Piece;
 use siltir_farming::Crop;
 
 /// Something to hold and use.
@@ -23,6 +24,8 @@ pub enum Tool {
     Seeds(Crop),
     /// Something found, to put down again.
     Find(Find),
+    /// Something to build.
+    Piece(Piece),
 }
 
 impl Tool {
@@ -32,7 +35,11 @@ impl Tool {
     /// Everything that can be held.
     pub fn every() -> impl Iterator<Item = Self> {
         let finds = Find::ALL.into_iter().filter(|find| find.wild_kind().is_some());
-        Self::OWNED.into_iter().chain(Crop::ALL.map(Self::Seeds)).chain(finds.map(Self::Find))
+        Self::OWNED
+            .into_iter()
+            .chain(Crop::ALL.map(Self::Seeds))
+            .chain(finds.map(Self::Find))
+            .chain(Piece::every().map(Self::Piece))
     }
 
     /// Whether it works on one plot of a field and not on the shape of the land.

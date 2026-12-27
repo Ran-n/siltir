@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.043585
-+ Revised: 	2026/12/27 21:36:42.779556
++ Revised: 	2026/12/27 22:49:18.340877
 */
 
 //! Tests of how a body moves, on simple made-up ground and on real land.
@@ -144,4 +144,46 @@ fn nobody_looks_past_straight_up() {
     gaze.turn(-0.5, -99.0);
     assert!(gaze.direction().y < -0.99);
     assert!((0.0..std::f32::consts::TAU).contains(&gaze.yaw));
+}
+
+#[test]
+fn low_steps_are_walked_up_and_high_ones_are_not() {
+    for (high, gets_up) in [(0.5, true), (1.0, false)] {
+        let step = Shape(move |point: Vec3| if point.z < -2.0 { 2.0 + high } else { 2.0 });
+        let mut body = Body::standing(Vec3::new(0.0, 2.05, 0.0));
+        walk(&step, &mut body, FORWARD, 1.5);
+        assert_eq!(body.feet.y > 2.0 + high - 0.15, gets_up, "{high} m high: at {}", body.feet);
+        assert_eq!(body.feet.z < -3.0, gets_up);
+    }
+}
+
+/// A wall with a ladder on it.
+struct Ladder;
+
+impl Solid for Ladder {
+    fn density(&self, point: Vec3) -> f32 {
+        let floor = -point.y;
+        let wall = (-1.0 - point.z).min(3.0 - point.y);
+        (floor.max(wall) / CELL + 0.5).clamp(0.0, 1.0)
+    }
+
+    fn is_water(&self, _: Vec3) -> bool {
+        false
+    }
+
+    fn climbs(&self, point: Vec3) -> bool {
+        (-1.0..0.0).contains(&point.z) && (0.0..3.0).contains(&point.y)
+    }
+}
+
+#[test]
+fn ladders_lead_up_over_the_edge() {
+    let mut body = Body::standing(Vec3::new(0.0, 0.05, 0.0));
+    walk(&Ladder, &mut body, FORWARD, 3.0);
+    assert!(body.feet.y > 2.8 && body.feet.z < -1.5, "it is at {}", body.feet);
+    let mut held = Body::standing(Vec3::new(0.0, 1.5, -0.5));
+    walk(&Ladder, &mut held, Intent { sneak: true, ..Intent::default() }, 1.0);
+    assert!((held.feet.y - 1.5).abs() < 0.1, "it holds on at {}", held.feet);
+    walk(&Ladder, &mut held, Intent::default(), 2.0);
+    assert!(held.feet.y < 0.2, "it comes down");
 }
