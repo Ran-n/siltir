@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:52:09.595072
-+ Revised: 	2026/12/27 23:27:30.637172
++ Revised: 	2026/12/28 00:20:43.417491
 */
 
 //! Things laid out in rows to click on, in the bag and in a chest.
@@ -14,8 +14,8 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use siltir_language::{Language, Text as Words};
-use siltir_realm::{Belongings, Good, Tool};
-use siltir_ui_shared::Speech;
+use siltir_realm::{Belongings, Deed, Good, Tool};
+use siltir_ui_shared::{Do, Homeland, Me, OpenChest, Speech, Stage, thrown_amount};
 use siltir_world::SPADE;
 
 /// The width of one thing, and the space between two.
@@ -31,7 +31,11 @@ pub enum Heap {
     Chest,
 }
 
-/// The title over a heap and the line that names what is pointed at in it.
+/// The name of what a heap is in.
+#[derive(Component)]
+pub struct Heading(pub Heap);
+
+/// The words beside that name.
 #[derive(Component)]
 pub struct Title(pub Heap);
 
@@ -68,6 +72,8 @@ impl Thing {
 pub fn build(app: &mut App) {
     app.add_message::<Clicked>();
     app.add_systems(Update, name_pointed);
+    let open = in_state(Stage::Packing).and_then(resource_exists::<Me>);
+    app.add_systems(Update, throw_pointed.run_if(open));
 }
 
 /// A panel with a title, room for things, and what to do with them.
@@ -86,7 +92,12 @@ pub fn lay_out(
     let panel = commands.spawn((sheet(node), ChildOf(parent))).id();
     let top = Node { justify_content: JustifyContent::SpaceBetween, ..default() };
     let top = commands.spawn((top, ChildOf(panel))).id();
-    commands.spawn((Says(title), letters.style(Style::Title, Role::Ink), ChildOf(top)));
+    commands.spawn((
+        Heading(heap),
+        Says(title),
+        letters.style(Style::Title, Role::Ink),
+        ChildOf(top),
+    ));
     let line = letters.style(Style::Strong, Role::Faint);
     commands.spawn((Title(heap), Text::default(), line, ChildOf(top)));
     let rows = Node {
@@ -197,6 +208,26 @@ fn name_pointed(
         let name = pointed.map_or_else(|| " ".to_owned(), |(thing, ..)| thing.name(*speech));
         text.set_if_neq(Text(name));
     }
+}
+
+/// The throwing key works on whatever is pointed at, in a chest as well.
+fn throw_pointed(
+    keys: Res<ButtonInput<KeyCode>>,
+    things: Query<(&Thing, &LiesIn, &Hovered)>,
+    from: (Res<Homeland>, Res<Me>, Res<OpenChest>),
+    mut asked: MessageWriter<Do>,
+) {
+    let (homeland, me, chest) = from;
+    let pointed = things.iter().find(|(.., over)| over.get());
+    let Some((Thing::Good(good), heap, _)) = pointed else { return };
+    let Some(mut amount) = thrown_amount(&keys, *good) else { return };
+    if heap.0 == Heap::Chest {
+        // Only what comes out of the chest is thrown, and not what is in the bag as well.
+        let Some(place) = chest.0 else { return };
+        amount = homeland.0.chests.inside(place).map_or(0, |all| all.amount(*good)).min(amount);
+        asked.write(Do(Deed::Withdraw(place, *good, amount)));
+    }
+    asked.write(Do(Deed::Throw(*good, amount, me.throwing())));
 }
 
 /// Whole earths and tenths, as a person would write them in the language in use.

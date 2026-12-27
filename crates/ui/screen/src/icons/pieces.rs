@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.839727
-+ Revised: 	2026/12/27 23:27:29.835124
++ Revised: 	2026/12/28 00:20:43.499474
 */
 
 //! The small pictures of the pieces to build with, seen from above a corner.
@@ -26,6 +26,7 @@ pub fn draw(canvas: &mut Canvas, piece: Piece) {
         Piece::Ladder => ladder(canvas),
         Piece::Torch => torch(canvas),
         Piece::Chest => chest(canvas),
+        Piece::Hopper => hopper(canvas),
     }
 }
 
@@ -125,6 +126,15 @@ fn chest(canvas: &mut Canvas) {
     canvas.line(web(0x0050_5458), [place(0.02, 0.5, 0.92), place(0.98, 0.5, 0.92)], 0.03);
     let lock = place(0.5, 0.46, 0.94);
     canvas.ellipse(web(0x00E8_C060), (lock, at(0.055, 0.07)), 0.0);
+}
+
+fn hopper(canvas: &mut Canvas) {
+    let iron = [0x0078_7E84, 0x0058_5E64, 0x0040_4448];
+    cuboid(canvas, Vec3::new(0.36, 0.0, 0.36), Vec3::new(0.64, 0.24, 0.64), iron);
+    cuboid(canvas, Vec3::new(0.22, 0.2, 0.22), Vec3::new(0.78, 0.5, 0.78), WOOD);
+    cuboid(canvas, Vec3::new(0.0, 0.48, 0.0), Vec3::ONE, WOOD);
+    let hole = [(0.14, 0.14), (0.86, 0.14), (0.86, 0.86), (0.14, 0.86)];
+    canvas.polygon(web(0x0040_2C1C), &hole.map(|(x, z)| place(x, 1.0, z)));
 }
 
 fn torch(canvas: &mut Canvas) {

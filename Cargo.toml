@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:05.368959
-#+ Revised: 	2026/12/27 22:49:17.948042
+#+ Revised: 	2026/12/28 00:20:40.446826
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -45,6 +45,7 @@ siltir-ui-land = { path = "crates/ui/land" }
 siltir-ui-nature = { path = "crates/ui/nature" }
 siltir-ui-player = { path = "crates/ui/player" }
 siltir-ui-building = { path = "crates/ui/building" }
+siltir-ui-goods = { path = "crates/ui/goods" }
 siltir-ui-farming = { path = "crates/ui/farming" }
 siltir-ui-animals = { path = "crates/ui/animals" }
 siltir-ui-screen = { path = "crates/ui/screen" }

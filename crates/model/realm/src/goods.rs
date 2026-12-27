@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.640986
-+ Revised: 	2026/12/27 23:27:29.123685
++ Revised: 	2026/12/28 00:20:41.678273
 */
 
 //! One name for everything that can be carried or stored.
@@ -32,6 +32,12 @@ impl Good {
             .chain(Find::ALL.map(Self::Find))
     }
 
+    /// The amount that is one whole thing.
+    #[must_use]
+    pub const fn one(self) -> u32 {
+        if matches!(self, Self::Earth(_)) { SPADE } else { 1 }
+    }
+
     /// What to hold in order to use it, if it can be held.
     #[must_use]
     pub fn tool(self) -> Option<Tool> {
@@ -59,8 +65,7 @@ impl Belongings {
     /// How many whole ones of something can be used.
     #[must_use]
     pub fn whole(&self, good: Good) -> u32 {
-        let amount = self.amount(good);
-        if matches!(good, Good::Earth(_)) { amount / SPADE } else { amount }
+        self.amount(good) / good.one()
     }
 
     /// Puts in some of something. Seeds are not counted but each its own, so they are not put in

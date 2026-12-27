@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.922064
-+ Revised: 	2026/12/27 23:27:30.193898
++ Revised: 	2026/12/28 00:20:43.895548
 */
 
 //! The shapes of the pieces players build with. Each has its foot at the origin and its front
@@ -39,6 +39,7 @@ pub fn piece_shape(piece: Piece, setting: &Setting) -> Shape {
         Piece::Ladder => maker.ladder(),
         Piece::Torch => maker.torch(),
         Piece::Chest => maker.chest(),
+        Piece::Hopper => maker.hopper(),
     }
     maker.shape
 }
@@ -106,8 +107,9 @@ impl Maker {
 
     fn brick(&mut self, [low, high]: Space, stuff: Stuff, colour: Vec3) {
         let mut one = Shape::of(stuff);
-        let bevel = self.look.choose(0.012, 0.03);
-        one.brick((Vec3::ZERO, (high - low) / 2.0), bevel, colour);
+        let half = (high - low) / 2.0;
+        let bevel = self.look.choose(0.012_f32, 0.03).min(half.min_element() * 0.4);
+        one.brick((Vec3::ZERO, half), bevel, colour);
         self.lay(one, &Transform::from_translation(low.midpoint(high)));
     }
 
@@ -267,6 +269,32 @@ impl Maker {
         }
         let lock = [Vec3::new(-0.07, 0.38, 0.33), Vec3::new(0.07, 0.56, 0.385)];
         self.brick(lock, Stuff::Metal, paint(0x00C8_9C48));
+    }
+}
+
+impl Maker {
+    /// A wooden mouth on a funnel, bound with iron.
+    fn hopper(&mut self) {
+        for (low, high) in [(0.5, 0.746), (0.75, 1.0)] {
+            for (near, far) in [(-0.5, -0.41), (0.41, 0.5)] {
+                self.board([Vec3::new(-0.5, low, near), Vec3::new(0.5, high, far)], Vec3::X);
+                self.board([Vec3::new(near, low, -0.41), Vec3::new(far, high, 0.41)], Vec3::Z);
+            }
+        }
+        // The funnel steps in towards the spout, as deep boards would be cut.
+        for (low, wide) in [(0.4, 0.42), (0.3, 0.33), (0.2, 0.24)] {
+            let colour = self.wood() * 0.8;
+            let space = [Vec3::new(-wide, low, -wide), Vec3::new(wide, low + 0.1, wide)];
+            self.painted_board(space, Vec3::X, colour);
+        }
+        let iron = paint(self.look.choose(0x0054_585C, 0x0070_7884));
+        self.brick([Vec3::new(-0.13, 0.0, -0.13), Vec3::new(0.13, 0.2, 0.13)], Stuff::Metal, iron);
+        for side in [-0.515, 0.435] {
+            for along in [-0.36, 0.36] {
+                let low = Vec3::new(along - 0.03, 0.5, side);
+                self.brick([low, low + Vec3::new(0.06, 0.5, 0.08)], Stuff::Metal, iron);
+            }
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.389751
-+ Revised: 	2026/12/27 23:27:29.074674
++ Revised: 	2026/12/28 00:20:41.600380
 */
 
 //! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
@@ -12,6 +12,7 @@ use crate::clock::Clock;
 use crate::finds::Find;
 use crate::goods::Good;
 use crate::laid::Laid;
+use crate::loose::Loose;
 use crate::taken::Taken;
 use crate::wilds::columns_at;
 use glam::{IVec2, Vec2, Vec3};
@@ -53,6 +54,23 @@ pub enum Deed {
     Store(Place, Good, u32),
     /// Takes up to an amount of something out of it.
     Withdraw(Place, Good, u32),
+    /// Throws up to an amount of something from a point, with a speed.
+    Throw(Good, u32, (Vec3, Vec3)),
+    /// Picks up everything loose around someone's feet.
+    Collect(Vec3),
+}
+
+impl Deed {
+    /// The point around which it may take the ground from under something.
+    fn stirs(self) -> Option<Vec3> {
+        match self {
+            Self::Dig(aim) | Self::Fill(aim, _) | Self::Level(aim, _) => Some(aim),
+            Self::Build(place, ..) | Self::TakeDown(place) | Self::Swing(place) => {
+                Some(place.foot())
+            }
+            _ => None,
+        }
+    }
 }
 
 /// What a blow is struck with.
@@ -107,6 +125,11 @@ pub enum News {
     /// Something went into or came out of a chest.
     Stored,
     ChestFull,
+    /// Something loose was picked up.
+    Collected {
+        good: Good,
+        amount: u32,
+    },
     /// A piece needs this much of something, and there is less.
     Missing {
         good: Good,
@@ -148,6 +171,7 @@ pub struct Realm {
     pub laid: Laid,
     pub builds: Builds,
     pub chests: Chests,
+    pub loose: Loose,
     pub clock: Clock,
     pub chance: Chance,
 }
@@ -163,6 +187,7 @@ impl Realm {
             laid: Laid::default(),
             builds: Builds::default(),
             chests: Chests::default(),
+            loose: Loose::default(),
             clock: Clock::default(),
             chance: Chance::new(seed.stream(90)),
         }
@@ -195,6 +220,14 @@ impl Realm {
 
     /// Does a deed, taking from and giving to the player's belongings.
     pub fn perform(&mut self, deed: Deed, own: &mut Belongings) -> Outcome {
+        let outcome = self.carry_out(deed, own);
+        if let Some(about) = deed.stirs() {
+            self.loose.stir(about);
+        }
+        outcome
+    }
+
+    fn carry_out(&mut self, deed: Deed, own: &mut Belongings) -> Outcome {
         match deed {
             Deed::Dig(aim) => {
                 self.groundwork(aim, own, |land, own| (land.dig(aim, &mut own.bag), News::Dug))
@@ -216,6 +249,8 @@ impl Realm {
             Deed::Swing(place) => self.swing(place),
             Deed::Store(place, good, amount) => self.store(place, (good, amount), own),
             Deed::Withdraw(place, good, amount) => self.withdraw(place, (good, amount), own),
+            Deed::Throw(good, amount, path) => self.throw((good, amount), path, own),
+            Deed::Collect(feet) => self.collect(feet, own),
         }
     }
 

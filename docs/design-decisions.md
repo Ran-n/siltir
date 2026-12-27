@@ -91,6 +91,21 @@ Everything that moves goods goes through `Good` and the same hand-over function,
 chest by itself (hoppers, belts, creatures) cannot lose or double anything. A chest that is taken down gives its contents
 to whoever takes it down.
 
+## Loose things follow a clock of their own
+
+Whatever is thrown or let out lies in the world as a pile of one kind and moves in steps of 1/20 second, whatever the
+speed of the screen, and nothing about it is by chance. The same build therefore does the same thing on every computer.
+
+- Slopes steeper than about 19 degrees make things roll. That is why stairs and roofs work as slides and a floor does not.
+- What grew floats, and what came out of the ground sinks. A river's current takes only what floats, so water sorts.
+- The current follows the middle of the river and never turns back. Lakes stand still. Players cannot place water yet.
+- Alike things that lie on the same metre join, so nothing has to vanish with time. Only when there are more than 1,000
+  piles in a world does the oldest go.
+- Piles and hoppers only move within 96 metres of a player.
+
+A hopper lets things out below and nowhere else. To send them sideways one builds a slope, so that the way things go can
+always be seen. It passes one thing every 0.4 seconds.
+
 ## Folders
 
 `crates/<layer>/<name>`, one crate per subject:
@@ -105,12 +120,12 @@ siltir/
 │   │   ├── building/             the pieces players build with, and where they stand
 │   │   ├── farming/              crops, fields, seeds
 │   │   ├── player/               walking and swimming
-│   │   ├── realm/                one world with everything in it, and the deeds that change it
+│   │   ├── realm/                one world with everything in it, the deeds that change it, and what moves by itself
 │   │   ├── language/             every text, in every language
 │   │   └── save/                 worlds on disk
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
-│   │   ├── land/  nature/  building/  farming/  animals/  player/  screen/
+│   │   ├── land/  nature/  building/  goods/  farming/  animals/  player/  screen/
 │   ├── platform/storage/      folders and settings
 │   └── tools/look/            takes pictures of the game without a window
 ├── assets/  docs/

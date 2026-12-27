@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:52:09.281875
-+ Revised: 	2026/12/27 23:27:30.582467
++ Revised: 	2026/12/28 00:20:43.352456
 */
 
 //! An open chest, over the bag. A click moves things from one to the other.
 
 use crate::bag::Lid;
-use crate::heap::{Answer, Clicked, Easel, Heap, Hint, Thing, Title, lay_out as lay_out_heap};
+use crate::heap::{
+    Answer, Clicked, Easel, Heading, Heap, Hint, Thing, Title, lay_out as lay_out_heap,
+};
 use crate::theme::Letters;
+use crate::words::{Says, piece_name};
 use bevy::prelude::*;
 use siltir_language::Text as Words;
-use siltir_realm::chests::ROOM;
-use siltir_realm::{Belongings, Deed, Good};
+use siltir_realm::chests::room_of;
+use siltir_realm::{Belongings, Deed};
 use siltir_ui_shared::{Do, Homeland, Me, OpenChest, Speech, Stage};
-use siltir_world::SPADE;
 
 #[derive(Component)]
 struct Panel;
@@ -59,8 +61,7 @@ fn move_clicked(
     let single = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     for Clicked { thing, heap } in clicked.read() {
         let (Some(place), Thing::Good(good)) = (chest.0, *thing) else { continue };
-        let one = if matches!(good, Good::Earth(_)) { SPADE } else { 1 };
-        let amount = if single { one } else { u32::MAX };
+        let amount = if single { good.one() } else { u32::MAX };
         asked.write(Do(match heap {
             Heap::Bag => Deed::Store(place, good, amount),
             Heap::Chest => Deed::Withdraw(place, good, amount),
@@ -93,11 +94,21 @@ fn fill(
 fn tell_room(
     shown: (Res<Homeland>, Res<OpenChest>, Res<Speech>),
     mut titles: Query<(&Title, &mut Text)>,
+    mut names: Query<(&Heading, &mut Says)>,
 ) {
     let (homeland, chest, speech) = shown;
+    let built = chest.0.and_then(|place| homeland.0.builds.holding(place));
+    let Some((piece, room)) =
+        built.and_then(|(_, built)| Some((built.piece, room_of(built.piece)?)))
+    else {
+        return;
+    };
+    for (_, mut says) in names.iter_mut().filter(|(name, _)| name.0 == Heap::Chest) {
+        says.set_if_neq(Says(piece_name(piece)));
+    }
     let size = inside(&homeland, *chest).size().to_string();
     for (_, mut text) in titles.iter_mut().filter(|(title, _)| title.0 == Heap::Chest) {
-        let said = speech.say_with(Words::FullBy, &[&size, &ROOM.to_string()]);
+        let said = speech.say_with(Words::FullBy, &[&size, &room.to_string()]);
         text.set_if_neq(Text(said));
     }
 }

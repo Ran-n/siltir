@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.155400
-+ Revised: 	2026/12/27 23:27:30.036233
++ Revised: 	2026/12/28 00:20:43.700002
 */
 
 //! Fixed texts that follow the language.
@@ -15,7 +15,7 @@ use siltir_ui_shared::{Speech, Tool};
 use siltir_world::Ground;
 
 /// A text that says one thing in whatever language is in use.
-#[derive(Component, Clone, Copy, Debug)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 #[require(Text)]
 pub struct Says(pub Words);
 
@@ -91,6 +91,7 @@ pub const fn piece_name(piece: Piece) -> Words {
         Piece::Ladder => Words::Ladder,
         Piece::Torch => Words::Torch,
         Piece::Chest => Words::Chest,
+        Piece::Hopper => Words::Hopper,
     }
 }
 
@@ -139,6 +140,7 @@ pub const fn tool_help(tool: Tool) -> Words {
         Tool::Axe => Words::HelpAxe,
         Tool::Seeds(_) => Words::HelpSeeds,
         Tool::Find(_) => Words::HelpFind,
+        Tool::Piece(Piece::Hopper) => Words::HelpHopper,
         Tool::Piece(_) => Words::HelpPiece,
     }
 }

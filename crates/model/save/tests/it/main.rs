@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.539281
-+ Revised: 	2026/12/27 23:27:29.327232
++ Revised: 	2026/12/28 00:20:42.059061
 */
 
 //! Tests of saved worlds, on a real disk.
@@ -19,7 +19,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The format this version writes.
-const NEWEST: u32 = 2;
+const NEWEST: u32 = 3;
 
 /// Puts down, builds and stores something of everything.
 fn furnish(realm: &mut Realm, top: Vec3) {
@@ -31,7 +31,24 @@ fn furnish(realm: &mut Realm, top: Vec3) {
     let mut inside = Belongings::to_start_with(&mut Chance::new(8));
     inside.keep(Find::Stick, 40);
     inside.bag.add(Ground::Iron, 1234);
-    realm.chests.restore(Place::at(top), inside);
+    realm.chests.restore(Place::at(top), inside.clone());
+    scatter_loose(realm, top, &inside);
+}
+
+/// Lets one pile of every kind there is lie about.
+fn scatter_loose(realm: &mut Realm, top: Vec3, some: &Belongings) {
+    let mut some = some.clone();
+    let mut at = top + Vec3::Y;
+    for goods in some.goods().collect::<Vec<_>>() {
+        let mut one = Belongings::default();
+        some.hand_over(&mut one, goods, None);
+        realm.loose.restore(one, at);
+        at += Vec3::new(0.25, 0.5, -1.0);
+    }
+}
+
+fn loose(saved: &Saved) -> Vec<(Vec3, Belongings)> {
+    saved.realm.loose.iter().map(|(_, pile)| (pile.at, pile.inside().clone())).collect()
 }
 
 fn lived_in() -> Saved {
@@ -84,6 +101,7 @@ fn assert_same(one: &Saved, other: &Saved) {
     assert_eq!(one.realm.chance, other.realm.chance);
     assert_eq!((&one.belongings, one.feet, one.gaze), (&other.belongings, other.feet, other.gaze));
     assert_eq!(edits(one), edits(other));
+    assert_eq!(loose(one), loose(other));
 }
 
 fn edits(saved: &Saved) -> Vec<String> {
@@ -149,7 +167,9 @@ fn golden(format: u32) -> PathBuf {
 /// Players keep their worlds for years, so every format there ever was must open.
 #[test]
 fn every_format_still_opens() {
-    for format in 1..=NEWEST {
+    // What each format was recorded with: things put down, pieces, chests and loose piles.
+    let kept = [[0, 0, 0, 0], [1, 13, 1, 0], [1, 14, 1, 6]];
+    for (format, kept) in (1..=NEWEST).zip(kept) {
         let saved = load(&golden(format)).expect("the golden world opens");
         assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
         assert_eq!(saved.realm.field.plots().count(), 1);
@@ -157,8 +177,14 @@ fn every_format_still_opens() {
         assert_eq!(saved.belongings.finds[&Find::Poppy], 3);
         assert!(saved.realm.taken.has_felled(glam::IVec2::new(3, -7)));
         let has_belt = format >= 2;
-        assert_eq!(saved.realm.laid.iter().count(), usize::from(has_belt));
-        assert_eq!(saved.realm.builds.iter().count(), if has_belt { 13 } else { 0 });
+        let realm = &saved.realm;
+        let found = [
+            realm.laid.iter().count(),
+            realm.builds.iter().count(),
+            realm.chests.iter().count(),
+            realm.loose.iter().count(),
+        ];
+        assert_eq!(found, kept, "in format {format}");
         assert_eq!(saved.belt != Belt::default(), has_belt);
     }
 }
@@ -207,7 +233,8 @@ fn record_the_golden_world() {
     let mut inside = Belongings::to_start_with(&mut Chance::new(8));
     inside.keep(Find::Stick, 40);
     inside.bag.add(Ground::Iron, 1234);
-    realm.chests.restore(Place::at(top), inside);
+    realm.chests.restore(Place::at(top), inside.clone());
+    scatter_loose(&mut realm, top, &inside);
     let mut belt = Belt::default();
     belt.put(Tool::Find(Find::Poppy));
     let saved = Saved { name: "Golden".into(), realm, belongings: own, feet: top, gaze, belt };

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/27 23:27:29.934124
++ Revised: 	2026/12/28 00:20:43.567442
 */
 
 //! Short messages about what just happened.
@@ -80,6 +80,9 @@ pub fn write(speech: Speech, news: News) -> Option<String> {
         }
         News::Gathered { find, amount } => {
             counted(Words::Gathered, amount, speech.say(find_name(find)))
+        }
+        News::Collected { good, amount } => {
+            counted(Words::Gathered, amount, &good_name(speech, good))
         }
         News::Broken { stones } => counted(Words::Gathered, stones, speech.say(Words::Stone)),
         News::Missing { good, amount } => counted(Words::Missing, amount, &good_name(speech, good)),

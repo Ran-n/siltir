@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/27 23:27:28.917672
++ Revised: 	2026/12/28 00:20:41.221160
 */
 
 //! Os textos en galego.
@@ -56,7 +56,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::LanguageName => "Lingua",
         Text::SaveAndLeave => "Gardar e saír",
         Text::Controls => {
-            "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para ir amodo, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
+            "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para ir amodo, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nQ para tirar o que levas, ou Ctrl e Q para tiralo todo; o que hai no chan cóllese pasando por riba\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
         }
         Text::GrowingTheWorld => "O mundo está a medrar…",
         Text::Axe => "Machado",
@@ -87,9 +87,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::PressToSwing => "O botón dereito ábrea e péchaa",
         Text::Chest => "Arca",
         Text::HelpChest => {
-            "Preme nunha cousa para pasala toda, ou con Maiús para pasar unha. Co E péchase a arca"
+            "Preme nunha cousa para pasala toda, ou con Maiús para pasar unha. Co Q tírala, e co E pecha"
         }
-        Text::ChestFull => "A arca está chea",
+        Text::ChestFull => "Xa non cabe máis",
+        Text::Hopper => "Moega",
+        Text::HelpHopper => {
+            "Enriba dunha arca, garda nela o que cae dentro. Debaixo dela, vaina baleirando"
+        }
         Text::PressToOpen => "O botón dereito ábrea",
         Text::FullBy => "{things} de {room}",
         Text::Wood => "Madeira",

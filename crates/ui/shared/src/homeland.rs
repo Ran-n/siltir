@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.710322
-+ Revised: 	2026/12/27 23:27:30.088065
++ Revised: 	2026/12/28 00:20:43.764263
 */
 
 //! The world being played, and the one road by which it changes.
@@ -71,6 +71,14 @@ impl Aimed {
 }
 
 impl Me {
+    /// Where something thrown away begins, and how fast it goes.
+    #[must_use]
+    pub fn throwing(&self) -> (Vec3, Vec3) {
+        let way = self.gaze.direction();
+        let from = self.body.eyes() - Vec3::Y * 0.3 + self.gaze.heading() * Vec3::NEG_Z * 0.3;
+        (from, way * 5.0 + Vec3::Y * 1.5 + self.body.velocity * 0.5)
+    }
+
     /// Whether a piece would be built into this body.
     #[must_use]
     pub fn is_in(&self, piece: Piece, place: Place, turn: u8) -> bool {
@@ -85,7 +93,7 @@ impl Me {
     }
 }
 
-/// The chest the player looks into, by the place of its foot.
+/// The chest or hopper the player looks into, by the place of its foot.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OpenChest(pub Option<Place>);
 
@@ -178,12 +186,14 @@ fn perform(
 }
 
 fn pass_time(
-    time: Res<Time>,
+    now: (Res<Time>, Res<Me>),
     mut homeland: ResMut<Homeland>,
     mut untended: Local<f32>,
     mut wild: MessageWriter<WildChanged>,
 ) {
+    let (time, me) = now;
     homeland.0.clock.pass(time.delta_secs());
+    homeland.0.work(time.delta_secs(), &[me.body.feet]);
     *untended += time.delta_secs();
     if *untended >= 1.0 {
         let back = homeland.0.tend(*untended);

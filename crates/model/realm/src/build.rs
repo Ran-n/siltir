@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.334286
-+ Revised: 	2026/12/27 23:27:29.025584
++ Revised: 	2026/12/28 00:20:41.443115
 */
 
 //! Building and taking down, and what each piece costs.
@@ -34,6 +34,7 @@ pub fn cost(piece: Piece) -> Vec<(Good, u32)> {
         }
         Piece::Fence => find(Find::Wood, 1),
         Piece::Door | Piece::Chest => find(Find::Wood, 4),
+        Piece::Hopper => find(Find::Wood, 5),
         Piece::Ladder => find(Find::Stick, 2),
         Piece::Torch => vec![(Good::Find(Find::Stick), 1), (Good::Find(Find::Grass), 1)],
     }
@@ -139,7 +140,7 @@ impl Realm {
             return Outcome { news: Some(News::NoRoom), ..Outcome::default() };
         }
         if let Err((good, amount)) = own.pay(&cost(piece)) {
-            let amount = if matches!(good, Good::Earth(_)) { amount / SPADE } else { amount };
+            let amount = amount / good.one();
             return Outcome { news: Some(News::Missing { good, amount }), ..Outcome::default() };
         }
         // Whatever small stood there goes into the bag.

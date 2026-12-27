@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:17.133190
-+ Revised: 	2026/12/27 19:49:17.133190
++ Revised: 	2026/12/28 00:20:42.458389
 */
 
 //! The shape of each crop as it grows.
@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 use siltir_farming::Crop;
 use siltir_ui_shared::shape::{Limb, Shape};
-use siltir_ui_shared::{Dice, Look, paint};
+use siltir_ui_shared::{Dice, Look, goods, paint};
 
 /// The three looks of a plant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -197,12 +197,7 @@ fn cabbage_head(shape: &mut Shape, dice: &mut Dice, (middle, brush): (Vec3, Brus
         leaf(shape, middle, reach, (0.1, outer * dice.between(0.8, 1.05)));
     }
     if ripe {
-        let radii = Vec3::new(0.125, 0.115, 0.125);
-        shape.ball((middle + Vec3::Y * 0.11, radii), 22, |way| {
-            // Pale veins fan out from the foot of the head.
-            let vein = (way.z.atan2(way.x) * 11.0 + way.y * 3.0).sin().abs().powi(9);
-            own * (0.85 + 0.25 * way.y + 0.55 * vein * (1.0 - way.y * 0.5))
-        });
+        goods::cabbage(shape, middle + Vec3::Y * 0.11, own);
     }
 }
 
@@ -221,24 +216,7 @@ fn pumpkin(shape: &mut Shape, dice: &mut Dice, brush: Brush) {
         return;
     }
     let middle = Vec3::new(0.06, 0.17, 0.04);
-    let mut fruit = Shape::default();
-    fruit.ball((Vec3::ZERO, Vec3::new(0.24, 0.18, 0.24)), 40, |way| {
-        let rib = (way.z.atan2(way.x) * 9.0).cos();
-        own * (0.78 + 0.24 * rib + 0.1 * siltir_world::noise::space(4, way * 9.0))
-    });
-    fruit.bend(|at| {
-        let rib = (at.z.atan2(at.x) * 9.0).cos() * 0.05 + 0.97;
-        let dent = 1.0 - 0.3 * (1.0 - (at.xz().length() / 0.24)).max(0.0).powi(3);
-        Vec3::new(at.x * rib, at.y * dent, at.z * rib)
-    });
-    shape.add(&fruit, &Transform::from_translation(middle));
-    let stalk = Limb {
-        from: middle + Vec3::Y * 0.1,
-        to: middle + Vec3::new(0.03, 0.23, 0.02),
-        thick: 0.026,
-        thin: 0.018,
-    };
-    shape.limb(stalk, 7, paint(0x006E_7038));
+    shape.add(&goods::pumpkin(own, 40), &Transform::from_translation(middle));
 }
 
 fn duskbell(shape: &mut Shape, dice: &mut Dice, brush: Brush) {

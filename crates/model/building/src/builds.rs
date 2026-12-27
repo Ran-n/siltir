@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:49.740096
-+ Revised: 	2026/12/27 23:27:28.713434
++ Revised: 	2026/12/28 00:20:40.935414
 */
 
 //! Everything built in one world.
@@ -106,6 +106,16 @@ pub struct Builds(BTreeMap<Place, Built>);
 /// The highest piece, in half metres.
 const TALLEST: i32 = 4;
 
+/// The parts of a hopper: four walls round its mouth, the funnel under them and the spout.
+const HOPPER: [[Vec3; 2]; 6] = [
+    [Vec3::new(-0.5, 0.5, -0.5), Vec3::new(-0.4, 1.0, 0.5)],
+    [Vec3::new(0.4, 0.5, -0.5), Vec3::new(0.5, 1.0, 0.5)],
+    [Vec3::new(-0.4, 0.5, -0.5), Vec3::new(0.4, 1.0, -0.4)],
+    [Vec3::new(-0.4, 0.5, 0.4), Vec3::new(0.4, 1.0, 0.5)],
+    [Vec3::new(-0.3, 0.3, -0.3), Vec3::new(0.3, 0.5, 0.3)],
+    [Vec3::new(-0.13, 0.0, -0.13), Vec3::new(0.13, 0.3, 0.13)],
+];
+
 impl Builds {
     /// The piece that fills a place, with its lowest place.
     #[must_use]
@@ -180,6 +190,7 @@ impl Builds {
             Piece::Door => vec![part(Vec3::new(-0.5, 0.0, 0.32), Vec3::new(0.5, 2.0, 0.5))],
             Piece::Ladder => vec![part(Vec3::new(-0.4, 0.0, -0.5), Vec3::new(0.4, 1.0, -0.4))],
             Piece::Chest => vec![part(Vec3::new(-0.45, 0.0, -0.36), Vec3::new(0.45, 0.72, 0.36))],
+            Piece::Hopper => HOPPER.map(|[low, high]| part(low, high)).to_vec(),
             Piece::Torch => vec![part(Vec3::new(-0.07, 0.0, -0.07), Vec3::new(0.07, 0.7, 0.07))],
         }
     }
@@ -206,7 +217,9 @@ impl Builds {
             let beside = self.holding(place.beside(*side));
             beside.is_some_and(|(_, built)| match built.piece {
                 Piece::Fence | Piece::Door | Piece::Plain(Form::Block, _) => true,
-                Piece::Plain(..) | Piece::Ladder | Piece::Torch | Piece::Chest => false,
+                Piece::Plain(..) | Piece::Ladder | Piece::Torch | Piece::Chest | Piece::Hopper => {
+                    false
+                }
             })
         })
     }
@@ -256,17 +269,8 @@ impl Builds {
             }
             let (place, built, part) =
                 near.iter().find(|(_, _, part)| part.distance(point) <= 0.0)?;
-            let out = outward(part, point, way);
+            let out = part.outward(point).unwrap_or(-way);
             Some(Hit { place: *place, built: *built, point, out })
         })
     }
-}
-
-/// The way out of a part at a point just inside it, on the side a line came from.
-fn outward(part: &Part, point: Vec3, way: Vec3) -> Vec3 {
-    const TINY: f32 = 0.002;
-    let across =
-        |axis: Vec3| part.distance(point + axis * TINY) - part.distance(point - axis * TINY);
-    let out = Vec3::new(across(Vec3::X), across(Vec3::Y), across(Vec3::Z));
-    out.normalize_or(-way)
 }

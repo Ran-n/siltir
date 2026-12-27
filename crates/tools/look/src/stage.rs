@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/27 23:27:29.530095
++ Revised: 	2026/12/28 00:20:42.377211
 */
 
 //! Sets each scene, waits for the land and takes the picture.
@@ -13,13 +13,13 @@ use bevy::camera::RenderTarget;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use siltir_building::Piece;
+use siltir_building::{Piece, Place};
 use siltir_farming::{Crop, Plant, Plot, PlotPos};
 use siltir_heredity::{Chance, Heritage};
 use siltir_language::Language;
 use siltir_realm::clock::DAY;
 use siltir_realm::wilds::column_of;
-use siltir_realm::{Deed, Find};
+use siltir_realm::{Belongings, Deed, Find, Good};
 use siltir_ui_animals::sheep::sheep;
 use siltir_ui_player::{Eye, keys::Wish};
 use siltir_ui_screen::theme::Theme;
@@ -322,6 +322,12 @@ impl Props<'_, '_> {
         if scene.lay {
             self.lay_things();
         }
+        if scene.loose {
+            self.drop_things();
+        }
+        if scene.chute {
+            self.build_chute();
+        }
     }
 
     fn fill_bag(&mut self) {
@@ -357,6 +363,38 @@ impl Props<'_, '_> {
             if let Some(at) = at {
                 self.asked.write(Do(Deed::Lay(at, find)));
             }
+        }
+    }
+
+    /// One of every kind, and heaps of a few of them.
+    fn drop_things(&mut self) {
+        for (number, good) in (0_u8..).zip(Good::every()) {
+            let (row, column) = (f32::from(number / 7), f32::from(number % 7));
+            let at = self.ahead(2.0 + row * 0.8, (column - 3.0) * 0.6) + Vec3::Y * 1.2;
+            let count = if number % 4 == 3 { 20 } else { 1 };
+            self.let_go(good, count, at);
+        }
+    }
+
+    fn let_go(&mut self, good: Good, count: u32, at: Vec3) {
+        self.fill_bag();
+        let mut one = Belongings::default();
+        self.me.belongings.hand_over(&mut one, (good, count * good.one()), None);
+        self.homeland.0.loose.restore(one, at);
+    }
+
+    fn build_chute(&mut self) {
+        let realm = &mut self.homeland.0;
+        house::build_chute(realm, self.me.body.feet);
+        self.look_again.write(WildChanged(columns_near(self.me.body.feet)));
+        self.homeland.0.builds.iter().for_each(|(place, _)| {
+            self.built.write(BuiltChanged(place));
+        });
+        let top = Place::at(self.me.body.feet + Vec3::new(0.0, 0.3, -7.0)).up(9).foot();
+        let kinds = Good::every().filter(|good| matches!(good, Good::Crop(_) | Good::Find(_)));
+        for (number, good) in (0_u8..).zip(kinds) {
+            let aside = f32::from(number % 3) - 1.0;
+            self.let_go(good, 1, top + Vec3::new(aside * 0.25, f32::from(number) * 1.5, 0.0));
         }
     }
 

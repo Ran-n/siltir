@@ -19,6 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added building with blocks, slabs, stairs and roofs of wood and stone, fences, doors, ladders and torches, each of
   which gives back exactly what it cost.
 - Added chests that hold 1,728 things.
+- Added throwing things with Q, and picking them up by walking over them. Loose things roll down slopes, roofs and
+  stairs, and join when they come to lie together.
+- Added a current to rivers, which carries off whatever grew. Earth, ore and pebbles sink.
+- Added hoppers, which take in what falls into them or lies in a chest above, and pass it on to the chest or hopper
+  below, or drop it.
 - Added stepping onto low things without a jump.
 - Added a belt of nine places and a bag, opened with E, to choose what goes on it.
 - Added putting flowers, grass, mushrooms, sticks and pebbles back on the ground.

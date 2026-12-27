@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.134516
-+ Revised: 	2026/12/27 19:49:21.134516
++ Revised: 	2026/12/28 00:20:42.650109
 */
 
 //! The player on the screen: keys and mouse, the camera, the farmer and the tool in hand.
@@ -12,6 +12,7 @@ pub mod farmer;
 pub mod figure;
 pub mod keys;
 pub mod obstacles;
+pub mod reach;
 pub mod tools;
 pub mod walk;
 pub mod work;
@@ -42,6 +43,7 @@ impl Plugin for PlayerPlugin {
         camera::build(app);
         aim::build(app);
         work::build(app);
+        reach::build(app);
         farmer::build(app);
         tools::build(app);
     }

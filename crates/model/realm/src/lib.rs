@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.577423
-+ Revised: 	2026/12/27 23:27:29.174237
++ Revised: 	2026/12/28 00:20:41.757151
 */
 
 //! Everything one world holds, and the only way to change it.
@@ -17,7 +17,10 @@ pub mod clock;
 pub mod deed;
 pub mod finds;
 pub mod goods;
+pub mod hopper;
 pub mod laid;
+pub mod loose;
+pub mod standing;
 pub mod taken;
 pub mod wilds;
 
@@ -29,4 +32,6 @@ pub use deed::{Deed, Edge, News, Outcome, Realm};
 pub use finds::Find;
 pub use goods::Good;
 pub use laid::Laid;
+pub use loose::{Loose, Pile};
+pub use standing::Standing;
 pub use taken::Taken;

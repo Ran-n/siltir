@@ -25,6 +25,8 @@ you.
 - **Land without blocks.** Hills, rivers, cliffs and caves are smooth, and you can dig, heap up and level all of it.
 - **Every spadeful counts.** One spadeful is always one earth. Put it back and the hole is gone.
 - **Nothing is only scenery.** Pick any flower or mushroom, cut the tall grass, fell the trees, break the rocks.
+- **Things move by themselves.** What you let go of rolls downhill, floats down rivers and falls into hoppers that fill
+  your chests. What to make of that is up to you.
 - **Two looks.** Realistic or cartoon: switch whenever you like, the world stays the same.
 - **Crops with parents.** Ripe neighbours cross. Keep the best seeds and breed for bigger harvests, faster growth,
   hardiness or colour.
@@ -56,7 +58,8 @@ you.
 | Right button | Use what you hold: put it down, level, till, water, sow |
 | Middle button | Take what goes with the thing you look at |
 | 1 to 9, mouse wheel | Choose one of the nine things on your belt |
-| Right button on a door or chest | Open it. Sneak to build against it instead |
+| Right button on a door, chest or hopper | Open it. Sneak to build against it instead |
+| Q, Ctrl and Q | Throw one of what you hold, or all of it. Walk over things on the ground to pick them up |
 | E | Open or close the bag, to choose what goes on the belt |
 | F1, F2, F5, F11 | Hide the texts, save a picture, change the view, full screen |
 | Esc | Pause: look, language, save and leave |

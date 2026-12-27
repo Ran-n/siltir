@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.469324
-+ Revised: 	2026/12/27 23:27:29.427182
++ Revised: 	2026/12/28 00:20:42.238630
 */
 
 //! A small house, to look at every piece in one picture.
@@ -54,4 +54,29 @@ pub fn build(realm: &mut Realm, near: Vec3) {
     }
     put(-2, 0, 7, (Piece::Chest, 0));
     (0..3).for_each(|level| put(-1, level * 2, 2, (Piece::Ladder, 3)));
+}
+
+/// Builds a slope some metres north of a place that comes down towards it, with a hopper over a
+/// chest at its foot.
+pub fn build_chute(realm: &mut Realm, near: Vec3) {
+    let top = Place::at(near + Vec3::new(0.0, 0.3, -7.0));
+    let mut put = |x: i32, y: i32, z: i32, (piece, turn): (Piece, u8)| {
+        let place = Place { x: top.x + x, y: top.y + y, z: top.z + z };
+        realm.builds.put(place, Built { piece, turn, open: false });
+    };
+    for step in 0..3 {
+        let high = 8 - step * 2;
+        put(0, high - 2, step, (plain(Form::Roof, Matter::Stone), 0));
+        (0..high / 2 - 1).for_each(|level| {
+            put(0, level * 2, step, (plain(Form::Block, Matter::Wood), 0));
+        });
+        for x in [-1, 1] {
+            (0..high / 2).for_each(|level| put(x, level * 2, step, (Piece::Fence, 0)));
+        }
+    }
+    put(0, 0, 3, (Piece::Chest, 0));
+    put(0, 2, 3, (Piece::Hopper, 0));
+    for (x, z) in [(-1, 3), (1, 3), (0, 4)] {
+        put(x, 2, z, (Piece::Fence, 0));
+    }
 }

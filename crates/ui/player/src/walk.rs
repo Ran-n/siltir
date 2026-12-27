@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.465497
-+ Revised: 	2026/12/27 22:49:19.543757
++ Revised: 	2026/12/28 00:20:43.194344
 */
 
 //! Moves the player's body in small even steps, whatever the speed of the screen.
 
 use crate::keys::Wish;
-use crate::obstacles::{Obstacles, Standing};
+use crate::obstacles::Obstacles;
 use bevy::prelude::*;
+use siltir_realm::Standing;
 use siltir_ui_shared::style::renewed;
 use siltir_ui_shared::{Homeland, Me, world_goes_on};
 
@@ -37,6 +38,6 @@ fn walk(
 ) {
     let (me, footprint) = (&mut *moved.0, &mut *moved.1);
     footprint.0 = Some(me.body.feet);
-    let standing = Standing::around(me.body.feet, &homeland.0, &around.0);
+    let standing = Standing::around(me.body.feet, &homeland.0, &around.0.things);
     me.body.step(&standing, (me.gaze.heading(), around.1.0), time.delta_secs());
 }

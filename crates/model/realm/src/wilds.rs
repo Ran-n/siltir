@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.763134
-+ Revised: 	2026/12/27 22:49:18.686836
++ Revised: 	2026/12/28 00:20:41.836767
 */
 
 //! What grows and lies on the land by itself, and how a player gets it.
@@ -125,6 +125,7 @@ impl Realm {
 
     fn bring_down(&mut self, thing: &Thing, own: &mut Belongings) -> News {
         self.taken.fell(thing.spot);
+        self.loose.stir(thing.at);
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "small")]
         let amount = |each: f32| (each * thing.size).round().max(1.0) as u32;
         if thing.kind == Kind::Rock {

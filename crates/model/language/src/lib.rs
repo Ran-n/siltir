@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/27 23:27:28.971246
++ Revised: 	2026/12/28 00:20:41.285682
 */
 
 //! Every text of the game, in every language.
@@ -112,6 +112,8 @@ pub enum Text {
     Chest,
     HelpChest,
     ChestFull,
+    Hopper,
+    HelpHopper,
     PressToOpen,
     FullBy,
     WoodBlock,
@@ -172,7 +174,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 108] = [
+    pub const ALL: [Self; 110] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -225,6 +227,8 @@ impl Text {
         Self::Chest,
         Self::HelpChest,
         Self::ChestFull,
+        Self::Hopper,
+        Self::HelpHopper,
         Self::PressToOpen,
         Self::FullBy,
         Self::WoodBlock,

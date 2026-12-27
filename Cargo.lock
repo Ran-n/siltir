@@ -5029,6 +5029,7 @@ dependencies = [
  "siltir-storage",
  "siltir-ui-building",
  "siltir-ui-farming",
+ "siltir-ui-goods",
  "siltir-ui-land",
  "siltir-ui-nature",
  "siltir-ui-player",
@@ -5106,6 +5107,7 @@ dependencies = [
  "siltir-building",
  "siltir-farming",
  "siltir-heredity",
+ "siltir-player",
  "siltir-world",
 ]
 
@@ -5162,6 +5164,16 @@ dependencies = [
  "bevy",
  "siltir-farming",
  "siltir-heredity",
+ "siltir-ui-shared",
+ "siltir-world",
+]
+
+[[package]]
+name = "siltir-ui-goods"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "siltir-realm",
  "siltir-ui-shared",
  "siltir-world",
 ]

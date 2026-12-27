@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.385684
-+ Revised: 	2026/12/27 23:27:29.277167
++ Revised: 	2026/12/28 00:20:41.986196
 */
 
 //! The `world.json` file.
@@ -19,8 +19,9 @@ use siltir_world::{Ground, WorldSeed};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// Format 2 added what players put down and built, and what is on the belt.
-const FORMAT: u32 = 2;
+/// Format 2 added what players put down, built and stored, and what is on the belt. Format 3 added
+/// what lies loose, and hoppers.
+const FORMAT: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct Record {
@@ -43,6 +44,8 @@ struct Record {
     builds: Vec<PieceRecord>,
     #[serde(default)]
     chests: Vec<ChestRecord>,
+    #[serde(default)]
+    loose: Vec<LooseRecord>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -73,6 +76,12 @@ struct ChestRecord {
 }
 
 #[derive(Serialize, Deserialize)]
+struct LooseRecord {
+    at: [f32; 3],
+    inside: GoodsRecord,
+}
+
+#[derive(Serialize, Deserialize)]
 struct PlotRecord {
     #[serde(flatten)]
     pos: PlotPos,
@@ -97,6 +106,17 @@ struct FormatOnly {
 struct Heading {
     name: String,
     clock: Clock,
+}
+
+impl PlayerRecord {
+    fn of(saved: &Saved) -> Self {
+        Self {
+            feet: saved.feet.to_array(),
+            gaze: saved.gaze,
+            belt: saved.belt,
+            own: GoodsRecord::of(&saved.belongings),
+        }
+    }
 }
 
 impl GoodsRecord {
@@ -131,12 +151,7 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
         seed: saved.realm.land.seed().0.to_string(),
         clock: saved.realm.clock,
         chance: saved.realm.chance,
-        player: PlayerRecord {
-            feet: saved.feet.to_array(),
-            gaze: saved.gaze,
-            belt: saved.belt,
-            own: GoodsRecord::of(&saved.belongings),
-        },
+        player: PlayerRecord::of(saved),
         plots: saved
             .realm
             .field
@@ -150,6 +165,15 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
             .chests
             .iter()
             .map(|(place, inside)| ChestRecord { place, inside: GoodsRecord::of(inside) })
+            .collect(),
+        loose: saved
+            .realm
+            .loose
+            .iter()
+            .map(|(_, pile)| LooseRecord {
+                at: pile.at.to_array(),
+                inside: GoodsRecord::of(pile.inside()),
+            })
             .collect(),
         builds: saved
             .realm
@@ -196,6 +220,9 @@ pub fn read(text: &str) -> Result<Saved, SaveError> {
     let player = record.player;
     for chest in record.chests {
         realm.chests.restore(chest.place, chest.inside.read()?);
+    }
+    for pile in record.loose {
+        realm.loose.restore(pile.inside.read()?, Vec3::from_array(pile.at));
     }
     let own = player.own.read()?;
     let feet = Vec3::from_array(player.feet);

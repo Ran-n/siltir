@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:11.091389
-+ Revised: 	2026/12/27 19:49:11.091389
++ Revised: 	2026/12/28 00:20:42.144215
 */
 
 //! The shape of the land seen from above: hills, mountains, rivers and climate.
@@ -12,6 +12,9 @@ use glam::Vec2;
 
 /// The height of every river and lake.
 pub const WATER_LEVEL: f32 = 0.0;
+
+/// How fast the middle of a river runs, in metres a second.
+const FLOW: f32 = 1.4;
 
 /// The land at one place on the map, before caves and before anyone dug.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,8 +80,28 @@ impl Landforms {
 
     /// How much a place is river bed: 1 in the middle, 0 past the banks.
     fn river(&self, place: Vec2) -> f32 {
+        1.0 - ramp(self.beside_river(place).abs(), 0.012, 0.075)
+    }
+
+    /// Zero along the middle of every river, below it on one side and above it on the other.
+    fn beside_river(&self, place: Vec2) -> f32 {
         let bend = plane(self.detail, place / 60.0) * 0.016;
-        let middle = (layered(self.rivers, place / 560.0, 2) + bend).abs();
-        1.0 - ramp(middle, 0.012, 0.075)
+        layered(self.rivers, place / 560.0, 2) + bend
+    }
+
+    /// Which way the water runs at a place, in metres a second. Lakes stand still.
+    ///
+    /// The higher side is always on the same hand, so a river never turns against itself.
+    #[must_use]
+    pub fn current(&self, place: Vec2) -> Vec2 {
+        const STEP: f32 = 1.5;
+        let strength = self.river(place);
+        if strength <= 0.0 {
+            return Vec2::ZERO;
+        }
+        let rise = |way: Vec2| {
+            self.beside_river(place + way * STEP) - self.beside_river(place - way * STEP)
+        };
+        Vec2::new(rise(Vec2::X), rise(Vec2::Y)).normalize_or_zero().perp() * strength * FLOW
     }
 }

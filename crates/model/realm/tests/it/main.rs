@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.858919
-+ Revised: 	2026/12/27 23:27:29.226105
++ Revised: 	2026/12/28 00:20:41.917048
 */
 
 //! Tests of deeds on real land.
@@ -9,6 +9,7 @@
 mod build;
 mod chests;
 mod laid;
+mod loose;
 mod wilds;
 
 use glam::Vec3;

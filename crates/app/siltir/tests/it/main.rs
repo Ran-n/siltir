@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/27 23:27:28.653711
++ Revised: 	2026/12/28 00:20:40.872921
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -123,12 +123,8 @@ fn mouse(app: &mut App, button: MouseButton, state: ButtonState) {
 }
 
 fn click(app: &mut App, button: MouseButton) {
-    let bag = |app: &App| app.world().resource::<Me>().belongings.bag.clone();
-    eprintln!("PROBE before {:?}", bag(app));
     mouse(app, button, ButtonState::Pressed);
-    eprintln!("PROBE down {:?} {:?}", bag(app), app.world().resource::<siltir_ui_shared::Aim>().0);
     mouse(app, button, ButtonState::Released);
-    eprintln!("PROBE up {:?} {:?}", bag(app), app.world().resource::<Hand>().ground);
 }
 
 #[test]
@@ -341,4 +337,40 @@ fn a_chest_opens_and_takes_what_is_clicked() {
     key(&mut app, KeyCode::KeyE, ButtonState::Pressed);
     (0..2).for_each(|_| app.update());
     assert_eq!(app.world().resource::<OpenChest>().0, None, "E closes it");
+}
+
+#[test]
+fn what_is_thrown_lies_on_the_ground_and_is_picked_up_by_walking() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Throw".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let poppies = Good::Find(Find::Poppy);
+    app.world_mut().resource_mut::<Me>().belongings.keep(Find::Poppy, 5);
+    app.world_mut().resource_mut::<Hand>().belt.take(Tool::Find(Find::Poppy));
+    let state = |app: &App| {
+        let loose = &app.world().resource::<Homeland>().0.loose;
+        let lying: u32 = loose.iter().map(|(_, pile)| pile.amount()).sum();
+        (app.world().resource::<Me>().belongings.whole(poppies), lying)
+    };
+    key(&mut app, KeyCode::KeyQ, ButtonState::Pressed);
+    app.update();
+    assert_eq!(state(&app), (4, 1));
+    key(&mut app, KeyCode::KeyQ, ButtonState::Released);
+    key(&mut app, KeyCode::ControlLeft, ButtonState::Pressed);
+    key(&mut app, KeyCode::KeyQ, ButtonState::Pressed);
+    app.update();
+    assert_eq!(state(&app), (0, 5));
+    key(&mut app, KeyCode::ControlLeft, ButtonState::Released);
+
+    // The player goes to where they lie, as soon as they do.
+    let since = Instant::now();
+    while state(&app) != (5, 0) {
+        assert!(since.elapsed() < Duration::from_secs(30), "they are never picked up");
+        let first = app.world().resource::<Homeland>().0.loose.iter().next();
+        if let Some(at) = first.map(|(_, pile)| pile.at) {
+            app.world_mut().resource_mut::<Me>().body.feet = at;
+        }
+        app.update();
+    }
 }

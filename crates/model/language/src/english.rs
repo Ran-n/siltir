@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/27 23:27:28.868342
++ Revised: 	2026/12/28 00:20:41.144115
 */
 
 //! The English texts.
@@ -56,7 +56,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::LanguageName => "Language",
         Text::SaveAndLeave => "Save and leave",
         Text::Controls => {
-            "WASD to walk, Ctrl or W twice to run, Shift to sneak, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
+            "WASD to walk, Ctrl or W twice to run, Shift to sneak, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nQ throws what you hold, Ctrl and Q all of it; walk over things on the ground to pick them up\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
         }
         Text::GrowingTheWorld => "Growing the world…",
         Text::Axe => "Axe",
@@ -87,9 +87,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::PressToSwing => "Right button opens and closes it",
         Text::Chest => "Chest",
         Text::HelpChest => {
-            "Click a thing to move all of it, or hold Shift to move one. E closes the chest"
+            "Click a thing to move all of it, or hold Shift to move one. Q throws it out, and E closes this"
         }
-        Text::ChestFull => "The chest is full",
+        Text::ChestFull => "There is no more room in it",
+        Text::Hopper => "Hopper",
+        Text::HelpHopper => {
+            "Over a chest, it puts away what falls in. Under a chest, it empties it bit by bit"
+        }
         Text::PressToOpen => "Right button opens it",
         Text::FullBy => "{things} of {room}",
         Text::Wood => "Wood",

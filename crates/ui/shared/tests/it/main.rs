@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.686392
-+ Revised: 	2026/12/27 22:49:20.186416
++ Revised: 	2026/12/28 00:20:44.034180
 */
 
 //! Tests of the shared parts that need no screen.
 
 use bevy::prelude::*;
 use siltir_building::{Face, Piece};
+use siltir_realm::Good;
 use siltir_ui_shared::canvas::Canvas;
+use siltir_ui_shared::goods::good_shape;
 use siltir_ui_shared::pieces::{Setting, piece_shape};
 use siltir_ui_shared::sculpt::{Lump, Sculpture};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
@@ -130,6 +132,19 @@ fn every_piece_has_a_shape_in_both_looks_that_stays_in_its_place() {
         let high = 0.5 * piece.height() as f32;
         for [x, y, z] in places.expect("it has corners") {
             assert!(x.abs() < 0.54 && z.abs() < 0.58 && (-0.07..high + 0.12).contains(y));
+        }
+    }
+}
+
+#[test]
+fn everything_that_can_be_carried_has_a_shape_of_its_size_in_both_looks() {
+    for (good, look) in Good::every().flat_map(|good| Look::ALL.map(|look| (good, look))) {
+        let shape = good_shape(good, look);
+        assert!((50..5000).contains(&shape.triangles()), "{good:?}: {}", shape.triangles());
+        let mesh = shape.worked();
+        let places = mesh.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|all| all.as_float3());
+        for at in places.expect("it has corners") {
+            assert!(Vec3::from_array(*at).length() < 0.42, "{good:?} reaches {at:?}");
         }
     }
 }

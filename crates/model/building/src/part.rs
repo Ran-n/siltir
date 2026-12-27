@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 22:20:50.058612
-+ Revised: 	2026/12/27 22:49:20.375149
++ Revised: 	2026/12/28 00:20:40.997027
 */
 
 //! The solid parts that pieces are made of, to bump into and to aim at.
@@ -39,5 +39,14 @@ impl Part {
         // The front is towards +Z, and the slope rises towards the back.
         let slope = Vec3::new(0.0, self.half.z, self.half.y).normalize();
         whole.max(at.dot(slope))
+    }
+
+    /// The way out at a point. There is none in the very middle.
+    #[must_use]
+    pub fn outward(&self, point: Vec3) -> Option<Vec3> {
+        const TINY: f32 = 0.002;
+        let across =
+            |axis: Vec3| self.distance(point + axis * TINY) - self.distance(point - axis * TINY);
+        Vec3::new(across(Vec3::X), across(Vec3::Y), across(Vec3::Z)).try_normalize()
     }
 }

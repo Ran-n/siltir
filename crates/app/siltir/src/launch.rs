@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.028004
-+ Revised: 	2026/12/27 22:49:18.050408
++ Revised: 	2026/12/28 00:20:40.612208
 */
 
 //! Starts a game: on the start screen, or straight in a world.
@@ -18,6 +18,7 @@ use siltir_save::Saved;
 use siltir_storage::{Settings, Storage, system_language};
 use siltir_ui_building::BuildingPlugin;
 use siltir_ui_farming::FarmingPlugin;
+use siltir_ui_goods::GoodsPlugin;
 use siltir_ui_land::LandPlugin;
 use siltir_ui_nature::NaturePlugin;
 use siltir_ui_player::PlayerPlugin;
@@ -79,6 +80,7 @@ pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
         PlayerPlugin,
         FarmingPlugin,
         BuildingPlugin,
+        GoodsPlugin,
         ScreenPlugin,
         KeeperPlugin,
         WindowPlugin,

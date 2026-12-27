@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.995359
-+ Revised: 	2026/12/27 22:49:19.306710
++ Revised: 	2026/12/28 00:20:42.547855
 */
 
 //! Finds what the player looks at, ground or plant, and marks it.
 
 use crate::Step;
 use crate::camera::Eye;
-use crate::obstacles::{Obstacles, density_of};
+use crate::obstacles::Obstacles;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use siltir_farming::PlotPos;
 use siltir_player::body::EYES;
 use siltir_realm::Realm;
+use siltir_realm::standing::density_of;
 use siltir_ui_shared::{Aim, Aimed, Caught, Hand, Homeland, Me, Stage, Tool};
 use siltir_world::scatter::Thing;
 use siltir_world::{CELL, Land, Wild, WildKind};

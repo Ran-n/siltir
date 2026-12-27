@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:05.581498
-#+ Revised: 	2026/12/27 22:49:18.002414
+#+ Revised: 	2026/12/28 00:20:40.552242
 # ------------------------------------------------------------------------------
 
 [package]
@@ -27,6 +27,7 @@ siltir-realm = { workspace = true }
 siltir-save = { workspace = true }
 siltir-storage = { workspace = true }
 siltir-ui-building = { workspace = true }
+siltir-ui-goods = { workspace = true }
 siltir-ui-farming = { workspace = true }
 siltir-ui-land = { workspace = true }
 siltir-ui-nature = { workspace = true }

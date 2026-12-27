@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.439640
-+ Revised: 	2026/12/27 23:27:29.476805
++ Revised: 	2026/12/28 00:20:42.312727
 */
 
 //! What to take pictures of.
@@ -65,6 +65,10 @@ pub struct Scene {
     pub house: bool,
     /// Opens the chest of that house. It needs `bag` as well.
     pub chest: bool,
+    /// Lets one of everything lie loose in front of the player.
+    pub loose: bool,
+    /// Builds a roof that everything thrown on it rolls down, into a hopper over a chest.
+    pub chute: bool,
     /// A piece to hold, by its number in the bag from 1.
     pub piece: Option<usize>,
     /// Something found to hold, by its name in a save.

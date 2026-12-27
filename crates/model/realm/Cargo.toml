@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:09.122377
-#+ Revised: 	2026/12/27 22:49:18.391606
+#+ Revised: 	2026/12/28 00:20:41.360622
 # ------------------------------------------------------------------------------
 
 [package]
@@ -22,6 +22,7 @@ glam = { workspace = true }
 serde = { workspace = true }
 siltir-building = { workspace = true }
 siltir-heredity = { workspace = true }
+siltir-player = { workspace = true }
 siltir-farming = { workspace = true }
 siltir-world = { workspace = true }
 

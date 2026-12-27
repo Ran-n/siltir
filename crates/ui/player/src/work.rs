@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.545083
-+ Revised: 	2026/12/27 23:27:29.734903
++ Revised: 	2026/12/28 00:20:43.276300
 */
 
 //! Uses the tool in hand where the player aims.
@@ -11,6 +11,7 @@ use crate::keys::{Wish, next_ground};
 use bevy::prelude::*;
 use siltir_building::Piece;
 use siltir_farming::{Plot, PlotPos};
+use siltir_realm::chests::room_of;
 use siltir_realm::{Deed, Edge, Find, Good};
 use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, OpenChest, Stage, Tool};
 use siltir_world::{CELL, CellPos, Ground};
@@ -93,11 +94,11 @@ impl Hands<'_> {
         }
     }
 
-    /// Opens the chest in sight, if there is one. Whoever sneaks builds against it instead, as with
+    /// Opens the chest or hopper in sight, if there is one. Whoever sneaks builds against it instead, as with
     /// doors.
     fn open(&mut self, aimed: Aimed) -> bool {
         let Some(Caught::Built(hit)) = aimed.caught else { return false };
-        if hit.built.piece != Piece::Chest || self.wish.0.sneak {
+        if room_of(hit.built.piece).is_none() || self.wish.0.sneak {
             return false;
         }
         self.chest.0 = Some(hit.place);

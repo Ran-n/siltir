@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/27 23:27:29.983919
++ Revised: 	2026/12/28 00:20:43.638460
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
@@ -14,6 +14,7 @@ use siltir_building::Piece;
 use siltir_farming::{Feeling, Plot, PlotPos};
 use siltir_language::Text as Words;
 use siltir_realm::Find;
+use siltir_realm::chests::room_of;
 use siltir_ui_shared::{Aim, Caught, Homeland, Me, Speech, Stage, world_is_open};
 use siltir_world::scatter::Kind;
 
@@ -161,7 +162,7 @@ fn tell_plant(
 }
 
 const fn can_be_used(piece: Piece) -> bool {
-    matches!(piece, Piece::Door | Piece::Chest)
+    matches!(piece, Piece::Door | Piece::Chest | Piece::Hopper)
 }
 
 /// The name of something wild, and how to get it.
@@ -171,7 +172,9 @@ fn name_wild(speech: Speech, caught: Caught) -> String {
         Caught::Large(thing) if thing.kind.is_tree() => (tree_name(thing.kind), Words::FellWithAxe),
         Caught::Large(_) => (Words::Rock, Words::StrikeToBreak),
         Caught::Built(hit) if hit.built.piece == Piece::Door => (Words::Door, Words::PressToSwing),
-        Caught::Built(hit) if hit.built.piece == Piece::Chest => (Words::Chest, Words::PressToOpen),
+        Caught::Built(hit) if room_of(hit.built.piece).is_some() => {
+            (piece_name(hit.built.piece), Words::PressToOpen)
+        }
         Caught::Built(hit) => (piece_name(hit.built.piece), Words::PressToTake),
     };
     format!("{}\n{}", speech.say(name), speech.say(how))

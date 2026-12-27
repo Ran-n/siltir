@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.494729
-+ Revised: 	2026/12/27 22:49:20.138759
++ Revised: 	2026/12/28 00:20:43.970131
 */
 
 //! What the player holds.
@@ -45,6 +45,14 @@ impl Hand {
             _ => self.uses(tool).map(|good| own.whole(good)),
         }
     }
+}
+
+/// How much of something the throwing key asks to throw: one, or all of it with Ctrl.
+#[must_use]
+pub fn thrown_amount(keys: &ButtonInput<KeyCode>, good: Good) -> Option<u32> {
+    let all = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    let amount = if all { u32::MAX } else { good.one() };
+    keys.just_pressed(KeyCode::KeyQ).then_some(amount)
 }
 
 /// The place on the belt whose key was just pressed, from 0.

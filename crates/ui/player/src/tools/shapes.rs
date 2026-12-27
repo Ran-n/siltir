@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.385190
-+ Revised: 	2026/12/27 23:27:29.685119
++ Revised: 	2026/12/28 00:20:43.113706
 */
 
 //! The shapes of the tools.
@@ -9,6 +9,7 @@
 use bevy::prelude::*;
 use siltir_building::{Face, Piece};
 use siltir_realm::Find;
+use siltir_ui_shared::goods::pouch;
 use siltir_ui_shared::pieces::{FLAME, Setting, flame, piece_shape};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
 use siltir_ui_shared::small::{Sketch, draw};
@@ -17,7 +18,6 @@ use siltir_world::Wild;
 
 const WOOD: u32 = 0x00A8_7A48;
 const STEEL: u32 = 0x00A4_AAB0;
-const CLOTH: u32 = 0x00C8_A874;
 
 /// The shape of a tool. The hand holds it at the origin and its working end points down.
 pub fn shape_of(tool: Tool, look: Look) -> Shape {
@@ -32,7 +32,7 @@ pub fn shape_of(tool: Tool, look: Look) -> Shape {
         Tool::Hoe => hoe(&mut shape),
         Tool::WateringCan => can(&mut shape),
         Tool::Axe => axe(&mut shape),
-        Tool::Seeds(_) => pouch(&mut shape),
+        Tool::Seeds(_) => pouch(&mut shape, look),
         Tool::Find(find) => found(&mut shape, find, look),
         Tool::Piece(piece) => {
             let setting = Setting { look, number: 3, joins: vec![Face::East, Face::West] };
@@ -219,16 +219,4 @@ fn can(shape: &mut Shape) {
         Vec3::new(0.0, -0.05, -0.1),
     ];
     shape.cord(&bow, 0.012, tin * 0.85);
-}
-
-fn pouch(shape: &mut Shape) {
-    shape.stuff = Stuff::Cloth;
-    let cloth = paint(CLOTH);
-    shape.ball((Vec3::Y * -0.12, Vec3::new(0.09, 0.1, 0.08)), 22, |way| {
-        cloth * (0.85 + way.y * 0.15)
-    });
-    let neck = Limb { from: Vec3::Y * -0.045, to: Vec3::Y * 0.01, thick: 0.04, thin: 0.065 };
-    shape.limb(neck, 12, cloth * 1.05);
-    let string = Limb { from: Vec3::Y * -0.045, to: Vec3::Y * -0.03, thick: 0.046, thin: 0.046 };
-    shape.limb(string, 12, paint(0x0080_3A28));
 }
