@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.389751
-+ Revised: 	2026/12/27 19:49:09.389751
++ Revised: 	2026/12/27 22:19:55.002150
 */
 
 //! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
@@ -9,6 +9,7 @@
 use crate::belongings::Belongings;
 use crate::clock::Clock;
 use crate::finds::Find;
+use crate::laid::Laid;
 use crate::taken::Taken;
 use crate::wilds::columns_at;
 use glam::{IVec2, Vec2, Vec3};
@@ -37,6 +38,8 @@ pub enum Deed {
     Gather(IVec2),
     /// Strikes the tree or rock of a square.
     Strike(IVec2, Edge),
+    /// Puts something found back on the ground.
+    Lay(Vec3, Find),
 }
 
 /// What a blow is struck with.
@@ -79,6 +82,11 @@ pub enum News {
     },
     /// A tree only falls to an axe.
     NeedsAxe,
+    /// Something found was put down.
+    Laid,
+    /// It only lives on turf.
+    NeedsTurf,
+    NoneLeft(Find),
 }
 
 /// What a deed did.
@@ -110,6 +118,7 @@ pub struct Realm {
     pub land: Land,
     pub field: Field,
     pub taken: Taken,
+    pub laid: Laid,
     pub clock: Clock,
     pub chance: Chance,
 }
@@ -122,6 +131,7 @@ impl Realm {
             land: Land::new(seed),
             field: Field::default(),
             taken: Taken::default(),
+            laid: Laid::default(),
             clock: Clock::default(),
             chance: Chance::new(seed.stream(90)),
         }
@@ -169,6 +179,7 @@ impl Realm {
             Deed::Harvest(aim) => self.harvest(aim, own),
             Deed::Gather(spot) => self.gather(spot, own),
             Deed::Strike(spot, edge) => self.strike(spot, edge, own),
+            Deed::Lay(aim, find) => self.lay(aim, find, own),
         }
     }
 

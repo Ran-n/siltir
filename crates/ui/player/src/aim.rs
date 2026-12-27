@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.995359
-+ Revised: 	2026/12/27 19:49:19.995359
++ Revised: 	2026/12/27 22:19:57.233796
 */
 
 //! Finds what the player looks at, ground or plant, and marks it.
@@ -152,7 +152,7 @@ fn show_marks(
 ) {
     let (aim, hand, stage) = seen;
     let aimed = aim.0.filter(|_| *stage.get() == Stage::Playing);
-    let for_fields = hand.tool.is_for_fields();
+    let for_fields = hand.tool().is_for_fields();
     let sight = |shown: bool| if shown { Visibility::Inherited } else { Visibility::Hidden };
     let large = aimed.is_some_and(|aimed| matches!(aimed.caught, Some(Caught::Large(_))));
     *ring.1 = sight(aimed.is_some() && !for_fields && !large);

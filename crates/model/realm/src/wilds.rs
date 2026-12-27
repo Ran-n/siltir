@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.763134
-+ Revised: 	2026/12/27 19:49:09.763134
++ Revised: 	2026/12/27 22:19:55.958126
 */
 
 //! What grows and lies on the land by itself, and how a player gets it.
@@ -55,12 +55,20 @@ impl Realm {
     #[must_use]
     pub fn wild(&self, spot: IVec2) -> Option<Wild> {
         let plot = PlotPos { x: spot.x, z: spot.y };
-        if self.taken.has_wild(spot) || self.field.plot(plot).is_some() {
+        if self.field.plot(plot).is_some() {
             return None;
         }
-        let wild = Scatter::new(self.land.seed()).wild(&self.land.strata(), spot)?;
+        let wild = self.laid.wild(spot).or_else(|| self.grown_wild(spot))?;
         let floor = footing(&self.land, &wild)?;
         Some(Wild { at: wild.at.with_y(floor), ..wild })
+    }
+
+    /// What grew by itself on a square metre and was not taken, whatever was put there since.
+    fn grown_wild(&self, spot: IVec2) -> Option<Wild> {
+        if self.taken.has_wild(spot) {
+            return None;
+        }
+        Scatter::new(self.land.seed()).wild(&self.land.strata(), spot)
     }
 
     /// The tree or rock of a square, if it has one that still stands.
@@ -87,7 +95,12 @@ impl Realm {
     fn pick(&mut self, wild: &Wild, own: &mut Belongings) -> Find {
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "136 years")]
         let back = (self.clock.seconds() + REGROWTH * DAY) as u32;
-        self.taken.take(wild.spot, wild.kind.comes_back().then_some(back));
+        self.laid.lift(wild.spot);
+        // Under something put down, the plant of that place may have grown back meanwhile. It goes
+        // too, or a second one would seem to come out of nowhere.
+        if let Some(grown) = self.grown_wild(wild.spot) {
+            self.taken.take(wild.spot, grown.kind.comes_back().then_some(back));
+        }
         let find = Find::from(wild.kind);
         own.keep(find, 1);
         find

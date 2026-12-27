@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.858919
-+ Revised: 	2026/12/27 19:49:09.858919
++ Revised: 	2026/12/27 22:19:56.278288
 */
 
 //! Tests of deeds on real land.
 
+mod laid;
 mod wilds;
 
 use glam::Vec3;

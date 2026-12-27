@@ -51,10 +51,10 @@ you.
 | Ctrl, or W twice | Run |
 | Shift | Sneak |
 | Left button | Dig, break, pick, harvest |
-| Right button | Use what you hold: put earth down, level, till, water, sow |
+| Right button | Use what you hold: put it down, level, till, water, sow |
 | Middle button | Take what goes with the thing you look at |
-| 1 to 9, mouse wheel | Choose a tool or seeds |
-| E | Show or hide the bag |
+| 1 to 9, mouse wheel | Choose one of the nine things on your belt |
+| E | Open or close the bag, to choose what goes on the belt |
 | F1, F2, F5, F11 | Hide the texts, save a picture, change the view, full screen |
 | Esc | Pause: look, language, save and leave |
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:18.829423
-+ Revised: 	2026/12/27 19:49:18.829423
++ Revised: 	2026/12/27 22:19:57.176271
 */
 
 //! Grass on the ground around the player, and the small things that grow in it.
@@ -9,7 +9,6 @@
 //! Short grass is part of the turf itself: whoever digs up the turf has it. Everything taller
 //! comes from [`siltir_world::wild`] and can be picked.
 
-use crate::small::{Sketch, draw};
 use crate::trees::Detail;
 use bevy::asset::embedded_asset;
 use bevy::light::NotShadowCaster;
@@ -23,6 +22,7 @@ use siltir_farming::PlotPos;
 use siltir_ui_land::palette::grass_colour;
 use siltir_ui_land::{LandDrawn, Piece};
 use siltir_ui_shared::shape::{Corner, Shape};
+use siltir_ui_shared::small::{Sketch, draw};
 use siltir_ui_shared::{Dice, FieldChanged, Homeland, Look, Me, WildChanged, world_is_open};
 use siltir_world::noise::{plane, ramp};
 use siltir_world::scatter::Scatter;
@@ -188,6 +188,7 @@ fn sprout(
             strata: realm.land.strata(),
             seed: realm.land.seed().stream(70),
             scatter: Scatter::new(realm.land.seed()),
+            laid: realm.laid.wilds().filter(|wild| is_near(&wild.spot)).collect(),
             style: Style::of(*look, detail),
         };
         let task = AsyncComputeTaskPool::get().spawn(async move { plan.grow() });
@@ -254,6 +255,8 @@ struct Plan {
     piece: Piece,
     tilled: HashSet<PlotPos>,
     taken: HashSet<IVec2>,
+    /// What players put down.
+    laid: Vec<Wild>,
     strata: Arc<Strata>,
     scatter: Scatter,
     seed: u64,
@@ -270,12 +273,21 @@ struct Root {
     lush: f32,
 }
 
+/// How something small got to its place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Grown,
+    Laid,
+}
+
 /// Three corners of the ground.
 #[derive(Clone, Copy)]
 struct Patch {
     corners: [Vec3; 3],
     normal: Vec3,
+    /// Whether anything grows here by itself: turf that is not too steep.
     is_turf: bool,
+    is_gentle: bool,
 }
 
 impl Patch {
@@ -334,7 +346,7 @@ impl Plan {
         }
     }
 
-    /// The ground that is gentle enough for anything to grow on.
+    /// The ground, except what hangs over.
     fn patches(&self) -> impl Iterator<Item = Patch> + '_ {
         let surface = &self.piece.surface;
         surface.indices.as_chunks::<3>().0.iter().filter_map(|triangle| {
@@ -343,35 +355,47 @@ impl Plan {
             let normal = normal.normalize_or(Vec3::Y);
             let is_turf = corners.iter().all(|corner| surface.grounds[*corner] == Ground::Turf);
             let corners = corners.map(|corner| surface.positions[corner]);
-            (normal.y >= 0.68).then_some(Patch { corners, normal, is_turf })
+            let is_gentle = normal.y >= 0.68;
+            let is_turf = is_turf && is_gentle;
+            (normal.y > 0.05).then_some(Patch { corners, normal, is_turf, is_gentle })
         })
     }
 
-    /// The small things on this square that nobody took, by the square metre they are on.
-    fn wilds(&self) -> HashMap<IVec2, Wild> {
+    /// The small things on this square, by the square metre they are on: what grew there and nobody
+    /// took, and over that what players put down.
+    fn wilds(&self) -> HashMap<IVec2, (Wild, Origin)> {
         const WIDE: i32 = METRES + 2;
         let first = self.piece.pos.0.xz() * METRES - 1;
         (0..WIDE * WIDE)
             .map(|index| first + IVec2::new(index % WIDE, index / WIDE))
             .filter(|spot| !self.taken.contains(spot))
             .filter(|spot| !self.tilled.contains(&PlotPos { x: spot.x, z: spot.y }))
-            .filter_map(|spot| Some((spot, self.scatter.wild(&self.strata, spot)?)))
+            .filter_map(|spot| {
+                Some((spot, (self.scatter.wild(&self.strata, spot)?, Origin::Grown)))
+            })
+            .chain(self.laid.iter().map(|wild| (wild.spot, (*wild, Origin::Laid))))
             .collect()
     }
 
     /// Draws whatever stands on a patch of ground, and strikes it off the list.
-    fn place_wilds(&self, shape: &mut Shape, wilds: &mut HashMap<IVec2, Wild>, patch: &Patch) {
+    fn place_wilds(
+        &self,
+        shape: &mut Shape,
+        wilds: &mut HashMap<IVec2, (Wild, Origin)>,
+        patch: &Patch,
+    ) {
         let corner = self.piece.pos.corner();
         let flat = patch.corners.map(|at| (at + corner).xz());
         let low = flat[0].min(flat[1]).min(flat[2]).floor().as_ivec2();
         let high = flat[0].max(flat[1]).max(flat[2]).floor().as_ivec2();
         let spots = (low.y..=high.y).flat_map(|z| (low.x..=high.x).map(move |x| IVec2::new(x, z)));
         for spot in spots {
-            let Some(wild) = wilds.get(&spot) else { continue };
+            let Some((wild, origin)) = wilds.get(&spot) else { continue };
             let at = wild.at - corner;
             let Some(height) = patch.height_at(at.xz()) else { continue };
             let fits = (height - at.y).abs() < 0.45;
-            if fits && (patch.is_turf || !wild.kind.needs_turf()) {
+            let grows = patch.is_gentle && (patch.is_turf || !wild.kind.needs_turf());
+            if fits && (grows || *origin == Origin::Laid) {
                 let foot = at.with_y(height);
                 let green = self.root(foot, patch.normal).colour;
                 let Style { look, fine, .. } = self.style;

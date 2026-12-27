@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.305141
-+ Revised: 	2026/12/27 19:49:21.305141
++ Revised: 	2026/12/27 22:19:57.543739
 */
 
 //! The tools as things in the hand.
@@ -29,14 +29,19 @@ struct Shed {
 }
 
 pub fn build(app: &mut App) {
-    app.add_systems(Startup, stock_shed);
-    app.add_systems(OnEnter(Stage::Growing), take_in_hand.after(dress));
+    app.add_systems(OnEnter(Stage::Growing), (stock_shed, take_in_hand.after(dress)).chain());
     app.add_systems(Update, (change_tool, swing).after(Step::Work).run_if(resource_exists::<Me>));
 }
 
-fn stock_shed(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, worked: Res<Worked>) {
-    let meshes = Tool::ALL.map(|tool| (tool, meshes.add(shapes::shape_of(tool).worked())));
-    commands.insert_resource(Shed { meshes: meshes.into(), material: worked.0.clone() });
+fn stock_shed(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    style: (Res<Worked>, Res<Look>),
+) {
+    let (worked, look) = style;
+    let shape = |tool| meshes.add(shapes::shape_of(tool, *look).worked());
+    let meshes = Tool::every().zip(Tool::every().map(shape)).collect();
+    commands.insert_resource(Shed { meshes, material: worked.0.clone() });
 }
 
 /// Puts a tool in the hand of a farmer who has none yet, and one before the eye.
@@ -58,7 +63,7 @@ fn take_in_hand(
 
 fn change_tool(hand: Res<Hand>, shed: Res<Shed>, mut held: Query<&mut Mesh3d, With<Held>>) {
     for mut mesh in &mut held {
-        if let Some(wanted) = shed.meshes.get(&hand.tool) {
+        if let Some(wanted) = shed.meshes.get(&hand.tool()) {
             mesh.set_if_neq(Mesh3d(wanted.clone()));
         }
     }
@@ -83,7 +88,7 @@ fn swing(
             continue;
         }
         let bob = Vec3::new((beat * 0.5).cos() * 0.014, beat.sin().abs() * -0.018, 0.0) * pace;
-        let small = matches!(hand.tool, Tool::Seeds(_) | Tool::WateringCan);
+        let small = matches!(hand.tool(), Tool::Seeds(_) | Tool::WateringCan | Tool::Find(_));
         let rest =
             if small { Vec3::new(0.30, -0.34, -0.62) } else { Vec3::new(0.34, -0.38, -0.62) };
         place.translation = rest + bob + Vec3::new(-0.05, -0.02, -0.16) * push;

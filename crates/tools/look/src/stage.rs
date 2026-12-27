@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/27 19:49:16.534141
++ Revised: 	2026/12/27 22:19:57.147871
 */
 
 //! Sets each scene, waits for the land and takes the picture.
@@ -15,8 +15,8 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_dis
 use siltir_farming::{Crop, Plant, Plot, PlotPos};
 use siltir_heredity::{Chance, Heritage};
 use siltir_language::Language;
-use siltir_realm::Deed;
 use siltir_realm::clock::DAY;
+use siltir_realm::{Deed, Find};
 use siltir_ui_animals::sheep::sheep;
 use siltir_ui_player::{Eye, keys::Wish};
 use siltir_ui_screen::theme::Theme;
@@ -26,7 +26,7 @@ use siltir_ui_shared::{
     Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, Speech, Stage, Tool, View, Worked, paint,
     world_is_open,
 };
-use siltir_world::Ground;
+use siltir_world::{Ground, SPADE};
 use std::path::PathBuf;
 
 /// Seconds that light and shadows need to settle after a scene is set.
@@ -242,7 +242,11 @@ fn take(commands: &mut Commands, show: &Show, scene: &Scene) {
 
 impl Props<'_, '_> {
     fn set(&mut self, scene: &Scene, start: Vec3) {
-        self.next.set(if scene.paused { Stage::Paused } else { Stage::Playing });
+        self.next.set(match scene {
+            Scene { paused: true, .. } => Stage::Paused,
+            Scene { bag: true, .. } => Stage::Packing,
+            _ => Stage::Playing,
+        });
         let place = start + Vec3::new(scene.at[0], 0.0, scene.at[1]);
         let land = &self.homeland.0.land;
         let form = land.strata().landforms.at(place.xz());
@@ -252,9 +256,7 @@ impl Props<'_, '_> {
         self.me.gaze.yaw = scene.turn.to_radians();
         self.me.gaze.pitch = scene.tilt.to_radians();
         self.me.view = if scene.from_behind { View::FromBehind } else { View::ThroughTheEyes };
-        if let Some(tool) = scene.tool.and_then(|number| Tool::ALL.get(number - 1)) {
-            self.hand.tool = *tool;
-        }
+        self.fill_hands(scene);
         scene.choose(&mut self.speech, &mut self.theme);
         if let Some(hour) = scene.hour {
             let now = f64::from(self.homeland.0.clock.part_of_day());
@@ -279,6 +281,44 @@ impl Props<'_, '_> {
         let form = self.homeland.0.land.strata().landforms.at(place.xz());
         self.me.body.feet = place.with_y(form.height.max(0.0) + scene.lift);
         self.me.body.velocity = Vec3::ZERO;
+    }
+
+    fn fill_hands(&mut self, scene: &Scene) {
+        if let Some(number) = scene.tool {
+            self.hand.belt.choose(number - 1);
+        }
+        if let Some(find) = scene.hold {
+            self.hand.belt.take(Tool::Find(find));
+        }
+        if scene.bag {
+            self.fill_bag();
+        }
+        if scene.lay {
+            self.lay_things();
+        }
+    }
+
+    fn fill_bag(&mut self) {
+        let own = &mut self.me.belongings;
+        for (number, ground) in (1_u32..).zip(Ground::ALL) {
+            own.bag.add(ground, number * SPADE * 3 / 2);
+        }
+        Crop::ALL.iter().for_each(|crop| *own.crops.entry(*crop).or_default() += 7);
+        (1_u32..).zip(Find::ALL).for_each(|(number, find)| own.keep(find, number * 2));
+    }
+
+    fn lay_things(&mut self) {
+        let kinds = Find::ALL.into_iter().filter(|find| find.wild_kind().is_some());
+        for (number, find) in (0_u8..).zip(kinds) {
+            self.me.belongings.keep(find, 1);
+            let (row, column) = (f32::from(number / 5), f32::from(number % 5));
+            let at = self.ahead(2.2 + row * 1.1, (column - 2.0) * 1.05);
+            let at =
+                self.homeland.0.land.floor_below(at + Vec3::Y * 2.0, 5.0).map(|y| at.with_y(y));
+            if let Some(at) = at {
+                self.asked.write(Do(Deed::Lay(at, find)));
+            }
+        }
     }
 
     fn ahead(&self, forth: f32, right: f32) -> Vec3 {

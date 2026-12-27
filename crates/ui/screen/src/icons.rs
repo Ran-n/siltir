@@ -1,23 +1,44 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.384910
-+ Revised: 	2026/12/27 19:49:22.384910
++ Revised: 	2026/12/27 22:19:57.742729
 */
 
 //! The small pictures of tools, crops and flags, drawn in code.
 
+mod goods;
+
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use siltir_farming::Crop;
 use siltir_language::Language;
+use siltir_realm::Good;
 use siltir_ui_shared::Tool;
 use siltir_ui_shared::canvas::Canvas;
 
 /// Every small picture.
 #[derive(Resource, Default)]
 pub struct Icons {
-    pub tools: HashMap<Tool, Handle<Image>>,
+    tools: HashMap<Tool, Handle<Image>>,
+    goods: HashMap<Good, Handle<Image>>,
     pub flags: HashMap<Language, Handle<Image>>,
+}
+
+impl Icons {
+    /// The picture of something to hold.
+    #[must_use]
+    pub fn tool(&self, tool: Tool) -> Handle<Image> {
+        match tool {
+            Tool::Seeds(crop) => self.good(Good::Seeds(crop)),
+            Tool::Find(find) => self.good(Good::Find(find)),
+            _ => self.tools.get(&tool).cloned().unwrap_or_default(),
+        }
+    }
+
+    /// The picture of something to carry.
+    #[must_use]
+    pub fn good(&self, good: Good) -> Handle<Image> {
+        self.goods.get(&good).cloned().unwrap_or_default()
+    }
 }
 
 const SIZE: u16 = 96;
@@ -28,8 +49,13 @@ pub fn build(app: &mut App) {
 
 fn draw_all(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     let mut icons = Icons::default();
-    for tool in Tool::ALL {
+    for tool in Tool::OWNED {
         icons.tools.insert(tool, images.add(draw_tool(tool).picture()));
+    }
+    for good in Good::every() {
+        let mut canvas = Canvas::new(SIZE, SIZE);
+        goods::draw(&mut canvas, good);
+        icons.goods.insert(good, images.add(canvas.picture()));
     }
     for language in Language::ALL {
         icons.flags.insert(language, images.add(draw_flag(language).picture()));
@@ -60,10 +86,7 @@ fn draw_tool(tool: Tool) -> Canvas {
         Tool::Hoe => hoe(&mut canvas),
         Tool::WateringCan => can(&mut canvas),
         Tool::Axe => axe(&mut canvas),
-        Tool::Seeds(Crop::Wheat) => wheat(&mut canvas),
-        Tool::Seeds(Crop::Cabbage) => cabbage(&mut canvas),
-        Tool::Seeds(Crop::Pumpkin) => pumpkin(&mut canvas),
-        Tool::Seeds(Crop::Duskbell) => duskbell(&mut canvas),
+        Tool::Seeds(_) | Tool::Find(_) => {}
     }
     canvas
 }
@@ -111,54 +134,6 @@ fn axe(canvas: &mut Canvas) {
     );
     canvas.line(web(0x00D4_DCE0), [at(0.16, 0.25), at(0.28, 0.50)], 0.035);
     canvas.line(web(DARK_STEEL), [at(0.50, 0.21), at(0.63, 0.27)], 0.05);
-}
-
-fn wheat(canvas: &mut Canvas) {
-    canvas.line(web(0x00B0_9040), [at(0.42, 0.94), at(0.54, 0.24)], 0.035);
-    for grain in 0_u8..5 {
-        let middle = at(0.545, 0.25).lerp(at(0.475, 0.62), f32::from(grain) / 4.5);
-        for side in [-1.0, 1.0] {
-            let place = middle + at(side * 0.09, 0.0);
-            canvas.ellipse(web(0x00E8_BC50), (place, at(0.055, 0.095)), side * 0.55 + 0.15);
-        }
-    }
-    canvas.ellipse(web(0x00F0_CC68), (at(0.56, 0.14), at(0.05, 0.10)), 0.17);
-}
-
-fn cabbage(canvas: &mut Canvas) {
-    for (x, y, turn) in [(0.27, 0.60, 0.7), (0.73, 0.60, -0.7), (0.50, 0.72, 0.0)] {
-        canvas.ellipse(web(0x0058_8C48), (at(x, y), at(0.25, 0.21)), turn);
-    }
-    canvas.ellipse(web(0x008C_C070), (at(0.5, 0.50), at(0.29, 0.28)), 0.0);
-    for x in [0.30, 0.50, 0.70] {
-        canvas.line(web(0x00C0_DCA0), [at(0.5, 0.75), at(x, 0.33)], 0.022);
-    }
-}
-
-fn pumpkin(canvas: &mut Canvas) {
-    canvas.line(web(0x0068_8038), [at(0.50, 0.32), at(0.58, 0.13)], 0.075);
-    for (x, wide, colour) in [
-        (0.24, 0.15, 0x00C8_6418),
-        (0.76, 0.15, 0x00C8_6418),
-        (0.36, 0.17, 0x00DC_7820),
-        (0.64, 0.17, 0x00DC_7820),
-        (0.50, 0.15, 0x00F0_9030),
-    ] {
-        canvas.ellipse(web(colour), (at(x, 0.58), at(wide, 0.29)), 0.0);
-    }
-}
-
-fn duskbell(canvas: &mut Canvas) {
-    canvas.line(web(0x0058_8850), [at(0.36, 0.94), at(0.52, 0.16)], 0.032);
-    canvas.ellipse(web(0x0058_8850), (at(0.27, 0.80), at(0.14, 0.05)), 0.7);
-    for (x, y) in [(0.64, 0.25), (0.34, 0.36), (0.66, 0.50), (0.28, 0.60)] {
-        canvas.ellipse(web(0x006C_5CD8), (at(x, y), at(0.10, 0.10)), 0.0);
-        canvas.polygon(
-            web(0x006C_5CD8),
-            &[at(x - 0.10, y), at(x + 0.10, y), at(x + 0.14, y + 0.15), at(x - 0.14, y + 0.15)],
-        );
-        canvas.ellipse(web(0x00A8_98F0), (at(x, y + 0.15), at(0.14, 0.035)), 0.0);
-    }
 }
 
 /// A flag three wide and two high.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/27 21:36:41.365134
++ Revised: 	2026/12/27 22:19:54.709565
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -11,10 +11,13 @@ use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::mouse::MouseButtonInput;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
+use bevy::render::render_resource::TextureFormat;
 use bevy::render::settings::WgpuSettings;
-use bevy::window::ExitCondition;
+use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::window::{ExitCondition, PrimaryWindow, WindowMode};
 use bevy::winit::WinitPlugin;
 use siltir::{Launch, game};
+use siltir_realm::{Find, Good};
 use siltir_storage::Storage;
 use siltir_ui_player::keys::Wish;
 use siltir_ui_screen::{Errand, Worlds};
@@ -152,7 +155,7 @@ fn keys_and_mouse_do_what_minecraft_players_expect() {
     key(&mut app, KeyCode::KeyW, Released);
 
     app.world_mut().resource_mut::<Me>().gaze.pitch = -1.3;
-    app.world_mut().resource_mut::<Hand>().tool = Tool::Spade;
+    app.world_mut().resource_mut::<Hand>().belt.take(Tool::Spade);
     app.update();
     let carried = |app: &App| {
         let bag = &app.world().resource::<Me>().belongings.bag;
@@ -168,4 +171,101 @@ fn keys_and_mouse_do_what_minecraft_players_expect() {
     click(&mut app, MouseButton::Right);
     app.update();
     assert_eq!(carried(&app), dug - SPADE, "the right button puts one earth down");
+}
+
+#[test]
+fn the_bag_opens_while_the_world_goes_on_and_the_belt_is_saved() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Bag".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let stage = |app: &App| *app.world().resource::<State<Stage>>().get();
+    let press = |app: &mut App, code: KeyCode| {
+        key(app, code, ButtonState::Pressed);
+        key(app, code, ButtonState::Released);
+        app.update();
+    };
+    press(&mut app, KeyCode::KeyE);
+    assert_eq!(stage(&app), Stage::Packing);
+    let hour = |app: &App| app.world().resource::<Homeland>().0.clock.seconds();
+    let before = hour(&app);
+    app.update();
+    assert!(hour(&app) > before, "time passes meanwhile");
+    press(&mut app, KeyCode::Digit3);
+    press(&mut app, KeyCode::Escape);
+    assert_eq!(stage(&app), Stage::Playing);
+    assert_eq!(app.world().resource::<Hand>().tool(), Tool::Hoe);
+
+    app.world_mut().resource_mut::<Hand>().belt.put(Tool::Find(Find::Poppy));
+    ask(&mut app, Errand::Leave);
+    until(&mut app, Stage::Title);
+    app.update();
+    let saved = app.world().resource::<Worlds>().0[0].folder.clone();
+    ask(&mut app, Errand::Open(saved));
+    until(&mut app, Stage::Playing);
+    assert_eq!(app.world().resource::<Hand>().tool(), Tool::Find(Find::Poppy));
+}
+
+#[test]
+fn what_is_held_is_put_down_with_the_right_button() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    ask(&mut app, Errand::Create { name: "Put".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let mut me = app.world_mut().resource_mut::<Me>();
+    me.gaze.pitch = -1.0;
+    me.belongings.keep(Find::Pebble, 3);
+    app.world_mut().resource_mut::<Hand>().belt.take(Tool::Find(Find::Pebble));
+    app.update();
+    // Whatever may stand there already goes first.
+    click(&mut app, MouseButton::Left);
+    app.update();
+    let held = |app: &App| app.world().resource::<Me>().belongings.whole(Good::Find(Find::Pebble));
+    let before = held(&app);
+    click(&mut app, MouseButton::Right);
+    app.update();
+    assert_eq!(held(&app), before - 1);
+    assert_eq!(app.world().resource::<Homeland>().0.laid.iter().count(), 1);
+    app.update();
+    click(&mut app, MouseButton::Left);
+    app.update();
+    assert_eq!(held(&app), before, "the left button takes it again");
+}
+
+#[test]
+fn the_function_keys_hide_photograph_and_fill_the_screen() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path());
+    let mut app = start(storage.clone());
+    let window = app.world_mut().spawn((Window::default(), PrimaryWindow)).id();
+    let mode = |app: &App| app.world().get::<Window>(window).expect("it is open").mode;
+    for in_window in [false, true] {
+        key(&mut app, KeyCode::F11, ButtonState::Pressed);
+        key(&mut app, KeyCode::F11, ButtonState::Released);
+        assert_eq!(mode(&app) == WindowMode::Windowed, in_window);
+        assert_eq!(storage.settings().windowed, in_window, "it is remembered");
+    }
+
+    ask(&mut app, Errand::Create { name: "Keys".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    let hidden = |app: &mut App| {
+        let mut flat = app.world_mut().query_filtered::<&Node, Without<ChildOf>>();
+        flat.iter(app.world()).all(|node| node.display == Display::None)
+    };
+    assert!(!hidden(&mut app));
+    key(&mut app, KeyCode::F1, ButtonState::Pressed);
+    assert!(hidden(&mut app));
+
+    let path = storage.fresh_picture();
+    key(&mut app, KeyCode::F2, ButtonState::Pressed);
+    // Without a graphics card nobody takes the picture, so the test hands one in.
+    let mut asked = app.world_mut().query_filtered::<Entity, With<Screenshot>>();
+    let entity = asked.single(app.world()).expect("one picture is asked for");
+    let image = Image::new_target_texture(4, 4, TextureFormat::Rgba8UnormSrgb, None);
+    app.world_mut().trigger(ScreenshotCaptured { entity, image });
+    let since = Instant::now();
+    while !path.exists() {
+        assert!(since.elapsed() < Duration::from_secs(20), "the picture is never written");
+        app.update();
+    }
 }

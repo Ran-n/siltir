@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.206436
-+ Revised: 	2026/12/27 19:49:09.206436
++ Revised: 	2026/12/27 22:19:54.949830
 */
 
 //! What a player carries.
@@ -37,6 +37,21 @@ impl Belongings {
     /// Puts in something that was gathered.
     pub fn keep(&mut self, find: Find, amount: u32) {
         *self.finds.entry(find).or_default() += amount;
+    }
+
+    /// Takes out something that was gathered, if there is enough of it.
+    #[must_use]
+    pub fn spend(&mut self, find: Find, amount: u32) -> bool {
+        let held = self.finds.get(&find).copied().unwrap_or(0);
+        if held < amount {
+            return false;
+        }
+        if held == amount {
+            self.finds.remove(&find);
+        } else {
+            self.finds.insert(find, held - amount);
+        }
+        true
     }
 
     /// How many of a crop there are.

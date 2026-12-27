@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.710322
-+ Revised: 	2026/12/27 19:49:23.710322
++ Revised: 	2026/12/27 22:19:58.151367
 */
 
 //! The world being played, and the one road by which it changes.
 
-use crate::stage::Stage;
+use crate::stage::{Stage, world_goes_on};
 use bevy::prelude::*;
 use siltir_player::{Body, Gaze};
 use siltir_realm::{Belongings, Deed, News, Realm};
@@ -89,7 +89,7 @@ pub fn build(app: &mut App) {
         .add_message::<WildChanged>()
         .add_message::<Told>()
         .add_systems(OnEnter(Stage::Title), close)
-        .add_systems(Update, (perform, pass_time).chain().run_if(in_state(Stage::Playing)));
+        .add_systems(Update, (perform, pass_time).chain().run_if(world_goes_on));
 }
 
 fn close(mut commands: Commands, mut aim: ResMut<Aim>) {

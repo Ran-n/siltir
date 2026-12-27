@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/27 21:36:41.661944
++ Revised: 	2026/12/27 22:19:54.749865
 */
 
 //! The English texts.
@@ -61,6 +61,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::GrowingTheWorld => "Growing the world…",
         Text::Axe => "Axe",
         Text::HelpAxe => "Hold the left button on a tree to fell it",
+        Text::Bag => "Bag",
+        Text::HelpBag => {
+            "Click a thing to put it in the chosen place, or point at it and press 1 to 9. E closes the bag"
+        }
+        Text::HelpFind => "Right button puts it down",
+        Text::NeedsTurf => "It only lives where grass grows",
+        Text::NoneLeft => "You have none left: {name}",
         Text::Wood => "Wood",
         Text::Stick => "Stick",
         Text::Pebble => "Pebble",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.028004
-+ Revised: 	2026/12/27 21:36:40.807192
++ Revised: 	2026/12/27 22:19:54.652009
 */
 
 //! Starts a game: on the start screen, or straight in a world.
@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use siltir_heredity::Chance;
 use siltir_language::Language;
 use siltir_player::Gaze;
-use siltir_realm::{Belongings, Realm};
+use siltir_realm::{Belongings, Belt, Realm};
 use siltir_save::Saved;
 use siltir_storage::{Settings, Storage, system_language};
 use siltir_ui_farming::FarmingPlugin;
@@ -57,7 +57,8 @@ pub fn new_world(name: &str, seed: WorldSeed) -> Saved {
     let feet = realm.land.floor_below(start + Vec3::Y * 4.0, 12.0).unwrap_or(start.y);
     let belongings = Belongings::to_start_with(&mut Chance::new(seed.stream(91)));
     let feet = start.with_y(feet + 0.05);
-    Saved { name: name.to_owned(), realm, belongings, feet, gaze: Gaze::default() }
+    let (gaze, belt) = (Gaze::default(), Belt::default());
+    Saved { name: name.to_owned(), realm, belongings, feet, gaze, belt }
 }
 
 /// The whole game on top of an engine, ready to run.

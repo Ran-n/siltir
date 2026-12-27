@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/27 19:49:22.780579
++ Revised: 	2026/12/27 22:19:57.802779
 */
 
 //! Short messages about what just happened.
@@ -77,6 +77,7 @@ pub fn write(speech: Speech, news: News) -> Option<String> {
         | News::Tilled
         | News::Sown(_)
         | News::Watered
+        | News::Laid
         | News::Struck => None,
         News::Harvested { crop, amount, crossed } => {
             let words = if crossed { Words::HarvestedCrossed } else { Words::Harvested };
@@ -91,6 +92,11 @@ pub fn write(speech: Speech, news: News) -> Option<String> {
             let name = speech.say(Words::Stone).to_lowercase();
             Some(speech.say_with(Words::Gathered, &[&stones.to_string(), &name]))
         }
+        News::NoneLeft(find) => {
+            let name = speech.say(find_name(find)).to_lowercase();
+            Some(speech.say_with(Words::NoneLeft, &[&name]))
+        }
+        News::NeedsTurf => plain(Words::NeedsTurf),
         News::NeedsAxe => plain(Words::NeedsAxe),
         News::NoEarth => plain(Words::NoEarth),
         News::NoSeeds(crop) => {

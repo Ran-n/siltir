@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.545083
-+ Revised: 	2026/12/27 21:36:43.453387
++ Revised: 	2026/12/27 22:19:57.652557
 */
 
 //! Uses the tool in hand where the player aims.
@@ -10,7 +10,7 @@ use crate::Step;
 use crate::keys::next_ground;
 use bevy::prelude::*;
 use siltir_farming::{Plot, PlotPos};
-use siltir_realm::{Deed, Edge};
+use siltir_realm::{Deed, Edge, Find, Good};
 use siltir_ui_shared::{Aim, Aimed, Caught, Do, Hand, Homeland, Me, Stage, Tool};
 use siltir_world::{CELL, CellPos, Ground};
 
@@ -89,7 +89,7 @@ impl Hands<'_> {
     fn take(&self, aimed: Aimed) -> Option<Deed> {
         match aimed.caught {
             Some(Caught::Large(thing)) => {
-                let edge = if self.hand.tool == Tool::Axe { Edge::Axe } else { Edge::Other };
+                let edge = if self.hand.tool() == Tool::Axe { Edge::Axe } else { Edge::Other };
                 return Some(Deed::Strike(thing.spot, edge));
             }
             Some(Caught::Small(wild)) => return Some(Deed::Gather(wild.spot)),
@@ -101,7 +101,7 @@ impl Hands<'_> {
         }
         // Whoever harvests a row with the button down should not dig up the field as well.
         let once = self.mouse.just_pressed(MouseButton::Left);
-        let digs = self.hand.tool == Tool::Spade && (plot.is_none() || once);
+        let digs = self.hand.tool() == Tool::Spade && (plot.is_none() || once);
         digs.then_some(Deed::Dig(aimed.point))
     }
 
@@ -112,30 +112,42 @@ impl Hands<'_> {
         }
         let once = self.mouse.just_pressed(MouseButton::Right);
         let point = aimed.point;
-        match self.hand.tool {
+        match self.hand.tool() {
             Tool::Spade => Some(self.put_down(point)),
             Tool::Rake => Some(Deed::Level(point, self.me.body.feet.y)),
             Tool::Hoe if once => Some(Deed::Till(point)),
             Tool::WateringCan if once || self.is_dry(point) => Some(Deed::Water(point)),
             Tool::Seeds(crop) if once || self.is_empty(point) => Some(Deed::Sow(point, crop)),
-            Tool::Axe | Tool::Hoe | Tool::WateringCan | Tool::Seeds(_) => None,
+            Tool::Find(find) if aimed.caught.is_none() && (once || self.has(find)) => {
+                Some(Deed::Lay(point, find))
+            }
+            Tool::Axe | Tool::Hoe | Tool::WateringCan | Tool::Seeds(_) | Tool::Find(_) => None,
         }
     }
 
     /// The middle button takes into the hand what goes with whatever is in sight.
     fn pick(&mut self, aimed: Aimed) {
         if let Some(Caught::Large(_)) = aimed.caught {
-            self.hand.tool = Tool::Axe;
+            self.hand.belt.take(Tool::Axe);
+        } else if let Some(Caught::Small(wild)) = aimed.caught {
+            let find = Find::from(wild.kind);
+            if self.has(find) {
+                self.hand.belt.take(Tool::Find(find));
+            }
         } else if let Some(plant) = self.plot(aimed.point).and_then(|plot| plot.plant) {
-            self.hand.tool = Tool::Seeds(plant.crop);
+            self.hand.belt.take(Tool::Seeds(plant.crop));
         } else {
             let under = CellPos::at(aimed.point - Vec3::Y * CELL * 0.5);
             let ground = self.homeland.0.land.cell(under).ground.once_dug();
-            self.hand.tool = Tool::Spade;
+            self.hand.belt.take(Tool::Spade);
             if self.me.belongings.bag.earths(ground) > 0 {
                 self.hand.ground = ground;
             }
         }
+    }
+
+    fn has(&self, find: Find) -> bool {
+        self.me.belongings.whole(Good::Find(find)) > 0
     }
 
     fn plot(&self, point: Vec3) -> Option<&Plot> {

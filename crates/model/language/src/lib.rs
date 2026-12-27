@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/27 21:36:42.346471
++ Revised: 	2026/12/27 22:19:54.886126
 */
 
 //! Every text of the game, in every language.
@@ -104,6 +104,11 @@ pub enum Text {
     GrowingTheWorld,
     Axe,
     HelpAxe,
+    Bag,
+    HelpBag,
+    HelpFind,
+    NeedsTurf,
+    NoneLeft,
     Wood,
     Stick,
     Pebble,
@@ -145,7 +150,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 81] = [
+    pub const ALL: [Self; 86] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -190,6 +195,11 @@ impl Text {
         Self::GrowingTheWorld,
         Self::Axe,
         Self::HelpAxe,
+        Self::Bag,
+        Self::HelpBag,
+        Self::HelpFind,
+        Self::NeedsTurf,
+        Self::NoneLeft,
         Self::Wood,
         Self::Stick,
         Self::Pebble,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.795929
-+ Revised: 	2026/12/27 19:49:23.795929
++ Revised: 	2026/12/27 22:19:58.179902
 */
 
 //! What every part of the screen shares: the world being played, the player, the tool in hand and
@@ -12,6 +12,7 @@ pub mod dice;
 pub mod homeland;
 pub mod sculpt;
 pub mod shape;
+pub mod small;
 pub mod speech;
 pub mod stage;
 pub mod style;
@@ -25,9 +26,9 @@ pub use homeland::{
 };
 pub use shape::{Shape, Stuff, paint};
 pub use speech::Speech;
-pub use stage::Stage;
+pub use stage::{Stage, world_goes_on};
 pub use style::{Drawn, Look};
-pub use tool::{Hand, Tool};
+pub use tool::{Hand, Tool, place_pressed};
 pub use worked::Worked;
 
 use bevy::prelude::*;

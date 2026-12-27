@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:05.809704
-+ Revised: 	2026/12/27 21:36:40.593775
++ Revised: 	2026/12/27 22:19:54.607164
 */
 
 //! Keeps the worlds and the settings on disk, and opens and closes worlds.
@@ -15,7 +15,7 @@ use siltir_player::Body;
 use siltir_save::{SaveError, Saved};
 use siltir_storage::{Settings, Storage};
 use siltir_ui_screen::{Errand, Notice, WorldLine, Worlds};
-use siltir_ui_shared::{Homeland, Look, Me, Speech, Stage, View};
+use siltir_ui_shared::{Hand, Homeland, Look, Me, Speech, Stage, View, world_goes_on};
 use siltir_world::WorldSeed;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -44,7 +44,7 @@ impl Keeper {
         Self { storage, settings, opening, name: String::new(), folder: None, until_save: OFTEN }
     }
 
-    fn save(&mut self, homeland: &Homeland, me: &Me) -> Result<(), SaveError> {
+    fn save(&mut self, homeland: &Homeland, me: &Me, hand: &Hand) -> Result<(), SaveError> {
         self.until_save = OFTEN;
         let Some(folder) = &self.folder else { return Ok(()) };
         let saved = Saved {
@@ -53,6 +53,7 @@ impl Keeper {
             belongings: me.belongings.clone(),
             feet: me.body.feet,
             gaze: me.gaze,
+            belt: hand.belt,
         };
         siltir_save::save(folder, &saved)
     }
@@ -113,7 +114,7 @@ impl Plugin for KeeperPlugin {
                 (run_errands, set_out.run_if(in_state(Stage::Title))).chain(),
                 remember_choices,
                 remember_view.run_if(resource_exists::<Me>),
-                save_often.run_if(in_state(Stage::Playing)),
+                save_often.run_if(world_goes_on),
             ),
         );
     }
@@ -145,6 +146,7 @@ fn enter(mut keeper: ResMut<Keeper>, mut commands: Commands) {
     keeper.name = world.name;
     keeper.until_save = OFTEN;
     commands.insert_resource(Homeland(world.realm));
+    commands.insert_resource(Hand { belt: world.belt, ..Hand::default() });
     commands.insert_resource(Me {
         body: Body::standing(world.feet),
         gaze: world.gaze,
@@ -164,7 +166,7 @@ struct Doors<'w> {
 fn run_errands(
     mut asked: (MessageReader<Errand>, MessageReader<WindowCloseRequested>),
     mut keeper: ResMut<Keeper>,
-    world: (Option<Res<Homeland>>, Option<Res<Me>>),
+    world: (Option<Res<Homeland>>, Option<Res<Me>>, Res<Hand>),
     mut doors: Doors,
 ) {
     let mut errands: Vec<Errand> = asked.0.read().cloned().collect();
@@ -177,7 +179,7 @@ fn run_errands(
             }
             Errand::Leave | Errand::Quit => match (&world.0, &world.1) {
                 (Some(homeland), Some(me)) => {
-                    keeper.save(homeland, me).map_err(|error| (error, Words::SaveFailed))
+                    keeper.save(homeland, me, &world.2).map_err(|error| (error, Words::SaveFailed))
                 }
                 _ => Ok(()),
             },
@@ -224,7 +226,7 @@ fn remember_view(mut keeper: ResMut<Keeper>, me: Res<Me>) {
 fn save_often(
     time: Res<Time>,
     mut keeper: ResMut<Keeper>,
-    world: (Res<Homeland>, Res<Me>),
+    world: (Res<Homeland>, Res<Me>, Res<Hand>),
     notices: MessageWriter<Notice>,
 ) {
     keeper.until_save -= time.delta_secs();
@@ -235,10 +237,10 @@ fn save_often(
 
 fn save_now(
     mut keeper: ResMut<Keeper>,
-    world: (Res<Homeland>, Res<Me>),
+    world: (Res<Homeland>, Res<Me>, Res<Hand>),
     mut notices: MessageWriter<Notice>,
 ) {
-    if let Err(error) = keeper.save(&world.0, &world.1) {
+    if let Err(error) = keeper.save(&world.0, &world.1, &world.2) {
         error!("the world could not be saved: {error}");
         notices.write(Notice(Words::SaveFailed));
     }

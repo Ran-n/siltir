@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.439640
-+ Revised: 	2026/12/27 19:49:16.439640
++ Revised: 	2026/12/27 22:19:56.852948
 */
 
 //! What to take pictures of.
 
 use serde::Deserialize;
+use siltir_realm::Find;
 use std::path::{Path, PathBuf};
 
 /// A list of scenes, in one world or on the start screen.
@@ -56,6 +57,12 @@ pub struct Scene {
     pub form: bool,
     pub light: bool,
     pub paused: bool,
+    /// Opens the bag, with some of everything in it.
+    pub bag: bool,
+    /// Puts one of everything small on the ground in front of the player.
+    pub lay: bool,
+    /// Something found to hold, by its name in a save.
+    pub hold: Option<Find>,
     /// The number of the tool in hand, from 1.
     pub tool: Option<usize>,
     /// Plants a field in front of the player.

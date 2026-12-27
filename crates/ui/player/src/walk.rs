@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.465497
-+ Revised: 	2026/12/27 19:49:21.465497
++ Revised: 	2026/12/27 22:19:57.614995
 */
 
 //! Moves the player's body in small even steps, whatever the speed of the screen.
@@ -10,7 +10,7 @@ use crate::keys::Wish;
 use crate::obstacles::{Obstacles, Standing};
 use bevy::prelude::*;
 use siltir_ui_shared::style::renewed;
-use siltir_ui_shared::{Homeland, Me, Stage};
+use siltir_ui_shared::{Homeland, Me, world_goes_on};
 
 /// Where the feet were a step ago, to show the body in between.
 #[derive(Resource, Clone, Copy, Debug, Default)]
@@ -26,7 +26,7 @@ impl Footprint {
 
 pub fn build(app: &mut App) {
     renewed::<Footprint>(app);
-    app.add_systems(FixedUpdate, walk.run_if(in_state(Stage::Playing)));
+    app.add_systems(FixedUpdate, walk.run_if(world_goes_on));
 }
 
 fn walk(

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.923882
-+ Revised: 	2026/12/27 19:49:21.923882
++ Revised: 	2026/12/27 22:19:57.713827
 */
 
 //! Buttons, and the layers they lie on.
@@ -47,6 +47,23 @@ pub fn button(commands: &mut Commands, parent: Entity, rest: Role) -> Entity {
     };
     let look = (Rest(rest), Fill(rest), BackgroundColor(Color::NONE));
     commands.spawn((Button, Hovered::default(), node, look, ChildOf(parent))).id()
+}
+
+/// A number in the lower right corner of a picture, on a ground of its own so that it can be read
+/// over any picture. The answer is the text.
+pub fn count_in_corner(commands: &mut Commands, parent: Entity, letters: &Letters) -> Entity {
+    let corner = Node {
+        position_type: PositionType::Absolute,
+        right: px(1),
+        bottom: px(1),
+        padding: UiRect::axes(px(3), Val::ZERO),
+        border_radius: BorderRadius::all(px(5)),
+        ..default()
+    };
+    let ground = (Fill(Role::Raised), BackgroundColor(Color::NONE), Pickable::IGNORE);
+    let corner = commands.spawn((corner, ground, ChildOf(parent))).id();
+    let ink = letters.style(Style::Strong, Role::Ink);
+    commands.spawn((Text::default(), ink, Pickable::IGNORE, ChildOf(corner))).id()
 }
 
 /// A button that says something.

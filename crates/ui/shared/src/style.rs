@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.387504
-+ Revised: 	2026/12/27 19:49:24.387504
++ Revised: 	2026/12/27 22:19:58.264586
 */
 
 //! The two looks of the game, and starting everything drawn afresh.
@@ -77,7 +77,7 @@ fn clear(drawn: Query<Entity, With<Drawn>>, mut commands: Commands) {
 
 /// Nearly every shape and colour depends on the look, so the whole world is drawn again.
 fn draw_again(stage: Res<State<Stage>>, mut next: ResMut<NextState<Stage>>) {
-    if matches!(stage.get(), Stage::Playing | Stage::Paused) {
+    if stage.get().goes_on() || *stage.get() == Stage::Paused {
         next.set(Stage::Growing);
     }
 }

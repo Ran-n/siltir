@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.169304
-+ Revised: 	2026/12/27 19:49:19.169304
++ Revised: 	2026/12/27 22:19:58.207982
 */
 
 //! The small things on the ground that a player can pick up.
 
+use crate::shape::{Corner, Limb, Shape};
+use crate::{Dice, Look, paint};
 use bevy::prelude::*;
-use siltir_ui_shared::shape::{Corner, Limb, Shape};
-use siltir_ui_shared::{Dice, Look, paint};
 use siltir_world::{Bloom, Wild, WildKind};
 
 /// The way something small is drawn.

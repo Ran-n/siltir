@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.686392
-+ Revised: 	2026/12/27 21:36:43.915748
++ Revised: 	2026/12/27 22:19:58.320737
 */
 
 //! Tests of the shared parts that need no screen.
@@ -10,14 +10,7 @@ use bevy::prelude::*;
 use siltir_ui_shared::canvas::Canvas;
 use siltir_ui_shared::sculpt::{Lump, Sculpture};
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
-use siltir_ui_shared::{Dice, Look, Tool, paint};
-
-#[test]
-fn tools_go_round_at_both_ends() {
-    assert_eq!(Tool::Spade.step(-1), Tool::ALL[8]);
-    assert_eq!(Tool::ALL[8].step(1), Tool::Spade);
-    assert_eq!(Tool::Spade.step(1), Tool::Rake);
-}
+use siltir_ui_shared::{Dice, Look, paint};
 
 #[test]
 fn looks_are_found_by_their_saved_names() {

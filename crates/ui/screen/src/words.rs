@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.155400
-+ Revised: 	2026/12/27 19:49:23.155400
++ Revised: 	2026/12/27 22:19:58.121830
 */
 
 //! Fixed texts that follow the language.
@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 use siltir_farming::Crop;
 use siltir_language::Text as Words;
-use siltir_realm::Find;
+use siltir_realm::{Find, Good};
 use siltir_ui_shared::{Speech, Tool};
 use siltir_world::Ground;
 
@@ -82,13 +82,27 @@ pub fn tool_name(speech: Speech, tool: Tool) -> String {
         Tool::Hoe => speech.say(Words::Hoe).to_owned(),
         Tool::WateringCan => speech.say(Words::WateringCan).to_owned(),
         Tool::Axe => speech.say(Words::Axe).to_owned(),
-        Tool::Seeds(crop) => {
-            let name = speech.say(crop_name(crop));
-            // Galician joins the name into the phrase, where it is not a word of its own.
-            let start = speech.say(Words::SeedsOf).starts_with('{');
-            let name = if start { name.to_owned() } else { name.to_lowercase() };
-            speech.say_with(Words::SeedsOf, &[&name])
-        }
+        Tool::Seeds(crop) => seeds_name(speech, crop),
+        Tool::Find(find) => speech.say(find_name(find)).to_owned(),
+    }
+}
+
+fn seeds_name(speech: Speech, crop: Crop) -> String {
+    let name = speech.say(crop_name(crop));
+    // Galician joins the name into the phrase, where it is not a word of its own.
+    let start = speech.say(Words::SeedsOf).starts_with('{');
+    let name = if start { name.to_owned() } else { name.to_lowercase() };
+    speech.say_with(Words::SeedsOf, &[&name])
+}
+
+/// The name of something carried.
+#[must_use]
+pub fn good_name(speech: Speech, good: Good) -> String {
+    match good {
+        Good::Earth(ground) => speech.say(ground_name(ground)).to_owned(),
+        Good::Seeds(crop) => seeds_name(speech, crop),
+        Good::Crop(crop) => speech.say(crop_name(crop)).to_owned(),
+        Good::Find(find) => speech.say(find_name(find)).to_owned(),
     }
 }
 
@@ -102,5 +116,6 @@ pub const fn tool_help(tool: Tool) -> Words {
         Tool::WateringCan => Words::HelpWateringCan,
         Tool::Axe => Words::HelpAxe,
         Tool::Seeds(_) => Words::HelpSeeds,
+        Tool::Find(_) => Words::HelpFind,
     }
 }

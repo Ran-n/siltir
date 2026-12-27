@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.385684
-+ Revised: 	2026/12/27 19:49:10.385684
++ Revised: 	2026/12/27 22:19:56.794060
 */
 
 //! The `world.json` file.
@@ -13,12 +13,13 @@ use serde::{Deserialize, Serialize};
 use siltir_farming::{Crop, Plot, PlotPos, SeedPouch};
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
-use siltir_realm::{Belongings, Clock, Find, Realm};
+use siltir_realm::{Belongings, Belt, Clock, Find, Realm};
 use siltir_world::{Ground, WorldSeed};
 use std::collections::BTreeMap;
 use std::fmt;
 
-const FORMAT: u32 = 1;
+/// Format 2 added what players put down and what is on the belt.
+const FORMAT: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 struct Record {
@@ -34,12 +35,17 @@ struct Record {
     felled: Vec<IVec2>,
     /// The squares of small things that are gone, and the second they are back.
     picked: Vec<(IVec2, Option<u32>)>,
+    /// What players put back on the land, and where.
+    #[serde(default)]
+    laid: Vec<(Find, [f32; 3])>,
 }
 
 #[derive(Serialize, Deserialize)]
 struct PlayerRecord {
     feet: [f32; 3],
     gaze: Gaze,
+    #[serde(default)]
+    belt: Belt,
     /// Units held of each ground, by its number.
     bag: Vec<(u8, u32)>,
     pouch: SeedPouch,
@@ -77,6 +83,7 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
         player: PlayerRecord {
             feet: saved.feet.to_array(),
             gaze: saved.gaze,
+            belt: saved.belt,
             bag: own.bag.iter().map(|(ground, units)| (ground.number(), units)).collect(),
             pouch: own.pouch.clone(),
             crops: own.crops.clone(),
@@ -90,6 +97,7 @@ pub fn write(saved: &Saved) -> Result<String, SaveError> {
             .collect(),
         felled: saved.realm.taken.felled().collect(),
         picked: saved.realm.taken.wild().collect(),
+        laid: saved.realm.laid.iter().map(|(find, at)| (find, at.to_array())).collect(),
     };
     serde_json::to_string_pretty(&record).map_err(|error| SaveError::Unreadable(error.to_string()))
 }
@@ -121,6 +129,9 @@ pub fn read(text: &str) -> Result<Saved, SaveError> {
     record.plots.into_iter().for_each(|one| realm.field.restore(one.pos, one.plot));
     record.felled.into_iter().for_each(|spot| realm.taken.fell(spot));
     record.picked.into_iter().for_each(|(spot, back)| realm.taken.take(spot, back));
+    for (find, at) in record.laid {
+        realm.laid.restore(find, Vec3::from_array(at));
+    }
     let player = record.player;
     let mut own = Belongings {
         pouch: player.pouch,
@@ -133,5 +144,6 @@ pub fn read(text: &str) -> Result<Saved, SaveError> {
         own.bag.add(ground.ok_or_else(|| broken(format!("ground {number}")))?, units);
     }
     let feet = Vec3::from_array(player.feet);
-    Ok(Saved { name: record.name, realm, belongings: own, feet, gaze: player.gaze })
+    let (gaze, belt) = (player.gaze, player.belt);
+    Ok(Saved { name: record.name, realm, belongings: own, feet, gaze, belt })
 }

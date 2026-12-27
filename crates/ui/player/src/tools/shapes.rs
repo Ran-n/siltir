@@ -1,21 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.385190
-+ Revised: 	2026/12/27 19:49:21.385190
++ Revised: 	2026/12/27 22:19:57.578080
 */
 
 //! The shapes of the tools.
 
 use bevy::prelude::*;
+use siltir_realm::Find;
 use siltir_ui_shared::shape::{Limb, Shape, Stuff};
-use siltir_ui_shared::{Tool, paint};
+use siltir_ui_shared::small::{Sketch, draw};
+use siltir_ui_shared::{Look, Tool, paint};
+use siltir_world::Wild;
 
 const WOOD: u32 = 0x00A8_7A48;
 const STEEL: u32 = 0x00A4_AAB0;
 const CLOTH: u32 = 0x00C8_A874;
 
 /// The shape of a tool. The hand holds it at the origin and its working end points down.
-pub fn shape_of(tool: Tool) -> Shape {
+pub fn shape_of(tool: Tool, look: Look) -> Shape {
     let mut shape = Shape::default();
     match tool {
         Tool::Spade => {
@@ -28,8 +31,18 @@ pub fn shape_of(tool: Tool) -> Shape {
         Tool::WateringCan => can(&mut shape),
         Tool::Axe => axe(&mut shape),
         Tool::Seeds(_) => pouch(&mut shape),
+        Tool::Find(find) => found(&mut shape, find, look),
     }
     shape
+}
+
+/// Something found, held by its lower end.
+fn found(shape: &mut Shape, find: Find, look: Look) {
+    let Some(kind) = find.wild_kind() else { return };
+    let wild = Wild { kind, spot: IVec2::ZERO, at: Vec3::ZERO, size: 1.0, turn: 0.6 };
+    let foot = Vec3::Y * if wild.height() > 0.3 { -0.16 } else { -0.04 };
+    let green = paint(look.choose(0x0058_7A34, 0x0068_B038));
+    draw(shape, &wild, Sketch { look, foot, green, fine: true });
 }
 
 fn rake(shape: &mut Shape) {

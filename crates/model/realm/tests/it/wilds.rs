@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.956870
-+ Revised: 	2026/12/27 19:49:09.956870
++ Revised: 	2026/12/27 22:19:56.307110
 */
 
 use crate::begin;
@@ -10,12 +10,12 @@ use siltir_realm::{Deed, Edge, Find, News, Realm};
 use siltir_world::scatter::Thing;
 use siltir_world::{Ground, Wild};
 
-fn around(place: Vec3, reach: i32) -> impl Iterator<Item = IVec2> {
+pub fn around(place: Vec3, reach: i32) -> impl Iterator<Item = IVec2> {
     let middle = IVec2::new(place.x.floor() as i32, place.z.floor() as i32);
     (-reach..=reach).flat_map(move |x| (-reach..=reach).map(move |z| middle + IVec2::new(x, z)))
 }
 
-fn find_wild(realm: &Realm, near: Vec3, wanted: impl Fn(&Wild) -> bool) -> Wild {
+pub fn find_wild(realm: &Realm, near: Vec3, wanted: impl Fn(&Wild) -> bool) -> Wild {
     let mut wilds = around(near, 60).filter_map(|spot| realm.wild(spot));
     wilds.find(wanted).expect("one grows near the start")
 }

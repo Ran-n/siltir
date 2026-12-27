@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.268476
-+ Revised: 	2026/12/27 19:49:10.268476
++ Revised: 	2026/12/27 22:19:56.337739
 */
 
 //! Worlds on disk.
@@ -16,7 +16,7 @@ mod record;
 
 use glam::Vec3;
 use siltir_player::Gaze;
-use siltir_realm::{Belongings, Realm};
+use siltir_realm::{Belongings, Belt, Realm};
 use std::fmt;
 use std::fs;
 use std::io;
@@ -34,6 +34,8 @@ pub struct Saved {
     pub belongings: Belongings,
     pub feet: Vec3,
     pub gaze: Gaze,
+    /// What the player has ready.
+    pub belt: Belt,
 }
 
 /// Why a world could not be saved or read.

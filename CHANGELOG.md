@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after four days.
 - Added an axe that fells trees for wood, and rocks that break into stone.
 - Added a realistic and a cartoon look, switched on the start screen or in the pause menu.
+- Added a belt of nine places and a bag, opened with E, to choose what goes on it.
+- Added putting flowers, grass, mushrooms, sticks and pebbles back on the ground.
 - Added a start screen that lists the saved worlds and creates new ones with a name and a seed.
 - Added temperature by region, height, hour and depth, which speeds up or holds back crops.
 - Added day and night, sky, clouds, stars, and grass that moves in the wind.

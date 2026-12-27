@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.539281
-+ Revised: 	2026/12/27 19:49:10.539281
++ Revised: 	2026/12/27 22:19:56.823052
 */
 
 //! Tests of saved worlds, on a real disk.
@@ -10,12 +10,15 @@ use glam::Vec3;
 use siltir_farming::Crop;
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
-use siltir_realm::{Belongings, Deed, Find, Realm};
+use siltir_realm::{Belongings, Belt, Deed, Find, Realm, Tool};
 use siltir_save::{SaveError, Saved, Summary, exists, load, save, summary};
 use siltir_world::scatter::starting_place;
 use siltir_world::{Ground, WorldSeed};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// The format this version writes.
+const NEWEST: u32 = 2;
 
 fn lived_in() -> Saved {
     let mut realm = Realm::new(WorldSeed(u64::MAX - 5));
@@ -41,12 +44,17 @@ fn lived_in() -> Saved {
     }
     realm.taken.fell(glam::IVec2::new(-4, 9));
     realm.pass(77.5);
+    realm.laid.restore(Find::Violet, top + Vec3::X * 2.0);
+    let mut belt = Belt::default();
+    belt.choose(6);
+    belt.put(Tool::Find(Find::Pebble));
     Saved {
         name: "Ría, 1".into(),
         realm,
         belongings: own,
         feet: top,
         gaze: Gaze { yaw: 1.5, pitch: -0.25 },
+        belt,
     }
 }
 
@@ -55,6 +63,7 @@ fn assert_same(one: &Saved, other: &Saved) {
     assert_eq!(one.name, other.name);
     assert_eq!(one.realm.field, other.realm.field);
     assert_eq!(one.realm.taken, other.realm.taken);
+    assert_eq!((&one.realm.laid, one.belt), (&other.realm.laid, other.belt));
     assert_eq!(one.realm.clock, other.realm.clock);
     assert_eq!(one.realm.chance, other.realm.chance);
     assert_eq!((&one.belongings, one.feet, one.gaze), (&other.belongings, other.feet, other.gaze));
@@ -117,21 +126,34 @@ fn a_save_from_a_newer_game_is_named_as_such() {
     assert!(matches!(load(folder.path()), Err(SaveError::TooNew(99))));
 }
 
-/// Players keep their worlds for years, so the first format must always open.
+fn golden(format: u32) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/it/golden/format-{format}"))
+}
+
+/// Players keep their worlds for years, so every format there ever was must open.
 #[test]
-fn the_first_format_still_opens() {
-    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/it/golden/format-1");
-    let saved = load(&golden).expect("the golden world opens");
-    assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
-    assert_eq!(saved.realm.field.plots().count(), 1);
-    assert_eq!(saved.belongings.bag.earths(Ground::Soil), 1);
-    assert_eq!(saved.belongings.finds[&Find::Poppy], 3);
-    assert!(saved.realm.taken.has_felled(glam::IVec2::new(3, -7)));
+fn every_format_still_opens() {
+    for format in 1..=NEWEST {
+        let saved = load(&golden(format)).expect("the golden world opens");
+        assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
+        assert_eq!(saved.realm.field.plots().count(), 1);
+        assert_eq!(saved.belongings.bag.earths(Ground::Soil), 1);
+        assert_eq!(saved.belongings.finds[&Find::Poppy], 3);
+        assert!(saved.realm.taken.has_felled(glam::IVec2::new(3, -7)));
+        let has_belt = format >= 2;
+        assert_eq!(saved.realm.laid.iter().count(), usize::from(has_belt));
+        assert_eq!(saved.belt != Belt::default(), has_belt);
+    }
+}
+
+#[test]
+fn the_newest_format_is_written_as_it_was_recorded() {
+    let saved = load(&golden(NEWEST)).expect("the golden world opens");
     let again = tempfile::tempdir().expect("a folder");
     save(again.path(), &saved).expect("it saves");
     for file in ["world.json", "land.bin"] {
         let read = |folder: &Path| fs::read(folder.join(file)).expect("it is there");
-        assert_eq!(read(again.path()), read(&golden), "{file} is written differently");
+        assert_eq!(read(again.path()), read(&golden(NEWEST)), "{file} is written differently");
     }
 }
 
@@ -160,7 +182,9 @@ fn record_the_golden_world() {
     realm.taken.take(glam::IVec2::new(-1, 2), None);
     own.keep(Find::Poppy, 3);
     let gaze = Gaze { yaw: 0.5, pitch: 0.25 };
-    let saved = Saved { name: "Golden".into(), realm, belongings: own, feet: top, gaze };
-    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/it/golden/format-1");
-    save(&golden, &saved).expect("it writes");
+    realm.laid.restore(Find::Mushroom, top + Vec3::X * 2.0);
+    let mut belt = Belt::default();
+    belt.put(Tool::Find(Find::Poppy));
+    let saved = Saved { name: "Golden".into(), realm, belongings: own, feet: top, gaze, belt };
+    save(&golden(NEWEST), &saved).expect("it writes");
 }

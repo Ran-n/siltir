@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.020333
-+ Revised: 	2026/12/27 21:36:43.381242
++ Revised: 	2026/12/27 22:19:57.261746
 */
 
 //! What each key and the mouse mean. They are the ones players know from Minecraft.
@@ -11,23 +11,11 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, WindowFocused};
 use siltir_player::Intent;
-use siltir_ui_shared::{Hand, Me, Stage, Tool, View};
+use siltir_ui_shared::{Hand, Me, Stage, View, place_pressed, world_goes_on};
 use siltir_world::Ground;
 
 /// Radians turned for each dot the mouse moves.
 const TURNING: f32 = 0.0021;
-
-const NUMBERS: [KeyCode; 9] = [
-    KeyCode::Digit1,
-    KeyCode::Digit2,
-    KeyCode::Digit3,
-    KeyCode::Digit4,
-    KeyCode::Digit5,
-    KeyCode::Digit6,
-    KeyCode::Digit7,
-    KeyCode::Digit8,
-    KeyCode::Digit9,
-];
 
 /// The longest time between two presses that count as one double press, in seconds.
 const DOUBLE: f32 = 0.3;
@@ -41,10 +29,9 @@ pub fn build(app: &mut App) {
     app.add_systems(OnEnter(Stage::Playing), hold_cursor);
     app.add_systems(OnExit(Stage::Playing), free_cursor);
     app.add_systems(Update, (pause, pause_when_left));
-    app.add_systems(
-        Update,
-        (turn, wish, choose_tool, switch_view).in_set(Step::Look).run_if(in_state(Stage::Playing)),
-    );
+    let playing = in_state(Stage::Playing);
+    let looks = (turn, wish, switch_view).run_if(playing);
+    app.add_systems(Update, (looks, choose_tool.run_if(world_goes_on)).in_set(Step::Look));
 }
 
 fn hold_cursor(mut cursors: Query<&mut CursorOptions>) {
@@ -70,7 +57,7 @@ fn pause(
     if keys.just_pressed(KeyCode::Escape) {
         match stage.get() {
             Stage::Playing => next.set(Stage::Paused),
-            Stage::Paused => next.set(Stage::Playing),
+            Stage::Paused | Stage::Packing => next.set(Stage::Playing),
             Stage::Title | Stage::Growing => {}
         }
     }
@@ -82,7 +69,7 @@ fn pause_when_left(
     stage: Res<State<Stage>>,
     mut next: ResMut<NextState<Stage>>,
 ) {
-    if focus.read().any(|change| !change.focused) && *stage.get() == Stage::Playing {
+    if focus.read().any(|change| !change.focused) && stage.get().goes_on() {
         next.set(Stage::Paused);
     }
 }
@@ -134,12 +121,11 @@ fn choose_tool(
     wheel: Res<AccumulatedMouseScroll>,
     mut hand: ResMut<Hand>,
 ) {
-    let number = NUMBERS.iter().position(|key| keys.just_pressed(*key));
-    if let Some(tool) = number.and_then(|number| Tool::ALL.get(number)) {
-        hand.tool = *tool;
+    if let Some(place) = place_pressed(&keys) {
+        hand.belt.choose(place);
     }
     if wheel.delta.y != 0.0 {
-        hand.tool = hand.tool.step(if wheel.delta.y > 0.0 { -1 } else { 1 });
+        hand.belt.step(if wheel.delta.y > 0.0 { -1 } else { 1 });
     }
 }
 

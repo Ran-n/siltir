@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.484331
-+ Revised: 	2026/12/27 19:49:09.484331
++ Revised: 	2026/12/27 22:19:55.059153
 */
 
 //! What a player gathers from the land itself.
@@ -39,6 +39,23 @@ impl Find {
         Self::Violet,
         Self::Mallow,
     ];
+
+    /// What it is once it stands on the land, if it can.
+    #[must_use]
+    pub const fn wild_kind(self) -> Option<WildKind> {
+        Some(match self {
+            Self::Wood => return None,
+            Self::Stick => WildKind::Stick,
+            Self::Pebble => WildKind::Pebble,
+            Self::Grass => WildKind::TallGrass,
+            Self::Mushroom => WildKind::Mushroom,
+            Self::Daisy => WildKind::Flower(Bloom::Daisy),
+            Self::Buttercup => WildKind::Flower(Bloom::Buttercup),
+            Self::Poppy => WildKind::Flower(Bloom::Poppy),
+            Self::Violet => WildKind::Flower(Bloom::Violet),
+            Self::Mallow => WildKind::Flower(Bloom::Mallow),
+        })
+    }
 }
 
 impl From<WildKind> for Find {

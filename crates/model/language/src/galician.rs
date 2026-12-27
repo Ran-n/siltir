@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/27 21:36:42.092603
++ Revised: 	2026/12/27 22:19:54.830932
 */
 
 //! Os textos en galego.
@@ -61,6 +61,13 @@ pub const fn say(text: Text) -> &'static str {
         Text::GrowingTheWorld => "O mundo está a medrar…",
         Text::Axe => "Machado",
         Text::HelpAxe => "Mantén o botón esquerdo sobre unha árbore para talala",
+        Text::Bag => "Saco",
+        Text::HelpBag => {
+            "Preme nunha cousa para poñela no sitio escollido, ou apunta a ela e preme do 1 ao 9. Co E péchase o saco"
+        }
+        Text::HelpFind => "O botón dereito pousa o que levas",
+        Text::NeedsTurf => "Só vive onde medra a herba",
+        Text::NoneLeft => "Xa non che queda: {name}",
         Text::Wood => "Madeira",
         Text::Stick => "Pau",
         Text::Pebble => "Seixo",
