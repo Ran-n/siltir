@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 23:36:17.156781
++ Revised: 	2026/12/29 00:17:56.255061
 -->
 
 # Changelog
@@ -10,6 +10,10 @@ All notable changes to this project are written here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Changed
+
+- Marked the hidden window as an unproven cause of the frozen release builds in `TODO.md`.
 
 ## [0.2.0] - 2026-12-28
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 09:53:44.192199
-+ Revised: 	2026/12/28 22:31:02.579576
++ Revised: 	2026/12/29 00:17:56.219282
 -->
 
 # TODO
@@ -98,9 +98,10 @@ runs with the game drawing (Windows' software graphics, since there is no graphi
 freezes whose progress was recorded, the last report came while Setup was closing a running copy, or finishing the update
 that reopens the game. None came during a plain install or uninstall. It still happened with the test
 held to two of the four cores, and once with it at a lower priority.
-A likely part of it was found later that day: the game's window could stay hidden for ever, with one core kept busy, when
-two systems of the same phase happened to run in the wrong order. Fixed in 0.2.0 (`WindowPlugin` in
-`crates/app/siltir/src/window.rs`), so first run the matrix again: the freeze may be gone.
+Something that may be part of it, not verified, was found later that day: the game's window could stay hidden for ever, with
+one core kept busy, when two systems of the same phase ran in the wrong order. On the maintainer's computer 0.1.1 did not
+show it. Fixed in 0.2.0 (`WindowPlugin` in
+`crates/app/siltir/src/window.rs`), so first run the matrix again.
 **Goal:** the cause is known, and either the game or Setup is fixed or the reason is written down as GitHub's own.
 
 ### Behaviour
