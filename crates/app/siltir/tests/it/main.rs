@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/28 03:14:02.632660
++ Revised: 	2026/12/28 04:42:48.608087
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -235,6 +235,25 @@ fn what_is_held_is_put_down_with_the_right_button() {
     click(&mut app, MouseButton::Left);
     app.update();
     assert_eq!(held(&app), before, "the left button takes it again");
+}
+
+#[test]
+fn the_window_stays_hidden_until_its_first_screen_is_drawn() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    let closed = Window { visible: false, ..Window::default() };
+    let window = app.world_mut().spawn((closed, PrimaryWindow)).id();
+    let visible = |app: &App| app.world().get::<Window>(window).expect("it is there").visible;
+    app.update();
+    assert!(!visible(&app), "nothing is drawn yet");
+    let shown = (0..120).any(|_| {
+        app.update();
+        visible(&app)
+    });
+    assert!(shown, "the window never shows");
+    app.world_mut().get_mut::<Window>(window).expect("it is there").visible = false;
+    app.update();
+    assert!(!visible(&app), "it is only shown once");
 }
 
 #[test]

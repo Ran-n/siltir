@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:25.156451
-+ Revised: 	2026/12/28 03:14:03.794452
++ Revised: 	2026/12/28 04:18:33.450530
 #>
 
 # Tests the Windows setup silently: refuses to run while Siltir is installed on this account, then installs,
@@ -101,13 +101,20 @@ function Get-ScratchCopies {
     @(Get-CimInstance Win32_Process -Filter "Name = 'siltir.exe'" | Where-Object { $_.ExecutablePath -ieq $exePath })
 }
 
-# Starts the installed program on the scratch settings, with its window, and waits until it marks itself running.
+# Starts the installed program on the scratch settings and waits until it marks itself running and its window is open.
+# Before that there is nothing yet that Setup could ask to close.
 function Start-Installed {
     $process = Start-Process -FilePath $exePath -PassThru
     $deadline = (Get-Date).AddSeconds(20)
     while (-not (Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
     Assert-That (Test-RunningMark) 'the installed program never marked itself running'
     Assert-That (Test-RunningMark "Global\$(Get-MarkName)") 'other sessions can''t see that the installed program is running'
+    $deadline = (Get-Date).AddSeconds(60)
+    while ($process.MainWindowTitle -ne $DisplayName -and -not $process.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 250
+        $process.Refresh()
+    }
+    Assert-That ($process.MainWindowTitle -eq $DisplayName) 'the installed program never opened its window'
     $process
 }
 
@@ -359,6 +366,14 @@ finally {
     if (Test-Path $uninstaller) {
         Invoke-Uninstall | Out-Null
         Start-Sleep -Seconds 2
+    }
+    # A setup that gave up half-way can take the uninstaller with it. What it leaves is ours only if it names
+    # the scratch folder.
+    foreach ($shortcut in $shortcuts.Values) {
+        if ((Test-Path $shortcut) -and (Get-ShortcutTarget $shortcut) -ieq $exePath) { Remove-Item -LiteralPath $shortcut -Confirm:$false }
+    }
+    if ((Test-Path $UninstallKey) -and (Get-ItemProperty $UninstallKey).InstallLocation.TrimEnd('\') -ieq $installDir) {
+        Remove-Item -LiteralPath $UninstallKey -Recurse -Confirm:$false
     }
     $env:SILTIR_DATA_DIR = $previousData
     # A failure keeps Setup's logs, which the scratch folder would take with it.

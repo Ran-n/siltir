@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.131968
-+ Revised: 	2026/12/28 02:18:27.014959
++ Revised: 	2026/12/28 03:15:53.141663
 -->
 
 <div align="center">
@@ -52,6 +52,12 @@ you.
 - **Warm and cold places.** Pumpkins like it hot and cabbages don't. Hardy plants let you farm further up the mountain.
 - **An endless world from one number.** The same seed always grows the same land. Keep as many worlds as you like.
 - **Through your eyes or over your shoulder.** One key switches the view.
+
+<div align="center">
+<img src="assets/screenshots/cartoon.png" width="700" alt="The same field in the cartoon look: rounder trees, brighter colours and a bigger hat">
+
+*The same place in the cartoon look*
+</div>
 
 ---
 

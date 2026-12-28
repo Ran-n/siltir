@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 05:10:57.652743
++ Revised: 	2026/12/28 05:11:00.691664
 -->
 
 # Changelog
@@ -49,6 +49,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   installs them when asked. It can be switched off.
 - Added a logo: a mountain with a river that goes on below as fire.
 - Added menus that fit low screens.
+- Added a window that opens with its first screen already drawn.
 - Added a page about the game, with its version, updates, links and licences.
 - Added saves that hold either everything or nothing new, whenever the power goes, and a lock that keeps two running
   games off one world.

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.043415
-+ Revised: 	2026/12/28 03:14:03.746356
++ Revised: 	2026/12/28 05:07:54.241698
 -->
 
 # User guide
@@ -132,7 +132,7 @@ hand if you want nothing left.
 To collect a log for a report, open a terminal in the folder of the program, start it like this, and send `siltir-log.txt` from your `%TEMP%` folder:
 
 ```
-cmd /c "siltir.exe > %TEMP%\siltir-log.txt 2>&1"
+cmd /c ".\siltir.exe > %TEMP%\siltir-log.txt 2>&1"
 ```
 
 The portable file has its own name instead of `siltir.exe`.

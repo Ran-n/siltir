@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.338791
-+ Revised: 	2026/12/28 02:18:27.847177
++ Revised: 	2026/12/28 04:18:33.418752
 */
 
 //! Starts the game.
@@ -53,6 +53,8 @@ fn play() -> AppExit {
         title: DISPLAY_NAME.to_owned(),
         mode: if windowed { WindowMode::Windowed } else { FULL_SCREEN },
         present_mode: PresentMode::AutoVsync,
+        // `WindowPlugin` shows it once the first screen is drawn.
+        visible: false,
         ..Window::default()
     };
     let engine = DefaultPlugins.set(WindowPlugin {

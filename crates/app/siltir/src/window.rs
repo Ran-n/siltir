@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 20:02:56.283556
-+ Revised: 	2026/12/28 02:18:28.160413
++ Revised: 	2026/12/28 04:42:48.577305
 */
 
-//! The keys that concern the whole window: F2 saves a picture, and F11 switches full screen.
+//! The window itself: it is shown once the first screen is drawn, F2 saves a picture, and F11 switches
+//! full screen.
 
 use crate::keeper::Keeper;
 use bevy::prelude::*;
@@ -18,7 +19,13 @@ use std::path::PathBuf;
 /// The whole screen, without changing its resolution.
 pub const FULL_SCREEN: WindowMode = WindowMode::BorderlessFullscreen(MonitorSelection::Primary);
 
-/// Answers F2 and F11, wherever one is in the game.
+/// Frames drawn with every picture in place before the window is shown. Windows paints an empty window
+/// white, words get their language a frame after they appear, and drawing runs behind the game.
+const UNSEEN_FRAMES: u32 = 6;
+/// The window is shown after this many frames even if a picture never loads.
+const LONGEST_WAIT: u32 = 120;
+
+/// Shows the window once there is something in it, and answers F2 and F11 wherever one is in the game.
 pub struct WindowPlugin;
 
 impl Plugin for WindowPlugin {
@@ -28,6 +35,31 @@ impl Plugin for WindowPlugin {
         app.init_resource::<Packing>();
         app.add_systems(Update, tell_of_pictures);
         app.add_systems(Update, switch_full_screen.run_if(pressed(KeyCode::F11)));
+        app.insert_resource(Unseen { frames: UNSEEN_FRAMES, at_most: LONGEST_WAIT });
+        app.add_systems(Last, show.run_if(resource_exists::<Unseen>));
+    }
+}
+
+/// Frames still to draw before the window is shown. Gone once it is.
+#[derive(Resource)]
+struct Unseen {
+    frames: u32,
+    at_most: u32,
+}
+
+fn show(
+    mut window: Single<&mut Window, With<PrimaryWindow>>,
+    mut unseen: ResMut<Unseen>,
+    (pictures, images): (Query<&ImageNode>, Res<Assets<Image>>),
+    mut commands: Commands,
+) {
+    if pictures.iter().all(|picture| images.contains(&picture.image)) {
+        unseen.frames = unseen.frames.saturating_sub(1);
+    }
+    unseen.at_most = unseen.at_most.saturating_sub(1);
+    if unseen.frames == 0 || unseen.at_most == 0 {
+        window.visible = true;
+        commands.remove_resource::<Unseen>();
     }
 }
 
