@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 08:20:16.766989
++ Revised: 	2026/12/28 09:02:29.880688
 -->
 
 # Changelog
@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-28
+## [0.1.1] - 2026-12-28
+
+The first published version. 0.1.0 was tagged, but its build failed, so it was never released.
 
 ### Added
 

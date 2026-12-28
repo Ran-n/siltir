@@ -5384,7 +5384,7 @@ checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
 
 [[package]]
 name = "siltir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "jiff",
@@ -5417,18 +5417,18 @@ dependencies = [
 
 [[package]]
 name = "siltir-about"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "siltir-asset-name"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "siltir-update",
 ]
 
 [[package]]
 name = "siltir-building"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -5436,7 +5436,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "self-replace",
  "tempfile",
@@ -5447,7 +5447,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-farming"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -5456,7 +5456,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-heredity"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
  "serde",
@@ -5464,11 +5464,11 @@ dependencies = [
 
 [[package]]
 name = "siltir-language"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "siltir-look"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "serde",
@@ -5490,7 +5490,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-network"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thiserror 2.0.24",
  "tracing",
@@ -5499,7 +5499,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-player"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -5508,7 +5508,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-realm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -5521,7 +5521,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-save"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -5537,7 +5537,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-sign"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "minisign-verify",
  "rpassword",
@@ -5549,7 +5549,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "directories",
  "serde",
@@ -5560,11 +5560,11 @@ dependencies = [
 
 [[package]]
 name = "siltir-test-forge"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "siltir-ui-animals"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-ui-shared",
@@ -5572,7 +5572,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-building"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-building",
@@ -5583,7 +5583,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-farming"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-farming",
@@ -5594,7 +5594,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-goods"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-realm",
@@ -5604,7 +5604,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-land"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-ui-shared",
@@ -5613,7 +5613,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-nature"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-building",
@@ -5626,7 +5626,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-player"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-building",
@@ -5639,7 +5639,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-screen"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-building",
@@ -5652,7 +5652,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-shared"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "siltir-building",
@@ -5665,7 +5665,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-ui-update"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bevy",
  "jiff",
@@ -5685,7 +5685,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-update"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "blake2",
@@ -5706,7 +5706,7 @@ dependencies = [
 
 [[package]]
 name = "siltir-world"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "proptest",
