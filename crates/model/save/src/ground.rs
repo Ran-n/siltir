@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.142490
-+ Revised: 	2026/12/27 19:49:10.142490
++ Revised: 	2026/12/28 02:18:30.016014
 */
 
-//! The `land.bin` file: every changed cell.
+//! The land file: every changed cell.
 //!
 //! It starts with `SILTLAND`, a format number and the count of cells. Each cell then takes 16
 //! bytes: the chunk's three places, the place in the chunk, the fill and the kind of ground.
@@ -40,7 +40,7 @@ pub fn write(land: &Land) -> Vec<u8> {
 }
 
 pub fn read(bytes: &[u8], land: &mut Land) -> Result<(), SaveError> {
-    let broken = |what: &str| SaveError::Unreadable(format!("land.bin {what}"));
+    let broken = |what: &str| SaveError::Unreadable(format!("the land file {what}"));
     let (header, cells) = bytes.split_at_checked(HEADER).ok_or_else(|| broken("is cut short"))?;
     if !header.starts_with(MARK) {
         return Err(broken("is not a land file"));

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/28 00:20:41.221160
++ Revised: 	2026/12/28 02:18:28.938534
 */
 
 //! Os textos en galego.
@@ -53,7 +53,6 @@ pub const fn say(text: Text) -> &'static str {
         Text::Day => "Día {day}, {time}, {degrees} °C",
         Text::Paused => "En pausa",
         Text::Continue => "Continuar",
-        Text::LanguageName => "Lingua",
         Text::SaveAndLeave => "Gardar e saír",
         Text::Controls => {
             "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para ir amodo, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nQ para tirar o que levas, ou Ctrl e Q para tiralo todo; o que hai no chan cóllese pasando por riba\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
@@ -135,5 +134,36 @@ pub const fn say(text: Text) -> &'static str {
         Text::PictureSaved => "Foto gardada",
         Text::SaveFailed => "Non se puido gardar o mundo. Mira se queda sitio no disco",
         Text::LoadFailed => "Non se puido ler o mundo gardado. Quedou tal como estaba",
+        Text::WorldInUse => "Este mundo xa está aberto noutro Siltir",
+        Text::SettingsNotSaved => {
+            "Non se puido gardar o que escolliches. Vale ata que peches o xogo"
+        }
+        Text::PictureFailed => "Non se puido gardar a foto. Mira se queda sitio no disco",
+        Text::WorldTooNew => {
+            "Este mundo fíxoo unha versión máis nova de Siltir. Actualiza o xogo para abrilo"
+        }
+        Text::About => "Acerca de Siltir",
+        Text::Tagline => "Un mundo aberto sen fin que podes cavar, construír e poñer a traballar",
+        Text::MadeBy => "Feito por {author} · {contact}",
+        Text::OfBreren => "Un xogo de Breren",
+        Text::SourceCode => "Código fonte",
+        Text::AllVersions => "Todas as versións",
+        Text::WhatIsNew => "Novidades",
+        Text::ReportProblem => "Informar dun problema",
+        Text::ThirdPartyLicences => "Licenzas de terceiros",
+        Text::NotOpened => "Non se puido abrir iso neste ordenador",
+        Text::Updates => "Actualizacións",
+        Text::UpdatesHelp => {
+            "Siltir busca unha versión nova en GitHub e GitLab ao abrirse, e unha vez por hora mentres segue aberto. Non envía nada sobre ti."
+        }
+        Text::CheckAutomatically => "Buscar automaticamente",
+        Text::CheckNow => "Buscar agora",
+        Text::StopSkipping => "Volver ofrecer a versión omitida",
+        Text::UpdateAndRestart => "Actualizar e reiniciar",
+        Text::RestartNow => "Reiniciar agora",
+        Text::Cancel => "Cancelar",
+        Text::SkipVersion => "Omitir esta versión",
+        Text::RemoveOldCopy => "Quitar a copia antiga",
+        Text::Hide => "Ocultar",
     }
 }

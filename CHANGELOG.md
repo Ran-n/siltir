@@ -1,3 +1,9 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 01:56:17.161001
++ Revised: 	2026/12/28 02:18:26.799575
+-->
+
 # Changelog
 
 All notable changes to this project are written here.
@@ -11,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   of blocks.
 - Added digging, putting down and levelling. One spadeful is always exactly one earth.
 - Added fields: tilling, sowing, watering and harvesting wheat, cabbage, pumpkin and duskbell.
+- Added getting the seed back when a sown plot is dug away.
 - Added breeding of crops: ripe neighbours cross, and their seeds carry bounty, vigour, hardiness and colour from both.
 - Added gathering: tall grass, five kinds of flowers, mushrooms, sticks and pebbles can be picked up, and plants grow back
   after four days.
@@ -35,3 +42,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added saving on pause, on leaving and every two minutes.
 - Added Galician and English, and colours that follow the system's light or dark theme.
 - Added a Windows installer and a portable copy.
+- Added updates from inside the game: it looks for new versions on GitHub and GitLab, checks their signature, and
+  installs them when asked. It can be switched off.
+- Added a logo: a mountain with a river that goes on below as fire.
+- Added menus that fit low screens.
+- Added a page about the game, with its version, updates, links and licences.
+- Added saves that hold either everything or nothing new, whenever the power goes, and a lock that keeps two running
+  games off one world.
+- Added a note on worlds that a newer version made, which now say so and look for the update that opens them.

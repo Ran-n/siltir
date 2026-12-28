@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.463505
-+ Revised: 	2026/12/27 19:49:22.463505
++ Revised: 	2026/12/28 02:18:31.774983
 */
 
 //! The flag that opens the list of languages.
@@ -12,13 +12,17 @@ use crate::theme::{Fill, Letters, Role, Style, sheet};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use siltir_language::Language;
-use siltir_ui_shared::Speech;
+use siltir_ui_shared::{ListOpen, Speech};
 
 const FLAG: Vec2 = Vec2::new(36.0, 24.0);
 
 /// The list that opens under a flag.
 #[derive(Component)]
 pub struct LanguageList;
+
+/// The button that opens a list.
+#[derive(Component)]
+struct Opener;
 
 /// Shows the flag of the language in use.
 #[derive(Component)]
@@ -43,6 +47,12 @@ pub enum Shows {
 
 pub fn build(app: &mut App) {
     app.add_systems(Update, show_language);
+    // After everything that Escape does elsewhere, so that one press closes only the list.
+    app.add_systems(
+        PostUpdate,
+        (close_with_escape.run_if(|open: Res<ListOpen>| open.0), note).chain(),
+    );
+    app.add_observer(close_when_pressed_beside);
 }
 
 fn flag(commands: &mut Commands, parent: Entity, picture: Handle<Image>) -> Entity {
@@ -59,6 +69,7 @@ pub fn lay_out(
     shows: Shows,
 ) {
     let open = button(commands, parent, Role::Raised);
+    commands.entity(open).insert(Opener);
     let picture = flag(commands, open, Handle::default());
     commands.entity(picture).insert(FlagInUse);
     if shows == Shows::FlagAndName {
@@ -107,9 +118,39 @@ fn one(
     );
 }
 
+fn close_with_escape(keys: Res<ButtonInput<KeyCode>>, lists: Lists) {
+    if keys.just_pressed(KeyCode::Escape) {
+        close(lists);
+    }
+}
+
+fn note(lists: Query<&Node, With<LanguageList>>, mut open: ResMut<ListOpen>) {
+    open.set_if_neq(ListOpen(lists.iter().any(|list| list.display != Display::None)));
+}
+
+/// A press anywhere but on the list or its flag closes it.
+fn close_when_pressed_beside(
+    press: On<PointerPress>,
+    parents: Query<&ChildOf>,
+    parts: Query<(), Part>,
+    lists: Lists,
+) {
+    let on = press.original_event_target();
+    let is_part = |one: Entity| parts.contains(one);
+    if !is_part(on) && !parents.iter_ancestors(on).any(is_part) {
+        close(lists);
+    }
+}
+
+/// A list, or the flag that opens it.
+type Part = Or<(With<LanguageList>, With<Opener>)>;
+type Lists<'w, 's> = Query<'w, 's, &'static mut Node, With<LanguageList>>;
+
 /// Closes every open list.
-pub fn close(mut lists: Query<&mut Node, With<LanguageList>>) {
-    lists.iter_mut().for_each(|mut list| list.display = Display::None);
+pub fn close(mut lists: Lists) {
+    for mut list in lists.iter_mut().filter(|list| list.display != Display::None) {
+        list.display = Display::None;
+    }
 }
 
 type Fresh = Or<(Added<FlagInUse>, Added<Tick>)>;

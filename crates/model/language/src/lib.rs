@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/28 00:20:41.285682
++ Revised: 	2026/12/28 02:18:29.078853
 */
 
 //! Every text of the game, in every language.
@@ -98,7 +98,6 @@ pub enum Text {
     Day,
     Paused,
     Continue,
-    LanguageName,
     SaveAndLeave,
     Controls,
     GrowingTheWorld,
@@ -170,11 +169,36 @@ pub enum Text {
     PictureSaved,
     SaveFailed,
     LoadFailed,
+    WorldTooNew,
+    WorldInUse,
+    SettingsNotSaved,
+    PictureFailed,
+    About,
+    Tagline,
+    MadeBy,
+    OfBreren,
+    SourceCode,
+    AllVersions,
+    WhatIsNew,
+    ReportProblem,
+    ThirdPartyLicences,
+    NotOpened,
+    Updates,
+    UpdatesHelp,
+    CheckAutomatically,
+    CheckNow,
+    StopSkipping,
+    UpdateAndRestart,
+    RestartNow,
+    Cancel,
+    SkipVersion,
+    RemoveOldCopy,
+    Hide,
 }
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 110] = [
+    pub const ALL: [Self; 134] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -213,7 +237,6 @@ impl Text {
         Self::Day,
         Self::Paused,
         Self::Continue,
-        Self::LanguageName,
         Self::SaveAndLeave,
         Self::Controls,
         Self::GrowingTheWorld,
@@ -285,6 +308,31 @@ impl Text {
         Self::PictureSaved,
         Self::SaveFailed,
         Self::LoadFailed,
+        Self::WorldTooNew,
+        Self::WorldInUse,
+        Self::SettingsNotSaved,
+        Self::PictureFailed,
+        Self::About,
+        Self::Tagline,
+        Self::MadeBy,
+        Self::OfBreren,
+        Self::SourceCode,
+        Self::AllVersions,
+        Self::WhatIsNew,
+        Self::ReportProblem,
+        Self::ThirdPartyLicences,
+        Self::NotOpened,
+        Self::Updates,
+        Self::UpdatesHelp,
+        Self::CheckAutomatically,
+        Self::CheckNow,
+        Self::StopSkipping,
+        Self::UpdateAndRestart,
+        Self::RestartNow,
+        Self::Cancel,
+        Self::SkipVersion,
+        Self::RemoveOldCopy,
+        Self::Hide,
     ];
 }
 

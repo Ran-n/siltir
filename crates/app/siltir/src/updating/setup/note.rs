@@ -1,0 +1,180 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/22 19:12:00.838260
++ Revised: 	2026/12/28 02:18:08.604160
+*/
+
+//! The pending note the installer leaves: what it says about a setup that stopped, and whether a setup
+//! still running is one that stopped. The note is written before a setup starts and gains the setup's process
+//! id once it has started; the setup deletes it when it finishes. An administrator's setup is noted once it has
+//! started, and keeps its process id in the program's folder ([`ADMIN_PID`]).
+
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime};
+
+use semver::Version;
+use siltir_desktop::{create_fresh, process_running_since};
+use siltir_update::{ADMIN_PID, PENDING_NOTE, PendingSetup, same_folder};
+
+const LOG: &str = "siltir::update";
+/// Where a stopped setup's log is kept, out of the downloads' age-based clean-up while its offer shows.
+const FAILED_LOG: &str = "siltir-failed-setup.log";
+/// The most read of either file; both are a few short lines.
+const NOTE_LIMIT: u64 = 2048;
+/// How long a start waits for a setup that is still running: one that stopped opens the app just before it ends.
+const LAST_MOMENTS: Duration = Duration::from_secs(3);
+
+/// Writes the note, as a file created fresh.
+pub(super) fn write_note(note: &Path, pending: &PendingSetup) -> io::Result<()> {
+    create_fresh(note)?.write_all(pending.to_text().as_bytes())
+}
+
+/// Adds the started setup's process id to the note, so a setup still running isn't read as stopped.
+/// A failure is logged: the setup runs regardless, and only the app's view of it depends on the note.
+pub(super) fn note_pid(note: &Path, pending: &PendingSetup, pid: u32) {
+    let started = PendingSetup { pid: Some(pid), ..pending.clone() };
+    if let Err(error) = write_note(note, &started) {
+        tracing::warn!(target: LOG, "the installer's process id couldn't be noted: {error}");
+    }
+}
+
+/// The setup that stopped before it finished, from the note it left. A note for the running version
+/// or an older one is from a setup that finished and only failed to delete it. A note whose setup is
+/// still running is left in place: that setup is not stopped. `home` is the program's folder.
+pub fn failed_setup(updates: &Path, home: &Path, running: &Version) -> Option<PendingSetup> {
+    failed_setup_within(updates, home, running, LAST_MOMENTS)
+}
+
+fn failed_setup_within(
+    updates: &Path,
+    home: &Path,
+    running: &Version,
+    wait: Duration,
+) -> Option<PendingSetup> {
+    let note = updates.join(PENDING_NOTE);
+    let text = match read_capped(&note) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return None,
+        Err(error) => {
+            tracing::warn!(target: LOG, "the installer's note couldn't be read: {error}");
+            return None;
+        }
+    };
+    let Some(pending) = PendingSetup::parse(&text) else {
+        remove_note(&note);
+        tracing::warn!(target: LOG, "the installer's note was damaged; it was removed");
+        return None;
+    };
+    if !is_this_copys(&pending, updates, home) {
+        tracing::info!(target: LOG, "the installer's note is another copy's; it stays");
+        return None;
+    }
+    if pending.version <= *running {
+        remove_note(&note);
+        tracing::info!(target: LOG, "the installer finished but left its note; removed");
+        return None;
+    }
+    if still_running_after(wait, &|| {
+        setup_running(&note, &pending) || admin_setup_running(&home.join(ADMIN_PID))
+    }) {
+        tracing::info!(target: LOG, "the installer for {} is still running; its note stays", pending.version);
+        return None;
+    }
+    remove_note(&note);
+    tracing::error!(target: LOG, "the installer for {} stopped before it finished", pending.version);
+    Some(PendingSetup { log: keep_log(updates, &pending.log), ..pending })
+}
+
+/// Whether the note is about the copy in `home`. All of a user's copies share the download folder; an administrator's
+/// setup keeps its log in the folder of the copy it updates, which tells whose it is.
+fn is_this_copys(pending: &PendingSetup, updates: &Path, home: &Path) -> bool {
+    pending
+        .log
+        .parent()
+        .is_none_or(|folder| same_folder(folder, updates) || same_folder(folder, home))
+}
+
+/// Whether the note's setup is still running: its process is alive and was started no later than the
+/// note was last written (the process id is written after the start). No process id means no proof of
+/// a running setup, so the note counts as stopped.
+fn setup_running(note: &Path, pending: &PendingSetup) -> bool {
+    pending.pid.is_some_and(|pid| running_since(pid, note))
+}
+
+/// The same of an administrator's setup, from the file that holds its process id. The setup deletes the file as it
+/// ends, so none means none is running.
+fn admin_setup_running(started: &Path) -> bool {
+    match read_capped(started) {
+        Ok(text) => text.trim().parse().is_ok_and(|pid| running_since(pid, started)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+        Err(error) => {
+            tracing::warn!(target: LOG, "the administrator's installer's process id couldn't be read: {error}");
+            false
+        }
+    }
+}
+
+/// Whether `running` still holds after at most `wait`.
+fn still_running_after(wait: Duration, running: &dyn Fn() -> bool) -> bool {
+    let deadline = Instant::now() + wait;
+    while running() {
+        if Instant::now() >= deadline {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
+/// The start of a text file, whatever its size.
+fn read_capped(path: &Path) -> io::Result<String> {
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?.take(NOTE_LIMIT).read_to_end(&mut bytes)?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// Whether process `pid` is running and started before `note`, which holds its id, was written.
+fn running_since(pid: u32, note: &Path) -> bool {
+    let written =
+        std::fs::metadata(note).and_then(|meta| meta.modified()).unwrap_or_else(|error| {
+            tracing::warn!(target: LOG, "the installer's note has no readable time: {error}");
+            SystemTime::now()
+        });
+    process_running_since(pid, written)
+}
+
+/// The stopped setup's log under a name the clean-up leaves; where it was when it can't be moved.
+fn keep_log(updates: &Path, log: &Path) -> PathBuf {
+    if log.parent() != Some(updates) {
+        return log.to_owned(); // an administrator's, which stays beside the program
+    }
+    let kept = updates.join(FAILED_LOG);
+    match std::fs::rename(log, &kept) {
+        Ok(()) => kept,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => log.to_owned(),
+        Err(error) => {
+            tracing::warn!(target: LOG, "the failed installer's log couldn't be kept: {error}");
+            log.to_owned()
+        }
+    }
+}
+
+/// A note for a setup that never started would be read at the next start as one that stopped part-way.
+pub(super) fn discard_note(note: &Path) {
+    remove_note(note);
+}
+
+/// Removes the note; a note that is already gone is nothing to report.
+fn remove_note(note: &Path) {
+    match std::fs::remove_file(note) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => {
+            tracing::warn!(target: LOG, "the installer's note couldn't be removed: {error}")
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

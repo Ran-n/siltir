@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.020333
-+ Revised: 	2026/12/27 22:19:57.261746
++ Revised: 	2026/12/28 02:18:31.460590
 */
 
 //! What each key and the mouse mean. They are the ones players know from Minecraft.
@@ -11,7 +11,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, WindowFocused};
 use siltir_player::Intent;
-use siltir_ui_shared::{Hand, Me, Stage, View, place_pressed, world_goes_on};
+use siltir_ui_shared::{AboutOpen, Hand, ListOpen, Me, Stage, View, place_pressed, world_goes_on};
 use siltir_world::Ground;
 
 /// Radians turned for each dot the mouse moves.
@@ -51,10 +51,11 @@ fn free_cursor(mut cursors: Query<&mut CursorOptions>, mut wish: ResMut<Wish>) {
 
 fn pause(
     keys: Res<ButtonInput<KeyCode>>,
-    stage: Res<State<Stage>>,
+    (stage, about, list): (Res<State<Stage>>, Res<AboutOpen>, Res<ListOpen>),
     mut next: ResMut<NextState<Stage>>,
 ) {
-    if keys.just_pressed(KeyCode::Escape) {
+    // What lies over the menu closes first, and the menu stays.
+    if keys.just_pressed(KeyCode::Escape) && !about.0 && !list.0 {
         match stage.get() {
             Stage::Playing => next.set(Stage::Paused),
             Stage::Paused | Stage::Packing => next.set(Stage::Playing),

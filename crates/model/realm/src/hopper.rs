@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 23:39:57.632762
-+ Revised: 	2026/12/28 00:20:44.208710
++ Revised: 	2026/12/28 02:18:29.452094
 */
 
 //! Hoppers: what falls into one, or lies in a chest over it, comes out below.
@@ -18,7 +18,7 @@ const PACE: u32 = 8;
 
 impl Realm {
     pub(crate) fn run_hoppers(&mut self, near: &[Vec3]) {
-        self.catch_loose();
+        self.catch_loose(near);
         if !self.steps().is_multiple_of(PACE) {
             return;
         }
@@ -36,9 +36,9 @@ impl Realm {
     }
 
     /// Takes in whatever lies in the mouth of a hopper.
-    fn catch_loose(&mut self) {
-        let mouths: Vec<Place> =
-            self.loose.iter().filter_map(|(_, pile)| self.mouth_at(pile.at)).collect();
+    fn catch_loose(&mut self, near: &[Vec3]) {
+        let awake = self.loose.iter().filter(|(_, pile)| is_awake(pile.at, near));
+        let mouths: Vec<Place> = awake.filter_map(|(_, pile)| self.mouth_at(pile.at)).collect();
         for mouth in mouths {
             let mut inside = self.chests.take(mouth);
             let room = room_of(Piece::Hopper);

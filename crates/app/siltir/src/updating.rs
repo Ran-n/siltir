@@ -1,0 +1,170 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/22 18:35:19.501439
++ Revised: 	2026/12/28 02:18:08.069737
+*/
+
+//! The updater's concrete pieces for Siltir: HTTPS, the program swap (`replacer`) or, for an
+//! installed copy, its installer (`setup`), the administrator's run (`helper`), the Windows
+//! installed-app record (`record`), and the start-up chores. `main` calls [`replace_installed`] for
+//! the administrator's run before any window, and [`start_up_chores`] once the window exists.
+
+mod helper;
+mod old_copy;
+mod record;
+mod replacer;
+mod setup;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, SystemTime};
+
+use semver::Version;
+use siltir_desktop::remove_leftovers;
+use siltir_network::{HttpClient, HttpOptions, UreqHttp};
+use siltir_ui_update::{HttpFactory, Purpose, UpdateServices};
+use siltir_update::signature::trusted_keys;
+use siltir_update::{
+    Form, InstalledFor, Replacer, SourceUrls, build, clean_leftovers, current_version,
+    download_folder, installed_for, sync_registration,
+};
+
+use record::WindowsRecord;
+use replacer::{MoveOnto, SelfReplace};
+use setup::RunSetup;
+
+pub use helper::replace_installed;
+
+const LOG: &str = "siltir::update";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+/// A backstop only: the download enforces its own 30-minute and stall limits.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(31 * 60);
+
+/// Whether the updater checks on its own; never under the UI test driver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutomaticChecks {
+    Allowed,
+    Never,
+}
+
+/// The updater's services for this run. `cache` holds the download folder.
+pub fn services(cache: &Path, checks: AutomaticChecks) -> UpdateServices {
+    let scratch =
+        siltir_update::overrides::value(siltir_update::overrides::REPLACE_VAR).map(PathBuf::from);
+    let program = scratch.clone().unwrap_or_else(program_path);
+    let downloads = download_folder(cache);
+    let installed = scratch.is_none().then(|| installed_copy(&program)).flatten();
+    let form = if installed.is_some() { Form::Setup } else { Form::Portable };
+    let replacer = replacer(scratch, installed, &program, &downloads);
+    let sources = SourceUrls::current();
+    let current = current_version();
+    let old_copy = old_copy::find(&program);
+    UpdateServices {
+        http_for: http_factory(if sources.overridden {
+            Transport::PlainAllowed
+        } else {
+            Transport::Secure
+        }),
+        sources,
+        keys: trusted_keys(),
+        build: build(),
+        form,
+        failed_setup: setup::failed_setup(
+            &downloads,
+            program.parent().unwrap_or_else(|| Path::new("")),
+            &current,
+        ),
+        current,
+        download_folder: downloads,
+        replacer,
+        program,
+        automatic_checks: checks == AutomaticChecks::Allowed,
+        clock: Arc::new(jiff::Timestamp::now),
+        local: jiff::tz::TimeZone::system(),
+        old_copy,
+        run_elevated: Arc::new(siltir_desktop::run_elevated),
+    }
+}
+
+/// Clears old downloads and what an earlier copy left beside the program, and brings the installed-app
+/// record to this version when it is behind. On its own thread (`siltir-update-chores`).
+pub fn start_up_chores(services: &UpdateServices) {
+    let (downloads, program, version) =
+        (services.download_folder.clone(), services.program.clone(), services.current.clone());
+    let spawned = thread::Builder::new().name("siltir-update-chores".to_owned()).spawn(move || {
+        let deleted = clean_leftovers(&downloads, SystemTime::now());
+        if deleted > 0 {
+            tracing::info!(target: LOG, "{deleted} old update downloads deleted");
+        }
+        remove_leftovers(&program);
+        bring_record_up_to_date(&program, &version);
+    });
+    if let Err(error) = spawned {
+        tracing::warn!(target: LOG, "the start-up update chores couldn't run: {error}");
+    }
+}
+
+/// The installed-app record names this folder and an older version: write this one.
+fn bring_record_up_to_date(program: &Path, version: &Version) {
+    let Some(folder) = program.parent() else { return };
+    match sync_registration(&WindowsRecord::per_user(), folder, &|| Ok(version.clone())) {
+        Ok(outcome) => tracing::debug!(target: LOG, "installed-app record: {outcome:?}"),
+        Err(error) => tracing::warn!(target: LOG, "installed-app record not updated: {error}"),
+    }
+}
+
+fn program_path() -> PathBuf {
+    std::env::current_exe().unwrap_or_else(|error| {
+        tracing::warn!(target: LOG, "the program's own path is unknown; updates are refused: {error}");
+        PathBuf::new()
+    })
+}
+
+/// Whom the installer put this copy in place for; `None` for a portable one.
+fn installed_copy(program: &Path) -> Option<InstalledFor> {
+    installed_for(program.parent()?, &WindowsRecord::per_user(), &WindowsRecord::all_users())
+}
+
+/// What puts a verified download in place: the scratch file in tests, the installer for an
+/// installed copy, else the program's own swap.
+fn replacer(
+    scratch: Option<PathBuf>,
+    installed: Option<InstalledFor>,
+    program: &Path,
+    downloads: &Path,
+) -> Arc<dyn Replacer> {
+    match (scratch, installed) {
+        (Some(target), _) => Arc::new(MoveOnto { target }),
+        (None, Some(whom)) => {
+            Arc::new(RunSetup::new(program.to_owned(), whom, downloads.to_owned()))
+        }
+        (None, None) => Arc::new(SelfReplace { program: program.to_owned() }),
+    }
+}
+
+/// Whether the release sources may be reached over plain HTTP: only a debug override's local server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Transport {
+    Secure,
+    PlainAllowed,
+}
+
+/// A client per purpose, each with its own time limit. Only a debug override's local server may be
+/// reached over plain HTTP.
+fn http_factory(transport: Transport) -> HttpFactory {
+    Arc::new(move |purpose: Purpose| {
+        let options = HttpOptions {
+            user_agent: format!("Siltir/{}", current_version()),
+            connect_timeout: CONNECT_TIMEOUT,
+            total_timeout: Some(match purpose {
+                Purpose::Check => CHECK_TIMEOUT,
+                Purpose::Download => DOWNLOAD_TIMEOUT,
+            }),
+            https_only: transport == Transport::Secure,
+        };
+        let http: Arc<dyn HttpClient> = Arc::new(UreqHttp::new(&options));
+        Ok(http)
+    })
+}

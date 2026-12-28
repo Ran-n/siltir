@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.348073
-+ Revised: 	2026/12/27 22:49:19.018111
++ Revised: 	2026/12/28 02:18:30.990796
 */
 
 //! Takes pictures of the running game without opening a window.
@@ -12,6 +12,7 @@
 mod house;
 mod plan;
 mod stage;
+mod updates;
 
 use bevy::app::{AppExit, ScheduleRunnerPlugin};
 use bevy::prelude::*;

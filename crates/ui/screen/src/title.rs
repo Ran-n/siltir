@@ -1,16 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.065585
-+ Revised: 	2026/12/27 19:49:23.065585
++ Revised: 	2026/12/28 02:18:32.060119
 */
 
 //! The start screen: the saved worlds, and the form for a new one.
 
-use crate::button::{button, whole_screen, worded};
+use crate::button::{self, button, whole_screen, worded};
 use crate::errand::{Errand, WorldLine, Worlds};
 use crate::icons::Icons;
 use crate::languages::{self, Shows};
 use crate::looks;
+use crate::room::AboveFoot;
 use crate::theme::{Fill, Letters, Role, Style, Theme, sheet};
 use crate::words::Says;
 use bevy::input::mouse::AccumulatedMouseScroll;
@@ -79,7 +80,7 @@ struct Table<'w, 's> {
 
 fn lay_out(page: Res<Page>, worlds: Res<Worlds>, mut table: Table) {
     let look = (Fill(Role::Raised), BackgroundColor(Color::NONE), GlobalZIndex(2));
-    let title = table.commands.spawn((Title, whole_screen(), look)).id();
+    let title = table.commands.spawn((Title, AboveFoot, whole_screen(), look)).id();
     let corner = Node {
         position_type: PositionType::Absolute,
         top: px(18),
@@ -138,8 +139,16 @@ impl Table<'_, '_> {
             worlds.iter().for_each(|world| self.world(shelf, world));
         }
         looks::lay_out(&mut self.commands, panel, &self.letters);
-        let quit = (Role::Raised, Words::Quit);
-        let quit = worded(&mut self.commands, panel, &self.letters, quit);
+        let row = Node { column_gap: px(8), ..default() };
+        let row = self.commands.spawn((row, ChildOf(panel))).id();
+        let about = button::about_door(&mut self.commands, row, &self.letters);
+        let quit = worded(&mut self.commands, row, &self.letters, (Role::Raised, Words::Quit));
+        for half in [about, quit] {
+            self.commands.entity(half).entry::<Node>().and_modify(|mut node| {
+                node.flex_grow = 1.0;
+                node.flex_basis = px(0);
+            });
+        }
         self.commands.entity(quit).observe(|_: On<Activate>, mut asked: MessageWriter<Errand>| {
             asked.write(Errand::Quit);
         });
@@ -155,11 +164,14 @@ impl Table<'_, '_> {
             border_radius: BorderRadius::all(px(9)),
             ..default()
         };
-        let Some((name, day)) = &world.told else {
-            let words = self.letters.style(Style::Small, Role::Faint);
-            let line = self.commands.spawn((node, ChildOf(shelf))).id();
-            self.commands.spawn((Says(Words::WorldUnreadable), words, ChildOf(line)));
-            return;
+        let (name, day) = match &world.told {
+            Ok(told) => told,
+            Err(why) => {
+                let words = self.letters.style(Style::Small, Role::Faint);
+                let line = self.commands.spawn((node, ChildOf(shelf))).id();
+                self.commands.spawn((Says(*why), words, ChildOf(line)));
+                return;
+            }
         };
         let one = button(&mut self.commands, shelf, Role::Raised);
         self.commands.entity(one).insert(node);

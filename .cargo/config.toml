@@ -1,0 +1,12 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 02:18:07.440557
+#+ Revised: 	2026/12/28 02:18:07.440557
+# ------------------------------------------------------------------------------
+
+# Cargo settings for this repository.
+
+# SILTIR_REPO is the repository's root folder, for code and tests that read files kept there
+# (LICENSE, README.md, packaging/, …). `relative = true` makes it the folder that holds .cargo/.
+[env]
+SILTIR_REPO = { value = "", relative = true }

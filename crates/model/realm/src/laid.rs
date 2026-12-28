@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.671748
-+ Revised: 	2026/12/27 22:49:18.590825
++ Revised: 	2026/12/28 02:18:29.554410
 */
 
 //! What players put back on the land.
@@ -61,6 +61,8 @@ impl Realm {
         let spot = IVec2::new(pos.x, pos.z);
         let floor = self.land.floor_below(aim + Vec3::Y * 0.9, 1.5);
         let is_free = self.wild(spot).is_none()
+            // It may be out of sight, but it is still somebody's.
+            && self.laid.wild(spot).is_none()
             && self.field.plot(pos).is_none()
             && !self.builds.covers(aim + Vec3::Y * 0.1);
         let Some(floor) = floor.filter(|_| is_free) else { return Outcome::default() };

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.795929
-+ Revised: 	2026/12/28 00:20:43.827262
++ Revised: 	2026/12/28 02:18:32.153052
 */
 
 //! What every part of the screen shares: the world being played, the player, the tool in hand and
@@ -28,7 +28,7 @@ pub use homeland::{
 };
 pub use shape::{Shape, Stuff, paint};
 pub use speech::Speech;
-pub use stage::{Stage, world_goes_on};
+pub use stage::{AboutOpen, ListOpen, Stage, world_goes_on};
 pub use style::{Drawn, Look};
 pub use tool::{Hand, Tool, place_pressed, thrown_amount};
 pub use worked::Worked;
@@ -43,6 +43,8 @@ impl Plugin for SharedPlugin {
     fn build(&self, app: &mut App) {
         load_shader_library!(app, "noise.wesl");
         app.init_state::<Stage>();
+        app.init_resource::<AboutOpen>();
+        app.init_resource::<ListOpen>();
         app.init_resource::<Hand>();
         app.init_resource::<Aim>();
         style::build(app);

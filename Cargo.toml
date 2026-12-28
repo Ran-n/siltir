@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:05.368959
-#+ Revised: 	2026/12/28 00:20:40.446826
+#+ Revised: 	2026/12/28 02:18:26.904143
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -38,6 +38,12 @@ siltir-realm = { path = "crates/model/realm" }
 siltir-player = { path = "crates/model/player" }
 siltir-language = { path = "crates/model/language" }
 siltir-storage = { path = "crates/platform/storage" }
+siltir-desktop = { path = "crates/platform/desktop" }
+siltir-network = { path = "crates/platform/network" }
+siltir-update = { path = "crates/model/update" }
+siltir-about = { path = "crates/model/about" }
+siltir-test-forge = { path = "crates/tools/test-forge" }
+siltir-ui-update = { path = "crates/ui/update" }
 siltir = { path = "crates/app/siltir" }
 siltir-save = { path = "crates/model/save" }
 siltir-ui-shared = { path = "crates/ui/shared" }
@@ -49,6 +55,32 @@ siltir-ui-goods = { path = "crates/ui/goods" }
 siltir-ui-farming = { path = "crates/ui/farming" }
 siltir-ui-animals = { path = "crates/ui/animals" }
 siltir-ui-screen = { path = "crates/ui/screen" }
+# Release signatures: BLAKE3 file hashes and key IDs, BLAKE2b-512 (what minisign's prehashed mode
+# signs), Ed25519 keys, base64 for minisign's lines, and random bytes for a new release key.
+base64 = "0.23"
+blake2 = "0.11"
+blake3 = "1.8"
+ed25519-dalek = "3.0.0"
+getrandom = "0.4"
+# The hidden prompt siltir-sign reads a pasted release key at.
+rpassword = "7.5"
+zeroize = "1"
+# Checks what siltir-sign writes with an implementation that is not ours.
+minisign-verify = "0.3"
+# Local time for "checked 14:02".
+jiff = "1.1.1"
+# Opens a page or a file with the system's own program.
+open = "5"
+# Deletes the replaced program once it has ended.
+self-replace = "1.5"
+semver = "1"
+tempfile = "3"
+thiserror = "2"
+tracing = "0.1"
+# Asks GitHub and GitLab for the latest release and downloads updates.
+ureq = "3"
+winreg = "0.55"
+windows-sys = "0.61"
 bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui"] }
 
 [profile.dev]

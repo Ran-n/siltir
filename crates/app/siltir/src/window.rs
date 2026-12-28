@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 20:02:56.283556
-+ Revised: 	2026/12/27 21:36:44.092661
++ Revised: 	2026/12/28 02:18:28.160413
 */
 
 //! The keys that concern the whole window: F2 saves a picture, and F11 switches full screen.
@@ -9,7 +9,7 @@
 use crate::keeper::Keeper;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
-use bevy::tasks::IoTaskPool;
+use bevy::tasks::{IoTaskPool, Task, block_on};
 use bevy::window::{PrimaryWindow, WindowMode};
 use siltir_language::Text as Words;
 use siltir_ui_screen::Notice;
@@ -25,14 +25,29 @@ impl Plugin for WindowPlugin {
     fn build(&self, app: &mut App) {
         let pressed = |key: KeyCode| move |keys: Res<ButtonInput<KeyCode>>| keys.just_pressed(key);
         app.add_systems(Update, take_picture.run_if(pressed(KeyCode::F2)));
+        app.init_resource::<Packing>();
+        app.add_systems(Update, tell_of_pictures);
         app.add_systems(Update, switch_full_screen.run_if(pressed(KeyCode::F11)));
     }
 }
 
-fn switch_full_screen(
-    mut window: Single<&mut Window, With<PrimaryWindow>>,
-    mut keeper: ResMut<Keeper>,
-) {
+/// Pictures that are being written behind the game.
+#[derive(Resource, Default)]
+struct Packing(Vec<Task<Result<(), String>>>);
+
+fn tell_of_pictures(mut packing: ResMut<Packing>, mut notices: MessageWriter<Notice>) {
+    let done = packing.bypass_change_detection().0.extract_if(.., |one| one.is_finished());
+    for written in done {
+        let told = block_on(written);
+        if let Err(error) = &told {
+            error!("the picture could not be saved: {error}");
+        }
+        let words = if told.is_ok() { Words::PictureSaved } else { Words::PictureFailed };
+        notices.write(Notice(words));
+    }
+}
+
+fn switch_full_screen(mut window: Single<&mut Window, With<PrimaryWindow>>, keeper: Res<Keeper>) {
     let in_window = window.mode == WindowMode::Windowed;
     window.mode = if in_window { FULL_SCREEN } else { WindowMode::Windowed };
     keeper.remember_window(window.mode);
@@ -41,25 +56,19 @@ fn switch_full_screen(
 fn take_picture(keeper: Res<Keeper>, mut commands: Commands) {
     let Some(path) = keeper.fresh_picture() else { return };
     commands.spawn(Screenshot::primary_window()).observe(
-        move |taken: On<ScreenshotCaptured>, mut notices: MessageWriter<Notice>| {
-            save_in_background(taken.image.clone(), path.clone());
-            notices.write(Notice(Words::PictureSaved));
+        move |taken: On<ScreenshotCaptured>, mut packing: ResMut<Packing>| {
+            packing.0.push(save_in_background(taken.image.clone(), path.clone()));
         },
     );
 }
 
 /// Packing a picture takes long enough to make the game stutter.
-fn save_in_background(image: Image, path: PathBuf) {
+fn save_in_background(image: Image, path: PathBuf) -> Task<Result<(), String>> {
     let save = async move {
         let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-        let saved = folder.map_err(|error| error.to_string()).and_then(|()| {
-            let picture = image.try_into_dynamic().map_err(|error| error.to_string())?;
-            picture.to_rgb8().save(&path).map_err(|error| error.to_string())
-        });
-        match saved {
-            Ok(()) => info!("a picture was saved as {}", path.display()),
-            Err(error) => error!("the picture could not be saved: {error}"),
-        }
+        folder.map_err(|error| error.to_string())?;
+        let picture = image.try_into_dynamic().map_err(|error| error.to_string())?;
+        picture.to_rgb8().save(&path).map_err(|error| error.to_string())
     };
-    IoTaskPool::get().spawn(save).detach();
+    IoTaskPool::get().spawn(save)
 }

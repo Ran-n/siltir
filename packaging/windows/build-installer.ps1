@@ -1,13 +1,13 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.968912
-+ Revised: 	2026/12/27 19:49:24.968912
++ Revised: 	2026/12/28 02:18:32.574275
 #>
 
 # Builds the portable copy and the setup from a finished release build, into dist\:
 #   cargo build --release --locked -p siltir
 #   packaging\windows\build-installer.ps1
-# Needs Inno Setup 6 (winget install JRSoftware.InnoSetup) and cargo-about (cargo install cargo-about).
+# Needs Inno Setup 6 (winget install JRSoftware.InnoSetup).
 
 param(
     [string]$Binary = 'target\release\siltir.exe',
@@ -37,10 +37,7 @@ $version = Get-AppVersion
 $portable = Join-Path $out (Get-AssetName -Form portable)
 Copy-Item -LiteralPath $exe -Destination $portable -Force
 
-# The licences of every library in the program, which have to come with it.
-$licences = Join-Path $Root 'target\third-party.txt'
-& cargo about generate -c packaging/licences/about.toml packaging/licences/third-party.hbs -o $licences
-if ($LASTEXITCODE -ne 0) { throw "cargo about failed with exit code $LASTEXITCODE" }
+$licences = Join-Path $Root 'THIRD-PARTY-LICENSES.txt'
 
 $setup = Join-Path $out (Get-AssetName -Form setup)
 $defines = @(

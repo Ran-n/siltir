@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.923882
-+ Revised: 	2026/12/27 22:19:57.713827
++ Revised: 	2026/12/28 02:18:31.598546
 */
 
 //! Buttons, and the layers they lie on.
@@ -10,8 +10,9 @@ use crate::theme::{Fill, Letters, Role, Style, Theme};
 use crate::words::Says;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui_widgets::Button;
+use bevy::ui_widgets::{Activate, Button};
 use siltir_language::Text as Words;
+use siltir_ui_shared::AboutOpen;
 
 /// What a button is coloured with when nobody points at it.
 #[derive(Component, Clone, Copy)]
@@ -76,6 +77,15 @@ pub fn worded(
     let one = button(commands, parent, rest);
     let ink = if rest == Role::Accent { Role::AccentInk } else { Role::Ink };
     commands.spawn((Says(words), letters.style(Style::Strong, ink), ChildOf(one)));
+    one
+}
+
+/// The button that opens the page about the game.
+pub fn about_door(commands: &mut Commands, parent: Entity, letters: &Letters) -> Entity {
+    let one = worded(commands, parent, letters, (Role::Raised, Words::About));
+    commands.entity(one).observe(|_: On<Activate>, mut open: ResMut<AboutOpen>| {
+        open.0 = true;
+    });
     one
 }
 

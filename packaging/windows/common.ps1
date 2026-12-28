@@ -1,10 +1,10 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:25.061616
-+ Revised: 	2026/12/27 19:49:25.061616
++ Revised: 	2026/12/28 02:18:32.673164
 #>
 
-# Shared by the scripts in this folder. Dot-source it: . "$PSScriptRoot\common.ps1"
+# Shared by the scripts in this folder and in scripts\. Dot-source it: . "$PSScriptRoot\common.ps1"
 # Works in Windows PowerShell 5.1. The caller sets ErrorActionPreference.
 
 $Target = 'windows-x86_64'
@@ -19,7 +19,32 @@ function Get-AppVersion {
 }
 
 function Get-AssetName {
-    # Every file that is handed out carries its version, its target and its form.
+    # The name the updater looks for, printed by siltir-asset-name, the one place it is made.
     param([Parameter(Mandatory = $true)][ValidateSet('portable', 'setup')][string]$Form)
-    return "siltir-$(Get-AppVersion)-$Target-$Form.exe"
+    $output = & cargo run --quiet --release --locked -p siltir-asset-name -- $Target $Form
+    if ($LASTEXITCODE -ne 0) { throw "siltir-asset-name failed for $Form" }
+    return ([string](@($output) | Select-Object -Last 1)).Trim()
+}
+
+function Resolve-FullPath {
+    # A path as given; a relative one is taken from $Root.
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+    if ([System.IO.Path]::IsPathRooted($Path)) { return [System.IO.Path]::GetFullPath($Path) }
+    return [System.IO.Path]::GetFullPath((Join-Path $Root $Path))
+}
+
+function Assert-InsideDirectory {
+    # Throws unless $Path is strictly inside $Directory, so no script deletes anything outside it.
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Directory
+    )
+    $fullPath = [System.IO.Path]::GetFullPath($Path).TrimEnd('\')
+    $fullDirectory = [System.IO.Path]::GetFullPath($Directory).TrimEnd('\') + '\'
+    if (-not $fullPath.StartsWith($fullDirectory, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "refusing to touch ${fullPath}: it is not inside $Directory"
+    }
 }

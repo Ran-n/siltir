@@ -1,6 +1,12 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 01:56:17.073882
++ Revised: 	2026/12/28 02:18:32.338961
+-->
+
 # Design decisions
 
-[README](../README.md) · [Development guide](development.md) · **Design decisions**
+[README](../README.md) · [User guide](user-guide.md) · [Development guide](development.md) · **Design decisions**
 
 ## The engine: Bevy
 
@@ -106,6 +112,27 @@ speed of the screen, and nothing about it is by chance. The same build therefore
 A hopper lets things out below and nowhere else. To send them sideways one builds a slope, so that the way things go can
 always be seen. It passes one thing every 0.4 seconds.
 
+## The game updates itself
+
+Every copy looks for new versions on GitHub and GitLab and can install them, so that a fix reaches everyone who plays.
+Both forges are asked every time, because either can be down.
+
+A new version counts only when it is signed. Each release file has a signature in
+[minisign](https://jedisct1.github.io/minisign/)'s format that names the version, the file and its BLAKE3 hash. The game
+checks that statement before it downloads a byte and the file itself afterwards, against two public keys built into it.
+The second key is a backup, for the day the first is lost or stolen.
+
+A portable copy replaces its own program. An installed one runs the new version's installer, so that shortcuts and the
+uninstaller are renewed too; a copy for all users asks for administrator permission for it.
+
+Nobody is thrown out of a world. The offer is shown on the start screen and in the pause menu only. If the download ends
+while someone plays, the update waits until they leave or choose to restart, and the world is saved first.
+
+The updater knows nothing of Bevy. The game calls it ten times a second and draws what it has to say.
+
+What this does not cover: the first download is not signed for Windows itself, there is no way back to an older version,
+and a forge that lies about having a newer version makes the update fail instead of falling back to the other one.
+
 ## Folders
 
 `crates/<layer>/<name>`, one crate per subject:
@@ -122,18 +149,30 @@ siltir/
 │   │   ├── player/               walking and swimming
 │   │   ├── realm/                one world with everything in it, the deeds that change it, and what moves by itself
 │   │   ├── language/             every text, in every language
-│   │   └── save/                 worlds on disk
+│   │   ├── save/                 worlds on disk
+│   │   ├── update/               releases, signatures, downloads and putting a new version in place
+│   │   └── about/                who makes the game, its links, and the licences it carries
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
 │   │   ├── land/  nature/  building/  goods/  farming/  animals/  player/  screen/
-│   ├── platform/storage/      folders and settings
-│   └── tools/look/            takes pictures of the game without a window
+│   │   └── update/               the updater on the player's side, and the page about the game
+│   ├── platform/              the computer underneath
+│   │   ├── storage/              folders and settings
+│   │   ├── network/              requests over HTTPS
+│   │   └── desktop/              what only Windows does: administrator rights, installed programs
+│   └── tools/
+│       ├── look/                 takes pictures of the game without a window
+│       ├── sign/                 makes release keys and signs releases
+│       ├── asset-name/           the names of the release files
+│       └── test-forge/           a small server for the updater's tests
 ├── assets/  docs/
+├── packaging/  scripts/          the installer, and the steps of a release
 ```
 
-`app` depends on everything, `ui` on `model`, `model` on other `model` crates only. Parts of the screen talk through
+`app` depends on everything, `ui` on `model`, `model` on other `model` crates only, except `update`, which needs
+`platform` for its downloads and for replacing a running program. Parts of the screen talk through
 messages and shared resources, never to each other directly; the exceptions are `nature`, which grows grass on the
-surfaces `land` draws, and the picture tool.
+surfaces `land` draws, `update`, which uses the buttons of `screen`, and the picture tool.
 
 The engine's guides put everything in one crate. This layout splits by subject because a change then rebuilds only its
 own crate and those above it.

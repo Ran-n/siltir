@@ -1,21 +1,40 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 01:56:17.131968
++ Revised: 	2026/12/28 02:18:27.014959
+-->
+
 <div align="center">
 
 # Siltir
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/siltir-title-dark.svg">
+  <img src="assets/brand/siltir-title-light.svg" width="420" alt="Siltir">
+</picture>
 
 ### An endless land to explore, reshape and put to work
 
 A sandbox with smooth land that goes on for ever. Discover it, dig it, build on it, and find out how to make it work for
 you.
 
+<a href="https://github.com/Ran-n/siltir/releases/latest"><img src="assets/badges/download.svg" alt="Download for Windows"></a>
+
+<a href="https://github.com/Ran-n/siltir/releases"><img src="assets/badges/github-releases.svg" alt="GitHub releases"></a>
+<a href="https://gitlab.com/Ran-n/siltir/-/releases"><img src="assets/badges/gitlab-releases.svg" alt="GitLab releases"></a>
+
+<a href="https://github.com/Ran-n/siltir/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/siltir?label=version&color=44682e" alt="Latest version"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.1"></a>
+
 <img src="assets/screenshots/field.png" width="900" alt="A person in a straw hat beside a field of wheat, cabbages and pumpkins, with trees and mountains behind">
 
-[Why Siltir?](#why-siltir) · [A first day](#a-first-day) · [Your data](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
+[Why Siltir?](#why-siltir) · [A first day](#a-first-day) · [Download](#download-and-install) · [Your data](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
 
 </div>
 
 > [!NOTE]
-> Siltir is at its very beginning and its name is provisional. There is no download yet, and it has only been run on
-> Windows. Building, machines and electronics for farms that run by themselves, crafting, cooking, animals, villages,
+> Siltir is at its very beginning and its name is provisional. It has only been run on Windows. Electronics and machines
+> for farms that run by themselves, crafting, cooking, animals, villages,
 > enemies and playing together are planned, not built.
 
 ---
@@ -23,7 +42,7 @@ you.
 ## Why Siltir?
 
 - **Land without blocks.** Hills, rivers, cliffs and caves are smooth, and you can dig, heap up and level all of it.
-- **Every spadeful counts.** One spadeful is always one earth. Put it back and the hole is gone.
+- **Every spadeful counts.** What you dig out is exactly what you can put back.
 - **Nothing is only scenery.** Pick any flower or mushroom, cut the tall grass, fell the trees, break the rocks.
 - **Things move by themselves.** What you let go of rolls downhill, floats down rivers and falls into hoppers that fill
   your chests. What to make of that is up to you.
@@ -62,15 +81,63 @@ you.
 | Q, Ctrl and Q | Throw one of what you hold, or all of it. Walk over things on the ground to pick them up |
 | E | Open or close the bag, to choose what goes on the belt |
 | F1, F2, F5, F11 | Hide the texts, save a picture, change the view, full screen |
-| Esc | Pause: look, language, save and leave |
+| Esc | Pause: look, language, about and updates, save and leave |
+
+The [user guide](docs/user-guide.md) has the rest.
+
+---
+
+## Download and install
+
+Get it from the [latest release](https://github.com/Ran-n/siltir/releases/latest), or from
+[GitLab](https://gitlab.com/Ran-n/siltir/-/releases).
+
+| File | What it is |
+| --- | --- |
+| **`siltir-X.Y.Z-windows-x86_64-setup.exe`** | **The installer. Pick this one on Windows.** It installs the game for everyone on the computer, so Windows asks for administrator permission; "only for me" can be chosen too. |
+| `siltir-X.Y.Z-windows-x86_64-portable.exe` | The portable version: one file that runs from wherever you put it and installs nothing. |
+
+Siltir updates itself: it looks for a new version when it starts and installs it when you say so. Your worlds and
+settings stay when you update, and when you uninstall.
+
+> [!NOTE]
+> **Windows:** Siltir isn't code-signed for Windows, so SmartScreen may warn that the publisher is unknown the first time
+> you run a download. Choose **More info**, then **Run anyway**.
+
+<details>
+<summary><b>Check that a download is genuine</b></summary>
+
+Every file has a checksum (`.b3`) and a signature (`.minisig`) beside it. In a terminal, in the folder with the files:
+
+```
+b3sum --check siltir-X.Y.Z-windows-x86_64-setup.exe.b3
+```
+
+Check the signature with [minisign](https://jedisct1.github.io/minisign/) and either of the two release keys. The first
+signs every release and the second is a backup:
+
+```
+minisign -Vm siltir-X.Y.Z-windows-x86_64-setup.exe -P RWRbZweS9KaKdmLmwIjd4IL3Q3y868ec5LJ7efiARPbIiPEaanqP2AQv
+minisign -Vm siltir-X.Y.Z-windows-x86_64-setup.exe -P RWSbVVazIe9AeKz//9PlFfKEx4e3pE0wzdZKHFvcBlWIZEBwJPXVwSIs
+```
+
+With the GitHub CLI you can also check that GitHub built it from this repository:
+
+```
+gh attestation verify siltir-X.Y.Z-windows-x86_64-setup.exe --repo Ran-n/siltir
+```
+
+</details>
 
 ---
 
 ## Privacy and your data
 
-- **No account, no telemetry, no network.** The game never goes online.
+- **No account, no telemetry.** The game goes online only to look for new versions, on GitHub and GitLab. It tells them
+  nothing but its own version, and they see your address on the internet, as every site does.
+  **About Siltir › Check automatically** turns it off.
 - **Your worlds stay on your computer.** They are saved when you pause, when you leave and every two minutes. The
-  [development guide](docs/development.md#where-worlds-are-kept) says where.
+  [user guide](docs/user-guide.md#your-files) says where.
 
 ---
 
@@ -81,9 +148,26 @@ you.
 Yes, for personal and other non-commercial use. Commercial use shares its revenue under the license.
 </details>
 
+<details><summary><b>Do I need an account?</b></summary>
+
+No. You can play without one and without being online.
+</details>
+
 <details><summary><b>Which computers does it run on?</b></summary>
 
 So far it has been tried on one Windows PC with a GeForce RTX 2060. Other systems come later.
+</details>
+
+<details><summary><b>How do I update it?</b></summary>
+
+When there is a new version, the start screen and the pause menu say so. Choose **Update and restart**. Your world is
+saved first.
+</details>
+
+<details><summary><b>Windows warns me about it. What now?</b></summary>
+
+Choose **More info**, then **Run anyway**. The user guide has more under
+[Troubleshooting](docs/user-guide.md#troubleshooting).
 </details>
 
 <details><summary><b>What does the name mean?</b></summary>
@@ -121,14 +205,16 @@ Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 
 | Document | What's in it |
 | --- | --- |
+| [User guide](docs/user-guide.md) | Every key and rule, updates, troubleshooting |
 | [Development guide](docs/development.md) | Building, checking, taking pictures, where files are kept |
 | [Design decisions](docs/design-decisions.md) | Why it is built the way it is |
 | [Changelog](CHANGELOG.md) | What changed |
 
 **Built with** Rust and [Bevy](https://bevy.org).
 
-**Credits:** Fira Sans by The Mozilla Foundation and Telefonica S.A., under the
-[SIL Open Font License 1.1](assets/fonts/FiraSans-LICENSE.txt). Everything else is drawn in code.
+**Credits:** the badges come from [shields.io](https://shields.io) with logos by [Simple Icons](https://simpleicons.org). Fira Sans by The Mozilla Foundation and Telefonica S.A., under the
+[SIL Open Font License 1.1](assets/fonts/FiraSans-LICENSE.txt). Everything in the game is drawn in code. The
+libraries it is built from are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 ---
 

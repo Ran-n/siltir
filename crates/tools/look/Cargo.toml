@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:16.253531
-#+ Revised: 	2026/12/27 22:49:18.971065
+#+ Revised: 	2026/12/28 02:18:30.854358
 # ------------------------------------------------------------------------------
 
 [package]
@@ -30,4 +30,6 @@ siltir-ui-animals = { workspace = true }
 siltir-ui-player = { workspace = true }
 siltir-ui-screen = { workspace = true }
 siltir-ui-shared = { workspace = true }
+siltir-ui-update = { workspace = true }
+siltir-update = { workspace = true }
 siltir-world = { workspace = true }

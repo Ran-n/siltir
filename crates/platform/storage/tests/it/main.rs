@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.155736
-+ Revised: 	2026/12/27 21:36:43.176250
++ Revised: 	2026/12/28 02:18:30.738133
 */
 
 //! Tests of settings on a real disk.
 
-use siltir_storage::{Settings, Storage};
+use siltir_storage::{Remembered, Settings, Storage, Updates};
 
 #[test]
 fn settings_come_back_and_damaged_ones_count_as_none() {
@@ -18,11 +18,26 @@ fn settings_come_back_and_damaged_ones_count_as_none() {
         from_behind: true,
         look: Some("cartoon".into()),
         windowed: true,
+        updates: Updates { skipped_version: Some("1.2.0".into()), ..Updates::default() },
     };
     storage.remember(&chosen).expect("it writes");
     assert_eq!(storage.settings(), chosen);
     std::fs::write(folder.path().join("deep/inside/settings.json"), "{oops").expect("it writes");
     assert_eq!(storage.settings(), Settings::default());
+}
+
+#[test]
+fn every_part_of_the_game_shares_one_set_of_settings() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path());
+    let one = Remembered::new(Some(storage.clone()), storage.settings());
+    let other = one.clone();
+    one.change(|settings| settings.windowed = true).expect("it writes");
+    other.change(|settings| settings.updates.last_check = Some(7)).expect("it writes");
+    let written = storage.settings();
+    assert!(written.windowed, "a later change of something else keeps it");
+    assert_eq!(written.updates.last_check, Some(7));
+    assert_eq!(one.read(Clone::clone), written);
 }
 
 #[test]
@@ -49,4 +64,5 @@ fn settings_of_another_version_keep_what_is_known() {
     std::fs::write(folder.path().join("settings.json"), text).expect("it writes");
     let settings = Storage::at(folder.path()).settings();
     assert_eq!(settings.language.as_deref(), Some("en"));
+    assert!(settings.updates.check_automatically, "looking for updates begins switched on");
 }

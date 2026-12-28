@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.439640
-+ Revised: 	2026/12/28 00:20:42.312727
++ Revised: 	2026/12/28 02:18:31.155401
 */
 
 //! What to take pictures of.
@@ -31,6 +31,15 @@ const fn high() -> u32 {
     1080
 }
 
+/// Something to say about updates.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum News {
+    Offer,
+    Download,
+    Problem,
+}
+
 /// One picture.
 #[expect(clippy::struct_excessive_bools, reason = "each is one switch in a plan file")]
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -56,6 +65,10 @@ pub struct Scene {
     /// Shows the form for a new world, on the start screen.
     pub form: bool,
     pub light: bool,
+    /// Opens the page about the game.
+    pub about: bool,
+    /// What the strip about updates says.
+    pub news: Option<News>,
     pub paused: bool,
     /// Opens the bag, with some of everything in it.
     pub bag: bool,

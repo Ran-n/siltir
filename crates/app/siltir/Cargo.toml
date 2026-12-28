@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:05.581498
-#+ Revised: 	2026/12/28 00:20:40.552242
+#+ Revised: 	2026/12/28 02:18:27.175731
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,7 +19,12 @@ workspace = true
 
 [dependencies]
 bevy = { workspace = true }
+jiff = { workspace = true }
+semver = { workspace = true }
+siltir-about = { workspace = true }
 siltir-building = { workspace = true }
+siltir-desktop = { workspace = true }
+siltir-network = { workspace = true }
 siltir-heredity = { workspace = true }
 siltir-language = { workspace = true }
 siltir-player = { workspace = true }
@@ -34,13 +39,16 @@ siltir-ui-nature = { workspace = true }
 siltir-ui-player = { workspace = true }
 siltir-ui-screen = { workspace = true }
 siltir-ui-shared = { workspace = true }
+siltir-ui-update = { workspace = true }
+siltir-update = { workspace = true }
 siltir-world = { workspace = true }
+tracing = { workspace = true }
 
 [build-dependencies]
 winresource = "0.1"
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = { workspace = true }
 
 [[test]]
 name = "it"

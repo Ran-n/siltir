@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:10.539281
-+ Revised: 	2026/12/28 00:20:42.059061
++ Revised: 	2026/12/28 02:18:30.451199
 */
 
 //! Tests of saved worlds, on a real disk.
@@ -12,14 +12,14 @@ use siltir_farming::Crop;
 use siltir_heredity::Chance;
 use siltir_player::Gaze;
 use siltir_realm::{Belongings, Belt, Deed, Find, Realm, Tool};
-use siltir_save::{SaveError, Saved, Summary, exists, load, save, summary};
+use siltir_save::{SaveError, Saved, Summary, claim, exists, load, save, summary};
 use siltir_world::scatter::starting_place;
 use siltir_world::{Ground, WorldSeed};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The format this version writes.
-const NEWEST: u32 = 3;
+const NEWEST: u32 = 4;
 
 /// Puts down, builds and stores something of everything.
 fn furnish(realm: &mut Realm, top: Vec3) {
@@ -143,7 +143,7 @@ fn saving_again_replaces_the_save_and_leaves_nothing_behind() {
 fn a_damaged_save_is_refused_and_not_touched() {
     let folder = tempfile::tempdir().expect("a folder");
     save(folder.path(), &lived_in()).expect("it saves");
-    let land = folder.path().join("land.bin");
+    let land = folder.path().join("land-1.bin");
     let whole = fs::read(&land).expect("it is there");
     for broken in [&whole[..whole.len() - 3], &whole[..5], b"something else entirely"] {
         fs::write(&land, broken).expect("it writes");
@@ -160,6 +160,46 @@ fn a_save_from_a_newer_game_is_named_as_such() {
     assert!(matches!(load(folder.path()), Err(SaveError::TooNew(99))));
 }
 
+/// The game can die between any two steps of a save. What the record says has to go with the land.
+#[test]
+fn a_save_cut_short_leaves_the_one_before() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut saved = lived_in();
+    save(folder.path(), &saved).expect("it saves");
+    let good = fs::read(folder.path().join("world.json")).expect("it is there");
+    let old_land = fs::read(folder.path().join("land-1.bin")).expect("it is there");
+    let before = saved.clone();
+    let feet = saved.feet;
+    saved.realm.perform(Deed::Dig(feet + Vec3::X * 9.0), &mut saved.belongings);
+    save(folder.path(), &saved).expect("it saves again");
+    // As if the disk had died after the new land and before the new record.
+    fs::write(folder.path().join("world.json"), good).expect("it writes");
+    fs::write(folder.path().join("land-1.bin"), old_land).expect("it writes");
+    assert_same(&before, &load(folder.path()).expect("the old save opens"));
+    save(folder.path(), &saved).expect("it goes on saving");
+    assert_same(&saved, &load(folder.path()).expect("it opens"));
+    assert_eq!(fs::read_dir(folder.path()).expect("it is there").count(), 2);
+}
+
+#[test]
+fn only_one_game_at_a_time_has_a_world() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let first = claim(folder.path()).expect("it is free");
+    assert!(matches!(claim(folder.path()), Err(SaveError::InUse)));
+    drop(first);
+    claim(folder.path()).expect("it is free again");
+}
+
+#[test]
+fn a_record_reads_no_land_from_elsewhere() {
+    let folder = tempfile::tempdir().expect("a folder");
+    save(folder.path(), &lived_in()).expect("it saves");
+    let record = folder.path().join("world.json");
+    let text = fs::read_to_string(&record).expect("it is there");
+    fs::write(&record, text.replace("land-1.bin", "../land-1.bin")).expect("it writes");
+    assert!(matches!(load(folder.path()), Err(SaveError::Unreadable(_))));
+}
+
 fn golden(format: u32) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/it/golden/format-{format}"))
 }
@@ -168,7 +208,7 @@ fn golden(format: u32) -> PathBuf {
 #[test]
 fn every_format_still_opens() {
     // What each format was recorded with: things put down, pieces, chests and loose piles.
-    let kept = [[0, 0, 0, 0], [1, 13, 1, 0], [1, 14, 1, 6]];
+    let kept = [[0, 0, 0, 0], [1, 13, 1, 0], [1, 14, 1, 6], [1, 14, 1, 6]];
     for (format, kept) in (1..=NEWEST).zip(kept) {
         let saved = load(&golden(format)).expect("the golden world opens");
         assert_eq!(saved.realm.land.seed(), WorldSeed(2026));
@@ -194,7 +234,7 @@ fn the_newest_format_is_written_as_it_was_recorded() {
     let saved = load(&golden(NEWEST)).expect("the golden world opens");
     let again = tempfile::tempdir().expect("a folder");
     save(again.path(), &saved).expect("it saves");
-    for file in ["world.json", "land.bin"] {
+    for file in ["world.json", "land-1.bin"] {
         let read = |folder: &Path| fs::read(folder.join(file)).expect("it is there");
         assert_eq!(read(again.path()), read(&golden(NEWEST)), "{file} is written differently");
     }

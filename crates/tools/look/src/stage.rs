@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/28 00:20:42.377211
++ Revised: 	2026/12/28 02:18:31.316329
 */
 
 //! Sets each scene, waits for the land and takes the picture.
@@ -36,7 +36,7 @@ use std::path::PathBuf;
 const SETTLING: f32 = 2.5;
 
 #[derive(Resource)]
-struct Show {
+pub struct Show {
     plan: Plan,
     next: usize,
     picture: Handle<Image>,
@@ -63,6 +63,7 @@ pub fn build(app: &mut App, plan: Plan) {
     let at_title = plan.seed.is_none();
     app.insert_resource(Show { plan, next: 0, picture, waited: (0.0, 0), step, start: None });
     app.add_systems(PostStartup, aim_camera);
+    app.add_systems(PreUpdate, crate::updates::show_updates);
     if at_title {
         app.insert_resource(some_worlds());
         app.add_systems(Update, direct_title);
@@ -140,7 +141,7 @@ struct Props<'w, 's> {
 fn some_worlds() -> Worlds {
     let line = |name: &str, day| WorldLine {
         folder: PathBuf::from(name),
-        told: Some((name.to_owned(), day)),
+        told: Ok((name.to_owned(), day)),
     };
     Worlds(vec![line("Riverside", 12), line("Hills", 3)])
 }
@@ -208,6 +209,11 @@ impl Scene {
 }
 
 impl Show {
+    /// The scene that is being set or shown.
+    pub fn now(&self) -> Option<&Scene> {
+        self.plan.scenes.get(self.next)
+    }
+
     /// The scene to show now. After the last one the program ends.
     fn scene(&self, commands: &mut Commands) -> Option<Scene> {
         let scene = self.plan.scenes.get(self.next).cloned();

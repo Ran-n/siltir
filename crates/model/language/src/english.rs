@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/28 00:20:41.144115
++ Revised: 	2026/12/28 02:18:28.703643
 */
 
 //! The English texts.
@@ -53,7 +53,6 @@ pub const fn say(text: Text) -> &'static str {
         Text::Day => "Day {day}, {time}, {degrees} °C",
         Text::Paused => "Paused",
         Text::Continue => "Continue",
-        Text::LanguageName => "Language",
         Text::SaveAndLeave => "Save and leave",
         Text::Controls => {
             "WASD to walk, Ctrl or W twice to run, Shift to sneak, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nQ throws what you hold, Ctrl and Q all of it; walk over things on the ground to pick them up\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
@@ -135,5 +134,36 @@ pub const fn say(text: Text) -> &'static str {
         Text::PictureSaved => "Picture saved",
         Text::SaveFailed => "The world could not be saved. Check that the disk has room",
         Text::LoadFailed => "The saved world could not be read. It was left as it is",
+        Text::WorldInUse => "This world is already open in another Siltir",
+        Text::SettingsNotSaved => {
+            "Your choice could not be saved. It holds until you close the game"
+        }
+        Text::PictureFailed => "The picture could not be saved. Check that the disk has room",
+        Text::WorldTooNew => {
+            "A newer version of Siltir made this world. Update the game to open it"
+        }
+        Text::About => "About Siltir",
+        Text::Tagline => "A sandbox on endless land you can dig, build on and set to work",
+        Text::MadeBy => "By {author} · {contact}",
+        Text::OfBreren => "A game by Breren",
+        Text::SourceCode => "Source code",
+        Text::AllVersions => "All versions",
+        Text::WhatIsNew => "What's new",
+        Text::ReportProblem => "Report a problem",
+        Text::ThirdPartyLicences => "Third-party licences",
+        Text::NotOpened => "That could not be opened on this computer",
+        Text::Updates => "Updates",
+        Text::UpdatesHelp => {
+            "Siltir looks for a new version on GitHub and GitLab when it starts, and once an hour while it is open. It sends nothing about you."
+        }
+        Text::CheckAutomatically => "Check automatically",
+        Text::CheckNow => "Check now",
+        Text::StopSkipping => "Offer the skipped version again",
+        Text::UpdateAndRestart => "Update and restart",
+        Text::RestartNow => "Restart now",
+        Text::Cancel => "Cancel",
+        Text::SkipVersion => "Skip this version",
+        Text::RemoveOldCopy => "Remove the old copy",
+        Text::Hide => "Hide",
     }
 }

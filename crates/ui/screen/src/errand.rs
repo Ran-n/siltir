@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.016069
-+ Revised: 	2026/12/27 19:49:22.016069
++ Revised: 	2026/12/28 02:18:31.692099
 */
 
 //! What the menus ask of the game, and what they show of the saved worlds.
 
 use bevy::prelude::*;
+use siltir_language::Text as Words;
 use std::path::PathBuf;
 
 /// Something that concerns whole worlds, asked for with a button.
@@ -26,8 +27,8 @@ pub enum Errand {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldLine {
     pub folder: PathBuf,
-    /// Its name and the day it is there, unless the save cannot be read.
-    pub told: Option<(String, u32)>,
+    /// Its name and the day it is there, or why the save cannot be read.
+    pub told: Result<(String, u32), Words>,
 }
 
 /// Every saved world, the last one played first.

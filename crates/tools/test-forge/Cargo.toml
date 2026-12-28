@@ -1,0 +1,17 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 02:18:20.883182
+#+ Revised: 	2026/12/28 02:18:20.883182
+# ------------------------------------------------------------------------------
+
+[package]
+name = "siltir-test-forge"
+description = "A local HTTP server with canned routes that stands in for GitHub and GitLab in updater tests"
+version.workspace = true
+edition.workspace = true
+publish = false
+authors.workspace = true
+license-file.workspace = true
+
+[lints]
+workspace = true

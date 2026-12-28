@@ -1,0 +1,3 @@
+# The two public release keys, which the README prints too.
+crates/model/update/src/signature/keys.rs:generic-api-key:18
+crates/model/update/src/signature/keys.rs:generic-api-key:20

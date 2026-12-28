@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.763134
-+ Revised: 	2026/12/28 00:20:41.836767
++ Revised: 	2026/12/28 02:18:29.669291
 */
 
 //! What grows and lies on the land by itself, and how a player gets it.
@@ -18,6 +18,9 @@ use std::collections::HashSet;
 
 /// Days until a plant that was picked is back.
 const REGROWTH: f64 = 4.0;
+
+/// How far from the aim, in metres, a spade can take the ground from under something small.
+const STIRRED: i32 = 3;
 
 /// The column of chunks a place is in.
 #[must_use]
@@ -141,12 +144,13 @@ impl Realm {
     /// Everything close enough to a point to lose its ground when a spade goes in there.
     pub(crate) fn rooted_at(&self, aim: Vec3) -> Rooted {
         let place = Vec2::new(aim.x, aim.z);
-        let around = |middle: IVec2| {
-            (0..9).map(move |index| middle + IVec2::new(index % 3 - 1, index / 3 - 1))
+        let around = |middle: IVec2, far: i32| {
+            (-far..=far).flat_map(move |x| (-far..=far).map(move |z| middle + IVec2::new(x, z)))
         };
-        let wilds = around(place.floor().as_ivec2()).filter_map(|spot| self.wild(spot)).collect();
+        let metre = place.floor().as_ivec2();
+        let wilds = around(metre, STIRRED).filter_map(|spot| self.wild(spot)).collect();
         let square = (place / SPACING).floor().as_ivec2();
-        let things = around(square).filter_map(|spot| self.thing(spot)).collect();
+        let things = around(square, 1).filter_map(|spot| self.thing(spot)).collect();
         Rooted { wilds, things }
     }
 

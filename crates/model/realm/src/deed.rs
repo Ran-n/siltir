@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.389751
-+ Revised: 	2026/12/28 00:20:41.600380
++ Revised: 	2026/12/28 02:18:29.258027
 */
 
 //! Deeds: digging, filling, levelling, tilling, sowing, watering, harvesting and gathering.
@@ -17,7 +17,7 @@ use crate::taken::Taken;
 use crate::wilds::columns_at;
 use glam::{IVec2, Vec2, Vec3};
 use siltir_building::{Builds, Piece, Place};
-use siltir_farming::{Crop, Field, Plot, PlotPos, Weather};
+use siltir_farming::{Crop, Field, Plot, PlotPos, Seed, Weather};
 use siltir_heredity::Chance;
 use siltir_world::{ChunkPos, Ground, Land, WATER_LEVEL, Warmth, WorldSeed};
 use std::collections::HashSet;
@@ -282,7 +282,10 @@ impl Realm {
         }
         let land = &self.land;
         let before = self.field.plots().count();
-        self.field.keep_where(|pos, plot| is_still_there(land, &redraw, pos, plot));
+        // What was sown there comes back as the seed it grew from.
+        for lost in self.field.keep_where(|pos, plot| is_still_there(land, &redraw, pos, plot)) {
+            own.pouch.add(Seed { crop: lost.crop, heritage: lost.heritage });
+        }
         let field_changed = self.field.plots().count() != before;
         let grown = self.save_uprooted(rooted, own);
         Outcome { news: Some(news), redraw, field_changed, grown, built: None }

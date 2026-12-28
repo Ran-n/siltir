@@ -1,16 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.691778
-+ Revised: 	2026/12/27 19:49:22.691778
++ Revised: 	2026/12/28 02:18:31.961731
 */
 
 //! The menu behind Escape, and the curtain while the world grows.
 
-use crate::button::{whole_screen, worded};
+use crate::button::{about_door, whole_screen, worded};
 use crate::errand::Errand;
 use crate::icons::Icons;
 use crate::languages::{self, Shows};
 use crate::looks;
+use crate::room::AboveFoot;
 use crate::theme::{Fill, Letters, Role, Style, sheet};
 use crate::words::Says;
 use bevy::prelude::*;
@@ -39,7 +40,7 @@ fn hang_curtain(mut commands: Commands, letters: Res<Letters>) {
 
 fn lay_out(mut commands: Commands, letters: Res<Letters>, icons: Res<Icons>) {
     let shade = BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.45));
-    let layer = (Menu, whole_screen(), shade, Visibility::Hidden, GlobalZIndex(4));
+    let layer = (Menu, AboveFoot, whole_screen(), shade, Visibility::Hidden, GlobalZIndex(4));
     let menu = commands.spawn(layer).id();
     let node = Node {
         flex_direction: FlexDirection::Column,
@@ -58,6 +59,7 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>, icons: Res<Icons>) {
     });
     looks::lay_out(&mut commands, panel, &letters);
     languages::lay_out(&mut commands, panel, (&letters, &icons), Shows::FlagAndName);
+    about_door(&mut commands, panel, &letters);
     let leave = worded(&mut commands, panel, &letters, (Role::Raised, Words::SaveAndLeave));
     commands.entity(leave).observe(|_: On<Activate>, mut asked: MessageWriter<Errand>| {
         asked.write(Errand::Leave);

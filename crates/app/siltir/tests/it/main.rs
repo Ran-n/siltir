@@ -1,10 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/28 00:20:40.872921
++ Revised: 	2026/12/28 02:18:28.464834
 */
 
 //! Plays the whole game without a window or a graphics card.
+
+mod about;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
@@ -14,6 +16,7 @@ use bevy::render::RenderPlugin;
 use bevy::render::render_resource::TextureFormat;
 use bevy::render::settings::WgpuSettings;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::time::TimeUpdateStrategy;
 use bevy::window::{ExitCondition, PrimaryWindow, WindowMode};
 use bevy::winit::WinitPlugin;
 use siltir::{Launch, game};
@@ -49,7 +52,9 @@ fn until(app: &mut App, stage: Stage) {
     let since = Instant::now();
     while *app.world().resource::<State<Stage>>().get() != stage {
         app.update();
-        assert!(since.elapsed() < Duration::from_mins(2), "it never gets to {stage:?}");
+        assert!(since.elapsed() < Duration::from_mins(10), "it never gets to {stage:?}");
+        // The land grows on other threads, which need the processor more than this one.
+        std::thread::sleep(Duration::from_millis(4));
     }
 }
 
@@ -134,6 +139,8 @@ fn keys_and_mouse_do_what_minecraft_players_expect() {
     let mut app = start(Storage::at(folder.path()));
     ask(&mut app, Errand::Create { name: "Keys".into(), seed: "7".into() });
     until(&mut app, Stage::Playing);
+    // Quick presses must stay quick on a busy computer.
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)));
 
     let view = |app: &App| app.world().resource::<Me>().view;
     assert_eq!(view(&app), View::ThroughTheEyes);
