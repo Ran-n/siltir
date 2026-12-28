@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:08.874860
-+ Revised: 	2026/12/28 11:19:17.661295
++ Revised: 	2026/12/28 18:00:31.119004
 */
 
 //! The page about the game and the strip about updates, pressed as a player presses them.
@@ -18,7 +18,7 @@ use siltir_ui_update::{Banner, Papers, Press, Seen, Showing};
 use std::sync::{Arc, Mutex};
 
 /// Every text that is laid out, with the thing it is on.
-fn texts(app: &mut App) -> Vec<(String, Entity)> {
+pub fn texts(app: &mut App) -> Vec<(String, Entity)> {
     let mut all = app.world_mut().query::<(&Text, &ChildOf)>();
     all.iter(app.world()).map(|(text, on)| (text.0.clone(), on.parent())).collect()
 }

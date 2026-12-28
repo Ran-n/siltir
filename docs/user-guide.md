@@ -15,8 +15,8 @@ How to play Siltir and what to do when something goes wrong. New to it? Read
 
 ## Licence
 
-The first time, Siltir asks for a licence key, which looks like `BRN-XXXX-XXXX-XXXX-XXXX`. Type or paste it and press
-**Activate**. **How to get a key** opens the page that says how to get one. This needs internet.
+Siltir needs a licence key, which looks like `BRN-XXXX-XXXX-XXXX-XXXX`, once its [trial](#the-trial) is over. Type or
+paste it on the licence screen and press **Activate**. **How to get a key** opens the page that says how to get one. This needs internet.
 
 - One key is for one computer. To move it to another, write to ran.hash@proton.me and ask for it to be freed.
 - After that the game works for 30 days without internet. Whenever you are online it checks the licence once a day, and the
@@ -29,6 +29,24 @@ The first time, Siltir asks for a licence key, which looks like `BRN-XXXX-XXXX-X
 
 What is sent, all of it to `clavren.breren.com`: when activating, your key, this computer's name and the game's version;
 once a day, a signed check with the game's version.
+
+### The trial
+
+The first time Siltir opens with internet, its trial begins by itself and you can play everything without a key.
+
+- Only the time the game is open counts, also in the menus. The start screen, the pause menu and **About Siltir** say how
+  much is left.
+- Internet is needed only to begin. If there is none, connect and press **Try again**.
+- Five minutes before the end the game says so. At the end your world is saved and waits behind the licence screen; with
+  a key you go on where you were.
+- **Enter a licence key**, beside the time left, opens the licence screen at any time. **Back** or Escape returns to the
+  game.
+- There is one trial for each computer, for all its Windows accounts and copies of the game. Deleting the game's files
+  ends it. A virtual machine has none.
+
+What is sent to `clavren.breren.com`: how long the game was used, a random code for this copy, and a code for the computer
+made from Windows' own ID, which can't be turned back into it. No name or email. It is sent when the trial begins, every 15
+minutes of use, and once a day after it ended or when there is none.
 
 ## Worlds
 
@@ -130,9 +148,9 @@ If the game was installed for everyone on the computer, Windows asks for adminis
 ## Your files
 
 Everything is in one folder, `%APPDATA%\Siltir\data`: `worlds` has a folder for each world, `pictures` what F2 saved, and
-`settings.json` your settings. The licence is kept apart, in `%APPDATA%\Breren\siltir`, encrypted for your Windows
-account: a copy of it does not work on another computer or account. To back up your worlds, copy the folder while the game
-is closed. Uninstalling leaves it alone; delete it by hand if you want nothing left.
+`settings.json` your settings. The licence and the trial are kept apart, in `%APPDATA%\Breren\siltir`, encrypted for
+your Windows account: a copy does not work on another computer or account. To back up your worlds, copy the folder while
+the game is closed. Uninstalling leaves it alone; delete it by hand if you want nothing left.
 
 ## Troubleshooting
 
@@ -147,6 +165,8 @@ is closed. Uninstalling leaves it alone; delete it by hand if you want nothing l
 | "That isn't a Siltir licence key" | Compare it with the one you received, or paste it. A key for another program doesn't work here |
 | "This key is already in use on another computer" | One key is for one computer. Write to ran.hash@proton.me to have it freed |
 | "Siltir needs to confirm its licence online" | It has been 30 days without internet, or the computer's clock was set back. Connect and press **Check now** |
+| "Connect to the internet to start the trial" | The trial needs internet to begin. Connect and press **Try again**, or enter a key |
+| "The trial doesn't work in a virtual machine" | Play on the computer itself, or enter a key |
 | "The licence server can't be reached" | Check your connection, and that nothing blocks `clavren.breren.com` |
 | "Couldn't check for updates" | The line gives the reason for each site. Try again later, or download from the [releases page](https://github.com/Ran-n/siltir/releases) |
 | "…didn't match its checksum" or "…isn't signed with Siltir's release key" | Nothing was installed. Download it by hand from the releases page |

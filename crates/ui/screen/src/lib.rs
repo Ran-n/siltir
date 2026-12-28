@@ -25,7 +25,7 @@ pub mod title;
 pub mod words;
 
 pub use errand::{Errand, WorldLine, Worlds};
-pub use news::{NewsLayer, Notice};
+pub use news::{Announce, NewsLayer, Notice};
 
 use bevy::prelude::*;
 

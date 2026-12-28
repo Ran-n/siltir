@@ -1,21 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.598055
-+ Revised: 	2026/12/28 11:19:19.598055
++ Revised: 	2026/12/28 18:00:31.327383
 */
 
 //! The licence key, through Clavren, Breren's licence server: which server, product and token keys
 //! this build trusts, and what each answer means for the player. Clavren's own client does the
-//! activation, the offline token and the checks; `siltir-ui-licence` shows the result.
+//! activation, the offline token, the checks and the count of the trial; `siltir-ui-licence` shows the result.
 
 mod notice;
 mod standing;
 #[cfg(feature = "test-support")]
 pub mod test_support;
+mod trial;
 
-pub use clavren_client::{Background, Client, Outcome};
+pub use clavren_client::{Background, Client, Outcome, is_virtual_machine};
 pub use notice::{Notice, can_be_checked, notice_for};
 pub use standing::{Standing, standing};
+pub use trial::{LAST_MINUTES, minutes_left};
 
 use clavren_client::clock::SystemClock;
 use clavren_client::store::FileStore;
@@ -45,12 +47,16 @@ pub type Answer = Result<Outcome, Notice>;
 /// This computer's licence, kept in `folder` or, without one, in the usual place of the person
 /// signed in. The system protects the file for that person alone.
 ///
+/// Only the usual place has a trial. There is one for each computer, and a game run with a folder of
+/// its own, as the tests of the installer do, would use it up.
+///
 /// # Panics
 /// Never: the keys are part of the build, and a test reads them.
 #[must_use]
 pub fn client(folder: Option<&Path>) -> Arc<Client> {
     let keys = trusted_keys(TOKEN_KEYS).expect("a test reads these same keys");
     let config = Config::new(PRODUCT, keys, env!("CARGO_PKG_VERSION"));
+    let config = if folder.is_none() { config.with_trial() } else { config };
     let path = folder.map_or_else(usual_folder, Path::to_owned).join("licence.dat");
     let store = FileStore::new(path, protector());
     let transport = HttpTransport::new(SERVER);
@@ -104,6 +110,12 @@ pub fn activate(client: &Client, key: &str) -> Answer {
 pub fn check(client: &Client) -> Answer {
     client.check().map_err(|failure| {
         tracing::warn!("the licence check got no answer: {failure}");
-        Notice::of_failure(&failure)
+        match Notice::of_failure(&failure) {
+            // There is no licence to confirm yet: the trial was to begin.
+            Notice::NotConfirmed if client.status() == Outcome::TrialNotStarted => {
+                Notice::Unreachable
+            }
+            notice => notice,
+        }
     })
 }

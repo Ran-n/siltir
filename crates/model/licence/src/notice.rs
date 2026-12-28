@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.686936
-+ Revised: 	2026/12/28 11:19:19.686936
++ Revised: 	2026/12/28 18:00:31.358114
 */
 
 //! What there is to say when the licence doesn't hold, or a request failed.
@@ -16,6 +16,11 @@ use std::time::Duration;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
     AskForKey,
+    /// The trial begins once the server can be asked.
+    TrialNotStarted,
+    TrialEnded,
+    /// There is no trial in a virtual machine.
+    NoTrialHere,
     InvalidKey,
     InUseElsewhere,
     Revoked,
@@ -28,7 +33,7 @@ pub enum Notice {
     Wait {
         minutes: u64,
     },
-    /// Activating needs the server.
+    /// Activating, or beginning the trial, needs the server.
     Unreachable,
     /// A check got no answer.
     NotConfirmed,
@@ -39,7 +44,14 @@ impl Notice {
     /// Whether something went wrong, rather than something being asked for.
     #[must_use]
     pub const fn is_problem(&self) -> bool {
-        !matches!(self, Self::AskForKey | Self::NeedsCheck)
+        !matches!(
+            self,
+            Self::AskForKey
+                | Self::NeedsCheck
+                | Self::TrialNotStarted
+                | Self::TrialEnded
+                | Self::NoTrialHere
+        )
     }
 
     pub(crate) fn of_failure(failure: &Temporary) -> Self {
@@ -55,7 +67,9 @@ impl Notice {
 #[must_use]
 pub fn notice_for(outcome: &Outcome) -> Option<Notice> {
     Some(match outcome {
-        Outcome::Licensed { .. } => return None,
+        Outcome::Licensed { .. } | Outcome::Trial { .. } => return None,
+        Outcome::TrialNotStarted => Notice::TrialNotStarted,
+        Outcome::TrialEnded => Notice::TrialEnded,
         // The game neither takes applications nor sells keys, so the last four never come.
         Outcome::NeedsActivation
         | Outcome::ApplicationPending
@@ -75,7 +89,7 @@ pub fn notice_for(outcome: &Outcome) -> Option<Notice> {
     })
 }
 
-/// Whether asking the server can change anything: without an activation there is nothing to ask.
+/// Whether the player may ask the server again: about an activation, or to begin the trial.
 #[must_use]
 pub const fn can_be_checked(status: &Outcome) -> bool {
     matches!(
@@ -84,6 +98,7 @@ pub const fn can_be_checked(status: &Outcome) -> bool {
             | Outcome::NeedsCheck
             | Outcome::Expired { .. }
             | Outcome::ProductUnavailable
+            | Outcome::TrialNotStarted
     )
 }
 

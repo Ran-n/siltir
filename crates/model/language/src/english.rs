@@ -227,6 +227,23 @@ pub const fn say(text: Text) -> &'static str {
         Text::LicenceNotSaved => {
             "The licence couldn't be saved on this computer. Try again; if it keeps failing, write to {email}."
         }
+        Text::LicenceTryAgain => "Try again",
+        Text::LicenceEnterKey => "Enter a licence key",
+        Text::LicenceTrialStarting => "Starting the trial…",
+        Text::LicenceTrialNotStarted => {
+            "Connect to the internet to start the trial, or enter a licence key."
+        }
+        Text::LicenceTrialNotHere => {
+            "The trial doesn't work in a virtual machine. Enter a licence key."
+        }
+        Text::LicenceTrialEnded => {
+            "The trial is over. Enter a licence key to go on where you were."
+        }
+        Text::LicenceTrialLeft => "Trial: {time} left",
+        Text::LicenceTrialLastMinute => "Trial: less than a minute left",
+        Text::LicenceTrialWarning => {
+            "{left}. Your world will be saved, and you can go on with a licence key."
+        }
         Text::Licence => "Licence",
         Text::LicenceActive => "Active",
         Text::LicenceTest => "Test licence",

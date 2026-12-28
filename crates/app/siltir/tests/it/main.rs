@@ -8,6 +8,7 @@
 
 mod about;
 mod licence;
+mod trial;
 mod trouble;
 
 use bevy::app::PluginGroupBuilder;

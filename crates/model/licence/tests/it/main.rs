@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.996729
-+ Revised: 	2026/12/28 11:19:19.996729
++ Revised: 	2026/12/28 18:00:31.424083
 */
 
 //! What each answer means, against a licence server in memory. Clavren's own tests cover its client.
 
 mod live;
+mod trial;
 
 use jiff::{SignedDuration, Timestamp};
 use siltir_licence::test_support::{FakeLicence, KEY, Mode, days, local_day};

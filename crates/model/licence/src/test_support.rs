@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.846227
-+ Revised: 	2026/12/28 11:19:19.846227
++ Revised: 	2026/12/28 18:00:31.391614
 */
 
 //! A Clavren licence server in memory, for the tests: it answers the
@@ -10,6 +10,7 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use clavren_client::clock::{Clock, ManualClock};
 use clavren_client::store::{MemoryStore, SecretStore, StoreError};
@@ -18,6 +19,7 @@ use clavren_client::{Client, Config};
 use clavren_protocol::check::{check_message, device_hash};
 use clavren_protocol::encoding;
 use clavren_protocol::token::{self, Claims, TrustedKeys};
+use clavren_protocol::trial::{GrantClaims, sign_grant};
 use ed25519_dalek::{Signature, SigningKey, VerifyingKey};
 use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
@@ -48,6 +50,16 @@ pub struct FakeClavren {
     signing: SigningKey,
     device: Mutex<Option<[u8; 32]>>,
     nonces: Mutex<Vec<(Uuid, [u8; 32])>>,
+    trial: Mutex<Trial>,
+}
+
+/// The product's trial and what the one computer used of it, in seconds.
+#[derive(Default)]
+struct Trial {
+    limit: Option<i64>,
+    /// The code of the installation that began it.
+    holder: Option<String>,
+    used: i64,
 }
 
 impl FakeClavren {
@@ -60,6 +72,7 @@ impl FakeClavren {
             signing: SigningKey::from_bytes(&[42; 32]),
             device: Mutex::new(None),
             nonces: Mutex::new(Vec::new()),
+            trial: Mutex::default(),
         })
     }
 
@@ -69,6 +82,44 @@ impl FakeClavren {
 
     pub fn set_mode(&self, mode: Mode) {
         *self.mode.lock().unwrap() = mode;
+    }
+
+    /// Gives the product a trial this long.
+    pub fn set_trial(&self, limit: Duration) {
+        self.trial.lock().unwrap().limit = Some(limit.as_secs().cast_signed());
+    }
+
+    /// Answers by the rules of the real server: a computer has one trial, and an installation that
+    /// didn't begin it finds it used up.
+    fn trial_answer(&self, body: &Value, now: Timestamp) -> Answer {
+        assert_eq!(body["product"], PRODUCT);
+        let mut trial = self.trial.lock().unwrap();
+        let Some(limit) = trial.limit else {
+            let body = json!({ "error": "trial_unavailable", "message": "no", "server_time": now });
+            return answer(403, body);
+        };
+        let installation = body["installation"].as_str().unwrap().to_owned();
+        if *trial.holder.get_or_insert_with(|| installation.clone()) == installation {
+            trial.used = trial.used.max(body["used_seconds"].as_i64().unwrap().clamp(0, limit));
+        } else {
+            trial.used = limit;
+        }
+        let claims = GrantClaims {
+            iss: "https://licences.example.com".into(),
+            aud: PRODUCT.into(),
+            cmp: body["computer"].as_str().unwrap().into(),
+            used: trial.used,
+            limit,
+            iat: now.as_second(),
+            jti: Uuid::from_u128(9),
+        };
+        let body = json!({
+            "grant": sign_grant(&claims, "v1", &self.signing),
+            "used_seconds": trial.used,
+            "limit_seconds": limit,
+            "server_time": now,
+        });
+        answer(200, body)
     }
 
     fn token(&self, device: &[u8; 32]) -> Value {
@@ -118,6 +169,9 @@ impl Transport for FakeClavren {
                 ));
             }
             Mode::Normal => {}
+        }
+        if path == "/api/v1/trials" {
+            return Ok(self.trial_answer(body, now));
         }
         if path == "/api/v1/activations" {
             assert_eq!(body["product"], PRODUCT);
@@ -228,10 +282,22 @@ impl FakeLicence {
     }
 
     /// Like `client`, checking online once `interval` has passed instead of daily.
-    pub fn client_checking_every(&self, interval: std::time::Duration) -> Arc<Client> {
+    pub fn client_checking_every(&self, interval: Duration) -> Arc<Client> {
         let mut config = Config::new(PRODUCT, FakeClavren::trusted_keys(), "1.0.0");
         config.check_interval = interval;
         self.client_with(config)
+    }
+
+    /// A client of a game that can be tried. Without [`FakeClavren::set_trial`] the product has no
+    /// trial.
+    pub fn trying_client(&self) -> Arc<Client> {
+        let config = Config::new(PRODUCT, FakeClavren::trusted_keys(), "1.0.0");
+        self.client_with(config.with_trial_on("this computer"))
+    }
+
+    /// Someone deletes what the game keeps about the licence.
+    pub fn delete_data(&mut self) {
+        self.store = Arc::new(MemoryStore::default());
     }
 
     fn client_with(&self, config: Config) -> Arc<Client> {
@@ -252,6 +318,13 @@ impl FakeLicence {
             Box::new(self.server.clone()),
             Box::new(self.clock.clone()),
         ))
+    }
+}
+
+/// Passes this much of the time the game is open, as its checks do while it runs.
+pub fn play(client: &Client, minutes: u32) {
+    for _ in 0..minutes {
+        client.count_trial(Duration::from_mins(1)).unwrap();
     }
 }
 

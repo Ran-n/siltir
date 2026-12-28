@@ -64,6 +64,19 @@ pub enum Licence {
     Unreachable,
     Unconfirmed,
     Unsaved,
+    /// A trial that could not begin.
+    Offline,
+    /// The first moment of a trial.
+    Starting,
+    Virtual,
+    /// The trial ended.
+    Over,
+    // From here on the trial runs.
+    Trial,
+    /// Its last minutes, which are announced.
+    Last,
+    /// The screen that asks for a key, opened during it.
+    Enter,
 }
 
 /// One picture.

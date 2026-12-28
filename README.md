@@ -103,8 +103,9 @@ Get it from the [latest release](https://github.com/Ran-n/siltir/releases/latest
 | **`siltir-X.Y.Z-windows-x86_64-setup.exe`** | **The installer. Pick this one on Windows.** It installs the game for everyone on the computer, so Windows asks for administrator permission; "only for me" can be chosen too. |
 | `siltir-X.Y.Z-windows-x86_64-portable.exe` | The portable version: one file that runs from wherever you put it and installs nothing. |
 
-Siltir asks for a **licence key** the first time it opens. **How to get a key** on that screen opens the page that says how.
-One key is for one computer.
+Siltir can be tried without a key: the **trial** begins by itself the first time the game opens with internet, and counts
+only the time the game is open. After it, or at any time before, enter a **licence key**. **How to get a key** on that
+screen opens the page that says how. One key is for one computer.
 
 Siltir updates itself: it looks for a new version when it starts and installs it when you say so. Your worlds and
 settings stay when you update, and when you uninstall.
@@ -142,10 +143,13 @@ gh attestation verify siltir-X.Y.Z-windows-x86_64-setup.exe --repo Ran-n/siltir
 
 ## Privacy and your data
 
-- **No account, no telemetry.** The game goes online for two things only: its licence and new versions.
+- **No account, no name.** The game goes online for two things only: its licence or trial, and new versions.
 - **The licence.** Activating sends your key, this computer's name and the game's version to `clavren.breren.com`. After
   that a signed check goes there once a day while you play. The saved licence is encrypted for your Windows account, and a
   copy of it is useless elsewhere.
+- **The trial.** Without a key, the game sends how long it was used, a random code for this copy and a code for the
+  computer to the same place: when it opens the first time, every 15 minutes of use, and once a day after the trial. The
+  computer's code is made from Windows' own ID and can't be turned back into it. No name or email is sent.
 - **New versions.** The game looks for them on GitHub and GitLab and tells them nothing but its own version.
   **About Siltir › Check automatically** turns it off. Like every site, all of them see your address on the internet.
 - **Your worlds stay on your computer.** They are saved when you pause, when you leave and every two minutes. The
@@ -157,18 +161,19 @@ gh attestation verify siltir-X.Y.Z-windows-x86_64-setup.exe --repo Ran-n/siltir
 
 <details><summary><b>Is it free?</b></summary>
 
-Every copy needs a licence key. Under the [PayBack License](LICENSE), personal and other non-commercial use is free and
+Every copy needs a licence key after its trial. Under the [PayBack License](LICENSE), personal and other non-commercial use is free and
 commercial use shares its revenue.
 </details>
 
 <details><summary><b>Do I need an account?</b></summary>
 
-No, only a licence key.
+No, only a licence key once the trial is over.
 </details>
 
 <details><summary><b>Can I play without internet?</b></summary>
 
 Yes, for up to 30 days at a time. Activating the key needs internet, and after that every check starts the 30 days again.
+The trial needs internet only to begin.
 </details>
 
 <details><summary><b>Can I use one key on two computers?</b></summary>

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:21.083944
-+ Revised: 	2026/12/28 11:19:21.083944
++ Revised: 	2026/12/28 18:00:31.676037
 */
 
 //! The licence in words.
@@ -22,6 +22,9 @@ pub fn notice(speech: Speech, notice: &Notice) -> String {
     let with_contact = |words: Words| speech.say_with(words, &[CONTACT]);
     match notice {
         Notice::AskForKey => speech.say(Words::LicenceAskForKey).to_owned(),
+        Notice::TrialNotStarted => speech.say(Words::LicenceTrialNotStarted).to_owned(),
+        Notice::TrialEnded => speech.say(Words::LicenceTrialEnded).to_owned(),
+        Notice::NoTrialHere => speech.say(Words::LicenceTrialNotHere).to_owned(),
         Notice::InvalidKey => speech.say(Words::LicenceInvalid).to_owned(),
         Notice::InUseElsewhere => with_contact(Words::LicenceElsewhere),
         Notice::Revoked => with_contact(Words::LicenceRevoked),
@@ -36,6 +39,24 @@ pub fn notice(speech: Speech, notice: &Notice) -> String {
         Notice::NotConfirmed => speech.say(Words::LicenceNotConfirmed).to_owned(),
         Notice::NotSaved => with_contact(Words::LicenceNotSaved),
     }
+}
+
+/// How much of the trial is left: "Trial: 1 h 20 min left".
+#[must_use]
+pub fn trial_left(speech: Speech, minutes: u64) -> String {
+    let time = match (minutes / 60, minutes % 60) {
+        _ if minutes < 2 => return speech.say(Words::LicenceTrialLastMinute).to_owned(),
+        _ if minutes <= 60 => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, rest) => format!("{hours} h {rest} min"),
+    };
+    speech.say_with(Words::LicenceTrialLeft, &[&time])
+}
+
+/// What is said once when the trial is about to end.
+#[must_use]
+pub fn trial_warning(speech: Speech, minutes: u64) -> String {
+    speech.say_with(Words::LicenceTrialWarning, &[&trial_left(speech, minutes)])
 }
 
 /// Whom to ask for help.

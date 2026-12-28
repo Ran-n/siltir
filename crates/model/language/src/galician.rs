@@ -221,6 +221,23 @@ pub const fn say(text: Text) -> &'static str {
         Text::LicenceNotSaved => {
             "Non se puido gardar a licenza neste ordenador. Téntao de novo; se segue fallando, escribe a {email}."
         }
+        Text::LicenceTryAgain => "Tentar de novo",
+        Text::LicenceEnterKey => "Escribir unha clave de licenza",
+        Text::LicenceTrialStarting => "Comezando a proba…",
+        Text::LicenceTrialNotStarted => {
+            "Conéctate a internet para comezar a proba, ou escribe unha clave de licenza."
+        }
+        Text::LicenceTrialNotHere => {
+            "A proba non funciona nunha máquina virtual. Escribe unha clave de licenza."
+        }
+        Text::LicenceTrialEnded => {
+            "A proba rematou. Escribe unha clave de licenza para seguir onde estabas."
+        }
+        Text::LicenceTrialLeft => "Proba: quedan {time}",
+        Text::LicenceTrialLastMinute => "Proba: queda menos dun minuto",
+        Text::LicenceTrialWarning => {
+            "{left}. O teu mundo gardarase, e poderás seguir cunha clave de licenza."
+        }
         Text::Licence => "Licenza",
         Text::LicenceActive => "Activa",
         Text::LicenceTest => "Licenza de proba",

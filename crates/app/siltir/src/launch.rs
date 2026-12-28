@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.028004
-+ Revised: 	2026/12/28 19:51:04.013229
++ Revised: 	2026/12/28 23:47:44.971612
 */
 
 //! Starts a game: on the start screen, or straight in a world.
@@ -47,6 +47,8 @@ pub struct Launch {
     /// This computer's licence, without which nothing can be played. The game that people get always
     /// has one here; tests and the picture tool leave it out, and nothing is locked.
     pub licence: Option<Arc<Client>>,
+    /// Whether this is a virtual machine, which has no trial.
+    pub in_virtual_machine: bool,
 }
 
 impl Launch {
@@ -95,7 +97,8 @@ pub fn language_of(settings: &Remembered, installed_in: Option<String>) -> Langu
 
 /// The whole game on top of an engine, ready to run.
 pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
-    let Launch { world, settings, storage, updates, installed_in, licence } = launch;
+    let Launch { world, settings, storage, updates, installed_in, licence, in_virtual_machine } =
+        launch;
     let language = language_of(&settings, installed_in);
     let look = settings.read(|chosen| chosen.look.clone());
     let field = settings.read(|chosen| chosen.field_of_view);
@@ -129,13 +132,19 @@ pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
     ));
     if let Some(client) = licence {
         let licensing = Licensing::new(client);
-        // The start screen is never seen without a licence, not even for a moment.
-        if !licensing.holds() {
-            app.insert_state(Stage::Locked);
-        }
-        app.insert_resource(licensing.seen());
-        app.insert_resource(KeyPage(licensing.key_page()));
-        app.insert_resource(licensing);
+        let licensing = if in_virtual_machine { licensing.on_virtual_machine() } else { licensing };
+        ask_for_licence(&mut app, licensing);
     }
     app
+}
+
+/// Locks the game for as long as it has neither a licence nor a trial.
+fn ask_for_licence(app: &mut App, licensing: Licensing) {
+    // The start screen is never seen without a licence or a trial, not even for a moment.
+    if !licensing.holds() {
+        app.insert_state(Stage::Locked);
+    }
+    app.insert_resource(licensing.seen());
+    app.insert_resource(KeyPage(licensing.key_page()));
+    app.insert_resource(licensing);
 }

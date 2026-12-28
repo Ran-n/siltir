@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/28 03:14:03.417628
++ Revised: 	2026/12/28 18:00:31.778590
 */
 
 //! Short messages about what just happened.
@@ -16,10 +16,16 @@ use siltir_ui_shared::{Speech, Told};
 
 /// Seconds a message stays.
 const STAYS: f32 = 4.5;
+/// Seconds an announcement stays, which is longer to read.
+const ANNOUNCED: f32 = 10.0;
 
 /// Something the game itself has to say, such as a save that failed.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Notice(pub Words);
+
+/// Something important in words already written, such as a trial about to end.
+#[derive(Message, Clone, Debug)]
+pub struct Announce(pub String);
 
 #[derive(Component)]
 struct NewsSheet(f32);
@@ -34,6 +40,7 @@ pub struct NewsLayer;
 
 pub fn build(app: &mut App) {
     app.add_message::<Notice>();
+    app.add_message::<Announce>();
     app.add_systems(Startup, lay_out);
     app.add_systems(Update, tell);
 }
@@ -56,7 +63,7 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
 
 fn tell(
     now: (Res<Time>, Res<Speech>, Res<Bare>),
-    mut heard: (MessageReader<Told>, MessageReader<Notice>),
+    mut heard: (MessageReader<Told>, MessageReader<Notice>, MessageReader<Announce>),
     mut sheet: Single<(&mut NewsSheet, &mut Visibility)>,
     mut words: Single<&mut Text, With<NewsWords>>,
 ) {
@@ -64,9 +71,10 @@ fn tell(
     let news = heard.0.read().filter_map(|told| write(*speech, told.0)).last();
     let news = news.filter(|_| !bare.0);
     let notice = heard.1.read().last().map(|notice| speech.say(notice.0).to_owned());
-    if let Some(said) = notice.or(news) {
+    let announced = heard.2.read().last().map(|announce| (announce.0.clone(), ANNOUNCED));
+    if let Some((said, stays)) = announced.or(notice.or(news).map(|said| (said, STAYS))) {
         words.0 = said;
-        sheet.0.0 = STAYS;
+        sheet.0.0 = stays;
     }
     sheet.0.0 -= time.delta_secs();
     let shown = if sheet.0.0 > 0.0 { Visibility::Inherited } else { Visibility::Hidden };

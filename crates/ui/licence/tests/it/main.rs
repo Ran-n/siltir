@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:21.236005
-+ Revised: 	2026/12/28 11:19:21.236005
++ Revised: 	2026/12/28 18:00:31.709531
 */
 
 //! What is said about the licence, in every language.
@@ -12,9 +12,12 @@ use siltir_licence::{Notice, Standing};
 use siltir_ui_licence::words;
 use siltir_ui_shared::Speech;
 
-fn every_notice() -> [Notice; 12] {
+fn every_notice() -> [Notice; 15] {
     [
         Notice::AskForKey,
+        Notice::TrialNotStarted,
+        Notice::TrialEnded,
+        Notice::NoTrialHere,
         Notice::InvalidKey,
         Notice::InUseElsewhere,
         Notice::Revoked,
@@ -43,7 +46,21 @@ fn everything_is_said_in_full_and_differently_in_every_language() {
 #[test]
 fn only_a_refusal_or_a_failure_is_a_problem() {
     let calm: Vec<Notice> = every_notice().into_iter().filter(|one| !one.is_problem()).collect();
-    assert_eq!(calm, [Notice::AskForKey, Notice::NeedsCheck]);
+    let trial = [Notice::TrialNotStarted, Notice::TrialEnded, Notice::NoTrialHere];
+    assert_eq!(calm[0], Notice::AskForKey);
+    assert_eq!(calm[1..4], trial);
+    assert_eq!(calm[4..], [Notice::NeedsCheck]);
+}
+
+#[test]
+fn what_is_left_of_the_trial_is_said_in_hours_and_minutes() {
+    let (english, galician) = (Speech(Language::English), Speech(Language::Galician));
+    let said = [1, 2, 60, 80, 120].map(|minutes| words::trial_left(english, minutes));
+    let expected = ["less than a minute", "2 min", "60 min", "1 h 20 min", "2 h"];
+    assert_eq!(said, expected.map(|time| format!("Trial: {time} left")));
+    assert_eq!(words::trial_left(galician, 80), "Proba: quedan 1 h 20 min");
+    assert_eq!(words::trial_left(galician, 1), "Proba: queda menos dun minuto");
+    assert!(words::trial_warning(english, 5).starts_with("Trial: 5 min left. Your world"));
 }
 
 #[test]

@@ -59,8 +59,8 @@ siltir-ui-animals = { path = "crates/ui/animals" }
 siltir-ui-screen = { path = "crates/ui/screen" }
 # The licence key, and its token format for a licence server in memory. Read the changelog of
 # https://github.com/Ran-n/clavren before moving the tag.
-clavren-client = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
-clavren-protocol = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
+clavren-client = { git = "https://github.com/Ran-n/clavren", tag = "v0.9.0" }
+clavren-protocol = { git = "https://github.com/Ran-n/clavren", tag = "v0.9.0" }
 # Release signatures: BLAKE3 file hashes and key IDs, BLAKE2b-512 (what minisign's prehashed mode
 # signs), Ed25519 keys, base64 for minisign's lines, and random bytes for a new release key.
 base64 = "0.23"

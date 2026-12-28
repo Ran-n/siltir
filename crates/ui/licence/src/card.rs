@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:20.288803
-+ Revised: 	2026/12/28 11:19:20.288803
++ Revised: 	2026/12/28 18:00:31.517369
 */
 
 //! The screen that asks for a key. It covers everything, also a world that is open behind it.
 
-use crate::licensing::{Ask, Seen};
+use crate::licensing::{Ask, Seen, Trial};
+use crate::lock::KeyWanted;
+use crate::section::check_words;
 use crate::words;
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
@@ -36,6 +38,17 @@ pub struct KeyField;
 #[derive(Component)]
 struct Card;
 
+/// A part that isn't always there.
+#[derive(Component)]
+enum Part {
+    /// All of it but the languages.
+    Panel,
+    /// What is there instead while the trial starts.
+    Start,
+    /// The way back to a game that may still be played.
+    Back,
+}
+
 /// What the field shows while it is empty.
 #[derive(Component)]
 struct Hint;
@@ -64,10 +77,10 @@ pub fn build(app: &mut App) {
         (
             lay_out.run_if(|cards: Query<(), With<Card>>| cards.is_empty()),
             // Not while the page about the game or the languages lie over the field.
-            answer_enter.run_if(
+            (answer_enter, answer_escape).run_if(
                 resource_equals(AboutOpen(false)).and_then(resource_equals(ListOpen(false))),
             ),
-            (say, show_work, hold_field, move_dots, show_hint),
+            (say, show_work, name_check, show_parts, hold_field, move_dots, show_hint),
         )
             .chain()
             .run_if(in_state(Stage::Locked)),
@@ -118,7 +131,11 @@ fn lay_out(mut table: Table) {
     languages::lay_out(commands, corner, (letters, icons), Shows::Flag);
 
     let node = Node { width: px(460), padding: UiRect::all(px(28)), ..column(14.0) };
-    let panel = table.commands.spawn((sheet(node), ChildOf(card))).id();
+    let panel = table.commands.spawn((Part::Panel, sheet(node), ChildOf(card))).id();
+    let node = Node { padding: UiRect::all(px(28)), ..default() };
+    let start = table.commands.spawn((Part::Start, sheet(node), ChildOf(card))).id();
+    let strong = table.letters.style(Style::Strong, Role::Ink);
+    table.commands.spawn((Says(Words::LicenceTrialStarting), strong, ChildOf(start)));
     table.heading(panel);
     table.field(panel);
     table.requests(panel);
@@ -198,6 +215,11 @@ impl Table<'_, '_> {
                 }
             },
         );
+        let back = worded(&mut self.commands, panel, &self.letters, (Role::Raised, Words::Back));
+        self.commands
+            .entity(back)
+            .insert(Part::Back)
+            .observe(|_: On<Activate>, mut wanted: ResMut<KeyWanted>| wanted.0 = false);
         let line = self.commands.spawn((row(8.0), ChildOf(panel))).id();
         let about = about_door(&mut self.commands, line, &self.letters);
         let quit = worded(&mut self.commands, line, &self.letters, (Role::Raised, Words::Quit));
@@ -213,13 +235,18 @@ impl Table<'_, '_> {
     }
 }
 
+/// Whether nothing can be entered for the moment.
+fn is_held(seen: &Seen) -> bool {
+    seen.busy || seen.trial == Some(Trial::Starting)
+}
+
 fn send_key(
     field: Single<&EditableText, With<KeyField>>,
     seen: Res<Seen>,
     mut asked: MessageWriter<Ask>,
 ) {
     let key = field.value().to_string().trim().to_owned();
-    if !key.is_empty() && !seen.busy {
+    if !key.is_empty() && !is_held(&seen) {
         asked.write(Ask::Activate(key));
     }
 }
@@ -236,6 +263,12 @@ fn answer_enter(
     }
 }
 
+fn answer_escape(keys: Res<ButtonInput<KeyCode>>, mut wanted: ResMut<KeyWanted>) {
+    if keys.just_pressed(KeyCode::Escape) && wanted.0 {
+        wanted.0 = false;
+    }
+}
+
 type Line<'w, 's> = Single<'w, 's, (&'static mut Text, &'static mut Written), With<Said>>;
 
 fn say(
@@ -245,7 +278,11 @@ fn say(
     mut support: Single<&mut Text, (With<Support>, Without<Said>)>,
 ) {
     let notice = seen.said.as_ref();
-    let text = notice.map(|notice| words::notice(*speech, notice)).unwrap_or_default();
+    let left = || match seen.trial {
+        Some(Trial::Left(minutes)) => words::trial_left(*speech, minutes),
+        _ => String::new(),
+    };
+    let text = notice.map_or_else(left, |notice| words::notice(*speech, notice));
     let (line, written) = &mut *said;
     if line.0 != text {
         line.0 = text;
@@ -281,6 +318,36 @@ fn show_work(
     });
 }
 
+/// A trial that could not begin is tried again, and a licence is checked.
+fn name_check(
+    seen: Res<Seen>,
+    button: Single<&Children, With<CheckButton>>,
+    mut said: Query<&mut Says>,
+) {
+    for child in &**button {
+        if let Ok(mut says) = said.get_mut(*child) {
+            says.set_if_neq(Says(check_words(&seen)));
+        }
+    }
+}
+
+/// While the trial starts there is only a word about it, and there is a way back only to a game that
+/// may be played.
+fn show_parts(seen: Res<Seen>, mut parts: Query<(&Part, &mut Node)>) {
+    let starting = seen.trial == Some(Trial::Starting);
+    for (part, mut node) in &mut parts {
+        let shown = match part {
+            Part::Panel => !starting,
+            Part::Start => starting,
+            Part::Back => !seen.locked,
+        };
+        let display = if shown { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
+    }
+}
+
 /// Nothing can be typed while the server is being asked. Afterwards the field has the keys again,
 /// so that a mistyped key can be put right.
 fn hold_field(
@@ -289,12 +356,13 @@ fn hold_field(
     mut focus: ResMut<InputFocus>,
 ) {
     let (field, mut mode, fresh) = field.into_inner();
-    let wanted = if seen.busy { TextReadWriteMode::ReadOnly } else { TextReadWriteMode::Editable };
+    let held = is_held(&seen);
+    let wanted = if held { TextReadWriteMode::ReadOnly } else { TextReadWriteMode::Editable };
     let turned = *mode != wanted;
     if turned {
         *mode = wanted;
     }
-    if fresh.is_added() || turned && !seen.busy {
+    if fresh.is_added() || turned && !held {
         focus.set(field, FocusCause::Auto);
     }
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/29 00:17:56.255061
++ Revised: 	2026/12/29 10:02:34.761350
 -->
 
 # Changelog
@@ -13,9 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Added a licence key: the game asks for one the first time and can't be played without it. One key is for one computer,
-  and it works for 30 days at a time without internet.
+- Added a licence key: the game can't be played without one once its trial is over. One key is for one computer, and it
+  works for 30 days at a time without internet.
+- Added a trial: on a new computer the game can be played without a key for a time that counts only while it is open. It
+  begins by itself, needs internet only to begin, and warns five minutes before its end. The world is then saved and waits
+  for a key.
+- Added what is left of the trial to the start screen, the menu and the page about the game, each with a button to enter a
+  key.
 - Added the state of the licence, with **Check now**, to the page about the game.
+- Added trust in the computer's own certificates when asking the licence server, for schools and companies that inspect
+  secure connections.
 
 ### Changed
 

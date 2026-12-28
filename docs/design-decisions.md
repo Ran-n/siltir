@@ -175,7 +175,7 @@ and a forge that lies about having a newer version makes the update fail instead
 
 ## Without a licence the world waits
 
-Nothing can be played without a licence key. While it doesn't hold, the game is in a stage of its own, `Locked`, and a
+Nothing can be played without a licence key or a trial that runs. While neither holds, the game is in a stage of its own, `Locked`, and a
 system that runs after all the others keeps it there, so that no other part has to ask about the licence. The start screen
 is a stage too, so it is out of reach.
 
@@ -185,6 +185,14 @@ as always.
 
 What still works is what a stuck copy needs to get out: the language, the page about the game with the updates, and
 quitting. The game has no settings page, so the licence stands on the page about the game.
+
+The trial is Clavren's: its client counts the time and its server knows the computer, so nothing of that is written again
+here. What is left shows only in the menus, because the world has no room for it while someone plays; the one thing that is
+said over the world is the warning before the end. The licence screen can also be opened while the trial runs. It is the
+same stage, which gives the world back in the same way.
+
+A game run with a folder of its own (`SILTIR_DATA_DIR`) has no trial. A computer has one, for the copy that begins it, so a
+test in a scratch folder would leave the installed game without.
 
 A key can only be saved on Windows, the one system Siltir is released for. Elsewhere activating fails until that system's
 own protected store is supported, because a plain file could be copied.
@@ -230,7 +238,7 @@ siltir/
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
 │   │   ├── land/  nature/  building/  goods/  farming/  animals/  player/  screen/
-│   │   ├── licence/              the screen that asks for a key, and the lock
+│   │   ├── licence/              the screen that asks for a key, the lock, and what is left of the trial
 │   │   └── update/               the updater on the player's side, and the page about the game
 │   ├── platform/              the computer underneath
 │   │   ├── storage/              folders and settings

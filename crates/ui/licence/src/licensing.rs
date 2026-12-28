@@ -1,28 +1,43 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:20.467908
-+ Revised: 	2026/12/28 11:19:20.467908
++ Revised: 	2026/12/28 18:00:31.577826
 */
 
 //! Asks the licence server without holding up the game, and says where the licence stands.
 
+use crate::lock::KeyWanted;
 use bevy::prelude::*;
 use jiff::Timestamp;
 use siltir_licence::{
-    Answer, Background, Client, Notice, Standing, can_be_checked, notice_for, standing,
+    Answer, Background, Client, Notice, Outcome, Standing, can_be_checked, minutes_left,
+    notice_for, standing,
 };
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Seconds between looks at the saved licence, which can run out while the game is open.
 const LOOK: f32 = 1.0;
+/// How long a new trial may take to begin before the player is told to connect.
+const TRIAL_BEGINS_WITHIN: Duration = Duration::from_secs(5);
 
 /// Something asked of the licence server. It carries a key, so it is never written to a log.
 #[derive(Message, Clone, PartialEq, Eq)]
 pub enum Ask {
     Activate(String),
     Check,
+}
+
+/// Where the trial stands on a computer without a key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trial {
+    /// The server is being asked for the first time.
+    Starting,
+    /// The server could not be asked yet.
+    NotStarted,
+    /// It runs, with this many minutes left.
+    Left(u64),
 }
 
 /// What the screens show about the licence. By default it holds and there is nothing to say.
@@ -37,6 +52,7 @@ pub struct Seen {
     pub can_check: bool,
     /// Where a licence that holds stands.
     pub standing: Option<Standing>,
+    pub trial: Option<Trial>,
 }
 
 enum News {
@@ -56,6 +72,12 @@ pub struct Licensing {
     /// What the last request came back with, for as long as it is worth telling.
     answer: Option<Answer>,
     checks: Checks,
+    /// Since when a new trial has had the chance to begin.
+    began: Option<Instant>,
+    /// Whether anything was heard since the game opened.
+    heard: bool,
+    /// There is no trial in a virtual machine, and the player is told why.
+    in_virtual_machine: bool,
 }
 
 impl Licensing {
@@ -63,13 +85,29 @@ impl Licensing {
     pub fn new(client: Arc<Client>) -> Self {
         let (tell, news) = mpsc::channel();
         let checks = Checks::default();
-        Self { client, tell, news: Mutex::new(news), busy: false, answer: None, checks }
+        Self {
+            client,
+            tell,
+            news: Mutex::new(news),
+            busy: false,
+            answer: None,
+            checks,
+            began: None,
+            heard: false,
+            in_virtual_machine: false,
+        }
     }
 
-    /// Whether the saved licence holds now. It never goes online.
+    /// The same on a virtual machine.
+    #[must_use]
+    pub fn on_virtual_machine(self) -> Self {
+        Self { in_virtual_machine: true, ..self }
+    }
+
+    /// Whether the game may be played now, on a licence or on the trial. It never goes online.
     #[must_use]
     pub fn holds(&self) -> bool {
-        self.client.status().is_licensed()
+        self.client.status().may_run()
     }
 
     /// The daily check, to be stopped once the game has closed.
@@ -90,19 +128,35 @@ impl Licensing {
         let status = self.client.status();
         let said = match &self.answer {
             Some(Err(notice)) => Some(notice.clone()),
-            Some(Ok(outcome)) if !outcome.is_licensed() => notice_for(outcome),
+            Some(Ok(outcome)) if !outcome.may_run() => notice_for(outcome),
             _ => notice_for(&status),
         };
+        let trial = self.trial(&status);
+        let said = match said {
+            Some(Notice::TrialNotStarted) if trial == Some(Trial::Starting) => None,
+            Some(Notice::AskForKey) if self.in_virtual_machine => Some(Notice::NoTrialHere),
+            said => said,
+        };
         Seen {
-            locked: !status.is_licensed(),
+            locked: !status.may_run(),
             busy: self.busy,
             said,
             can_check: can_be_checked(&status),
             standing: standing(&status, Timestamp::now()),
+            trial,
         }
     }
 
-    fn start_checks(&self) {
+    fn trial(&self, status: &Outcome) -> Option<Trial> {
+        if *status == Outcome::TrialNotStarted {
+            let in_time = self.began.is_none_or(|began| began.elapsed() < TRIAL_BEGINS_WITHIN);
+            return Some(if in_time && !self.heard { Trial::Starting } else { Trial::NotStarted });
+        }
+        minutes_left(status).map(Trial::Left)
+    }
+
+    fn start_checks(&mut self) {
+        self.began = Some(Instant::now());
         let tell = self.tell.clone();
         // When nobody listens any more the game is closing.
         let changed = move |_| drop(tell.send(News::Changed));
@@ -133,18 +187,27 @@ impl Licensing {
         }
     }
 
+    /// Forgets what the last request came back with.
+    fn forget_answer(&mut self) {
+        self.answer = None;
+    }
+
     /// Takes in what the threads found. The answer is whether there was anything.
     fn listen(&mut self) -> bool {
         let news = self.news.get_mut().unwrap_or_else(PoisonError::into_inner);
-        let Some(last) = news.try_iter().last() else { return false };
-        self.answer = match last {
-            News::Answered(answer) => {
-                self.busy = false;
-                Some(answer)
-            }
-            News::Changed => None,
-        };
-        true
+        let mut any = false;
+        for one in news.try_iter() {
+            any = true;
+            self.answer = match one {
+                News::Answered(answer) => {
+                    self.busy = false;
+                    Some(answer)
+                }
+                News::Changed => None,
+            };
+        }
+        self.heard |= any;
+        any
     }
 }
 
@@ -182,8 +245,8 @@ impl Checks {
 pub fn build(app: &mut App) {
     app.add_message::<Ask>();
     app.init_resource::<Seen>();
-    app.add_systems(Startup, |licensing: Option<Res<Licensing>>| {
-        if let Some(licensing) = licensing {
+    app.add_systems(Startup, |licensing: Option<ResMut<Licensing>>| {
+        if let Some(mut licensing) = licensing {
             licensing.start_checks();
         }
     });
@@ -193,10 +256,15 @@ pub fn build(app: &mut App) {
 fn drive(
     mut licensing: ResMut<Licensing>,
     mut asked: MessageReader<Ask>,
-    mut seen: ResMut<Seen>,
+    (mut seen, wanted): (ResMut<Seen>, Res<KeyWanted>),
     (time, mut since): (Res<Time<Real>>, Local<f32>),
 ) {
     let mut touched = licensing.listen();
+    if wanted.is_changed() && !wanted.0 {
+        // A key mistyped during the trial is no news once the player went back to the game.
+        licensing.forget_answer();
+        touched = true;
+    }
     for ask in asked.read() {
         licensing.ask(ask.clone());
         touched = true;

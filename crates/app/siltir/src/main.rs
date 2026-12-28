@@ -79,7 +79,12 @@ fn run(launch: Launch, storage: &Storage) -> (AppExit, Option<Vec<Words>>) {
     start_up_chores(&updates);
     // Worlds kept somewhere else for a try leave the usual licence alone too.
     let licence = siltir_licence::client(Storage::chosen_folder().as_deref());
-    let launch = Launch { updates: Some(updates), licence: Some(licence), ..launch };
+    let launch = Launch {
+        updates: Some(updates),
+        licence: Some(licence),
+        in_virtual_machine: siltir_licence::is_virtual_machine(),
+        ..launch
+    };
     let windowed = launch.settings.read(|settings| settings.windowed);
     let window = Window {
         title: DISPLAY_NAME.to_owned(),

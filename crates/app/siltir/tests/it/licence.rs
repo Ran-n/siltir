@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.447531
-+ Revised: 	2026/12/28 11:19:19.447531
++ Revised: 	2026/12/28 18:00:31.154438
 */
 
 //! The whole game without a licence, against a licence server in memory.
@@ -24,8 +24,14 @@ use siltir_ui_shared::{AboutOpen, Homeland, Stage};
 use std::time::{Duration, Instant};
 
 fn start(folder: &tempfile::TempDir, computer: &FakeLicence) -> App {
-    let licence = Some(computer.client());
-    let launch = Launch { licence, ..Launch::from_storage(Storage::at(folder.path())) };
+    start_with(folder, Launch { licence: Some(computer.client()), ..Launch::default() })
+}
+
+/// Opens the game on a folder, with the licence of `launch`.
+pub fn start_with(folder: &tempfile::TempDir, launch: Launch) -> App {
+    let Launch { licence, in_virtual_machine, .. } = launch;
+    let launch =
+        Launch { licence, in_virtual_machine, ..Launch::from_storage(Storage::at(folder.path())) };
     let mut app = game(engine(), launch);
     app.finish();
     app.cleanup();
@@ -33,16 +39,16 @@ fn start(folder: &tempfile::TempDir, computer: &FakeLicence) -> App {
     app
 }
 
-fn stage(app: &App) -> Stage {
+pub fn stage(app: &App) -> Stage {
     *app.world().resource::<State<Stage>>().get()
 }
 
-fn seen(app: &App) -> Seen {
+pub fn seen(app: &App) -> Seen {
     app.world().resource::<Seen>().clone()
 }
 
 /// Runs the game until the licence server has answered.
-fn answered(app: &mut App) {
+pub fn answered(app: &mut App) {
     let since = Instant::now();
     app.update();
     while seen(app).busy {
@@ -54,7 +60,7 @@ fn answered(app: &mut App) {
 }
 
 /// Types into the field that has the keys.
-fn write(app: &mut App, text: &str) {
+pub fn write(app: &mut App, text: &str) {
     let entity = app.world().resource::<InputFocus>().get().expect("the field has the keys");
     let mut field = app.world_mut().get_mut::<EditableText>(entity).expect("it is the field");
     field.queue_edit(bevy::text::TextEdit::Insert(text.into()));
@@ -67,7 +73,7 @@ fn typed(app: &mut App) -> String {
 }
 
 /// Waits for the look at the saved licence, which is taken once a second.
-fn until_locked(app: &mut App) {
+pub fn until_locked(app: &mut App) {
     let since = Instant::now();
     while !seen(app).locked {
         app.update();

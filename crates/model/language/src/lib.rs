@@ -229,6 +229,15 @@ pub enum Text {
     LicenceUnreachable,
     LicenceNotConfirmed,
     LicenceNotSaved,
+    LicenceTryAgain,
+    LicenceEnterKey,
+    LicenceTrialStarting,
+    LicenceTrialNotStarted,
+    LicenceTrialNotHere,
+    LicenceTrialEnded,
+    LicenceTrialLeft,
+    LicenceTrialLastMinute,
+    LicenceTrialWarning,
     Licence,
     LicenceActive,
     LicenceTest,
@@ -240,7 +249,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 166] = [
+    pub const ALL: [Self; 175] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -400,6 +409,15 @@ impl Text {
         Self::LicenceUnreachable,
         Self::LicenceNotConfirmed,
         Self::LicenceNotSaved,
+        Self::LicenceTryAgain,
+        Self::LicenceEnterKey,
+        Self::LicenceTrialStarting,
+        Self::LicenceTrialNotStarted,
+        Self::LicenceTrialNotHere,
+        Self::LicenceTrialEnded,
+        Self::LicenceTrialLeft,
+        Self::LicenceTrialLastMinute,
+        Self::LicenceTrialWarning,
         Self::Licence,
         Self::LicenceActive,
         Self::LicenceTest,
