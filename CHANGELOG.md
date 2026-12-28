@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 22:31:02.615534
++ Revised: 	2026/12/28 23:36:17.156781
 -->
 
 # Changelog
@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Fixed the window that could stay hidden after a start, by chance, while the game ran.
 - Fixed the game opening in the language of Windows instead of the one picked in the installer.
+- Fixed the test of the licence list, which failed where output is coloured.
 - Fixed a language that was already shown not being remembered when pressed.
 
 ## [0.1.1] - 2026-12-28

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 20:33:43.060966
-+ Revised: 	2026/12/28 02:40:13.311936
++ Revised: 	2026/12/28 23:36:17.046299
 */
 
 //! Every library built into the game, as `Cargo.lock` has it for Windows, must be in
@@ -14,7 +14,8 @@ use std::process::Command;
 fn built_in() -> BTreeSet<String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let output = Command::new(cargo)
-        .args(["tree", "--locked", "--package", "siltir", "--edges", "normal"])
+        // GitHub asks for colours everywhere.
+        .args(["tree", "--color", "never", "--locked", "--package", "siltir", "--edges", "normal"])
         .args(["--target", "x86_64-pc-windows-msvc", "--prefix", "none", "--format", "{p}"])
         .current_dir(super::REPO)
         .output()
