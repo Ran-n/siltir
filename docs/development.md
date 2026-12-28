@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.102591
-+ Revised: 	2026/12/28 09:02:22.443112
++ Revised: 	2026/12/28 09:53:44.505000
 -->
 
 # Development guide
@@ -77,6 +77,10 @@ In the usual data folder of each system, under `Siltir`: `%APPDATA%\Siltir\data`
   drawing code.
 - Everything drawn needs a realistic and a cartoon version; `Look::choose` picks between two values.
 - Every text goes in `siltir-language`, in all languages at once.
+
+## Backlog
+
+Planned work is in [TODO.md](../TODO.md), one self-contained item each.
 
 ## Trying the updater
 

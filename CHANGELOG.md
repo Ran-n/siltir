@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 09:02:29.880688
++ Revised: 	2026/12/28 10:01:10.258975
 -->
 
 # Changelog
@@ -10,6 +10,11 @@ All notable changes to this project are written here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Changed
+
+- Shortened the wait for a frozen release build to 40 minutes.
+- Listed the open work in `TODO.md`.
 
 ## [0.1.1] - 2026-12-28
 

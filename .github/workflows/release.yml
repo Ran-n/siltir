@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/28 09:02:22.503530
+#+ Revised: 	2026/12/28 09:53:44.564784
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, test the installer, checksum and
@@ -60,7 +60,7 @@ jobs:
             rust_target: x86_64-pc-windows-msvc
             exe: .exe
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 40  # a build takes 25; a frozen runner is given up sooner
     # The build compiles this target in (crates/model/update/src/target.rs reads it): the updater looks for
     # exactly these asset names, and a build without it is a build from source that never updates itself.
     env:
