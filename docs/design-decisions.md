@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.073882
-+ Revised: 	2026/12/28 20:45:43.786900
++ Revised: 	2026/12/28 22:31:02.541394
 -->
 
 # Design decisions
@@ -75,8 +75,8 @@ The land may grow at 120, because it grows a little with every picture and someb
 
 ## What a picture costs
 
-Measured on 2026-12-28 on an RTX 2060 at 2560 x 1440: about 12 ms in the cartoon look and 14 in the realistic one, 2.2 GB
-of memory and 1.45 GB on the graphics card, flat while walking. These choices got it there:
+Measured on 2026-12-28 on an RTX 2060 at 2560 x 1440: 12 to 14 ms in the cartoon look and 15 to 19 in the realistic one,
+which keeps that card busy all the time; 2.2 GB of memory and 1.45 GB on the card, flat while walking. These choices got it there:
 
 - The land's meshes live only on the card. The copies in ordinary memory took as much again.
 - The ground works out noise only where it shows: no cracks where grass grows, no grains far away.

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 09:53:44.192199
-+ Revised: 	2026/12/28 21:48:33.208307
++ Revised: 	2026/12/28 22:31:02.579576
 -->
 
 # TODO
@@ -12,15 +12,16 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **3** | **0** |
+| **4** | **0** |
 
-Next item number: 4
+Next item number: 5
 
 ## Index
 
 - [1. Find out why GitHub's computers freeze in the installer test](#1-find-out-why-githubs-computers-freeze-in-the-installer-test)
 - [2. Test updating from the last release](#2-test-updating-from-the-last-release)
 - [3. Rest the processor on the start screen](#3-rest-the-processor-on-the-start-screen)
+- [4. Let players choose how much the graphics card works](#4-let-players-choose-how-much-the-graphics-card-works)
 
 ## Adding an item
 
@@ -188,3 +189,38 @@ stayed flat at about 1 GB. On Windows' software graphics it took all four cores 
 
 ### Done when
 - [ ] The start screen uses under a tenth of a core, and an update still downloads and shows its progress there.
+
+## 4. Let players choose how much the graphics card works
+
+**Why:** at 2560 x 1440 an RTX 2060 needs 15 to 19 ms for a picture in the realistic look and 12 to 14 in the cartoon one
+(2026-12-28), so it runs hot and near its limit even at 60 pictures a second. A weaker card can't keep up at all, and
+there is nothing to turn down.
+**Goal:** a player whose fans are loud picks a lighter level and hears the difference.
+
+### Behaviour
+- "Graphics" in the pause menu, under the field of view, with three levels: Light, Medium and Full. Medium is the usual
+  one. It changes at once and is remembered.
+- Light: no corner shadows, sun shadows of 2048 up to 90 metres, half the grass, fine trees up to 30 metres, 30 pictures a
+  second when the card needs over 30 ms. Medium: corner shadows of low quality, sun shadows of 2048 up to 190 metres.
+  Full: as in 0.2.0.
+- Both looks have all levels.
+
+### Out of scope
+- Drawing at a smaller size than the window. Choosing a level by itself.
+
+### Implementation
+1. `crates/ui/shared/src/quality.rs`: a `Quality` resource with the three levels, like `FieldOfView` in `sight.rs`.
+2. `crates/platform/storage`: `Settings.quality`, kept by `remember` in `crates/app/siltir/src/keeper.rs`.
+3. `crates/ui/player/src/camera.rs`, `crates/ui/nature/src/{sky,grass,woods}.rs`: read it.
+4. `crates/ui/screen/src/menu.rs`: a row like the one for the look. Texts in English and Galician.
+5. Measure every level in both looks with `siltir-look` and `"window": true`, and put the numbers in the docs.
+
+### Tests
+- `crates/app/siltir/tests/it/main.rs`: a level reaches the camera, and is there again after a restart.
+
+### Docs
+- `docs/user-guide.md`, "Settings" and the row about stuttering; `docs/design-decisions.md`, "What a picture costs".
+  Changelog: "Added three levels of graphics."
+
+### Done when
+- [ ] Light takes at most 8 ms on that card and screen in both looks, and pictures of all levels were looked at.

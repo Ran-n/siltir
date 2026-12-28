@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 22:23:58.928160
++ Revised: 	2026/12/28 22:31:02.615534
 -->
 
 # Changelog
@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Made the ground, the leaves and the soft shadows in corners cheaper to draw.
 - Widened the usual field of view from 62 to 70 degrees, as in Minecraft.
 - Shortened the wait for a frozen release build to 40 minutes.
-- Listed the open work in `TODO.md`.
+- Listed the open work in `TODO.md`, a choice of graphics levels included.
 
 ### Fixed
 
