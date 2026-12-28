@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.075897
-+ Revised: 	2026/12/28 02:18:30.585759
++ Revised: 	2026/12/28 03:14:02.934485
 */
 
 //! Where the game keeps things on this computer, and its settings.
@@ -146,12 +146,23 @@ impl Storage {
         dated.into_iter().map(|(_, path)| path).collect()
     }
 
-    /// A folder for a new world. It is numbered, because a name can hold anything.
-    #[must_use]
-    pub fn fresh_world(&self) -> PathBuf {
+    /// Makes a folder for a new world. It is numbered, because a name can hold anything.
+    ///
+    /// # Errors
+    /// When the disk refuses.
+    pub fn fresh_world(&self) -> io::Result<PathBuf> {
         let worlds = self.folder.join(WORLDS);
-        let numbered = (1_u32..).map(|number| worlds.join(format!("world-{number}")));
-        numbered.into_iter().find(|path| !path.exists()).unwrap_or(worlds)
+        fs::create_dir_all(&worlds)?;
+        let mut number = 1_u32;
+        loop {
+            let folder = worlds.join(format!("world-{number}"));
+            match fs::create_dir(&folder) {
+                Ok(()) => return Ok(folder),
+                // Another running game may have been quicker.
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => number += 1,
+                Err(error) => return Err(error),
+            }
+        }
     }
 
     /// The file for a new picture of the game.

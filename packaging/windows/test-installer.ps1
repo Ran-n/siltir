@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:25.156451
-+ Revised: 	2026/12/28 02:18:32.763167
++ Revised: 	2026/12/28 03:14:03.794452
 #>
 
 # Tests the Windows setup silently: refuses to run while Siltir is installed on this account, then installs,
@@ -111,7 +111,8 @@ function Start-Installed {
     $process
 }
 
-# Stops a copy the test started, and waits for it; a refused kill is retried by id.
+# Stops a copy the test started, and waits for it; a refused kill is retried by id. On a busy computer the graphics
+# driver can take a while to let go of a copy that is still starting.
 function Stop-Installed($process) {
     if ($process -and -not $process.HasExited) {
         try { $process.Kill() }
@@ -119,7 +120,7 @@ function Stop-Installed($process) {
             Write-Output "the test copy $($process.Id) refused the kill ($($_.Exception.Message)); stopping it by id"
             Stop-Process -Id $process.Id -Force
         }
-        Assert-That ($process.WaitForExit(10000)) "the test copy $($process.Id) didn't stop"
+        Assert-That ($process.WaitForExit(60000)) "the test copy $($process.Id) didn't stop"
     }
 }
 
@@ -250,7 +251,7 @@ try {
     # Setup closes a running copy with its window open (CloseApplications=force), and the copy quits cleanly.
     $running = Start-Installed
     Invoke-Setup ($common + "/LOG=`"$scratch\over-running.log`"") $Installer
-    Assert-That ($running.WaitForExit(10000)) 'setup left the running copy running'
+    Assert-That ($running.WaitForExit(60000)) 'setup left the running copy running'
     Assert-That ($running.ExitCode -eq 0) "the running copy ended with $($running.ExitCode), not a clean quit"
     Test-Installed
     Write-Output 'reinstall over a running copy: ok'

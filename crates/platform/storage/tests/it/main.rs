@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.155736
-+ Revised: 	2026/12/28 02:18:30.738133
++ Revised: 	2026/12/28 03:14:02.993832
 */
 
 //! Tests of settings on a real disk.
@@ -46,8 +46,7 @@ fn new_worlds_never_share_a_folder_and_the_last_one_saved_comes_first() {
     let storage = Storage::at(folder.path());
     assert!(storage.worlds().is_empty());
     let make = |second: u64| {
-        let world = storage.fresh_world();
-        std::fs::create_dir_all(&world).expect("it is made");
+        let world = storage.fresh_world().expect("it is made");
         let file = std::fs::File::create(world.join("world.json")).expect("it is made");
         let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(second);
         file.set_modified(time).expect("it is dated");

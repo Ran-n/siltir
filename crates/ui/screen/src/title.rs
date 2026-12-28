@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.065585
-+ Revised: 	2026/12/28 02:18:32.060119
++ Revised: 	2026/12/28 03:14:03.510006
 */
 
 //! The start screen: the saved worlds, and the form for a new one.
@@ -20,7 +20,7 @@ use bevy::prelude::*;
 use bevy::text::{EditableText, TextCursorStyle};
 use bevy::ui_widgets::{Activate, TextInput};
 use siltir_language::Text as Words;
-use siltir_ui_shared::{Speech, Stage};
+use siltir_ui_shared::{ListOpen, Speech, Stage};
 
 /// The longest name or seed there is room for.
 const LONGEST: usize = 40;
@@ -51,12 +51,15 @@ pub fn build(app: &mut App) {
     app.init_resource::<Page>();
     app.add_systems(OnEnter(Stage::Title), |mut page: ResMut<Page>| *page = Page::Worlds);
     app.add_systems(OnExit(Stage::Title), take_down);
-    let changed = resource_changed::<Page>.or_else(resource_changed::<Worlds>);
+    // What is typed for a new world outlives a change of language; the list has days to say again.
+    let said_anew = resource_changed::<Speech>.and_then(resource_equals(Page::Worlds));
+    let changed = resource_changed::<Page>.or_else(resource_changed::<Worlds>).or_else(said_anew);
     app.add_systems(
         Update,
         (
             (take_down, lay_out).chain().run_if(changed),
-            answer_keys.run_if(resource_equals(Page::NewWorld)),
+            answer_keys
+                .run_if(resource_equals(Page::NewWorld).and_then(resource_equals(ListOpen(false)))),
             (scroll, follow_theme),
         )
             .chain()

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:25.030125
-+ Revised: 	2026/12/28 02:18:25.030125
++ Revised: 	2026/12/28 03:14:03.646393
 */
 
 //! The updater inside a running game: its buttons, and when it may close the game.
@@ -74,6 +74,19 @@ fn an_installed_update_waits_while_somebody_plays() {
     app.world_mut().resource_mut::<NextState<Stage>>().set(Stage::Paused);
     (0..3).for_each(|_| app.update());
     assert!(app.world().resource::<Asked>().0.is_empty(), "pausing is not leaving");
+    app.world_mut().resource_mut::<NextState<Stage>>().set(Stage::Title);
+    app.update();
+    press(&mut app, Action::Hide);
+    app.update();
+    assert_eq!(app.world().resource::<Asked>().0, [Errand::Quit], "they left their world");
+}
+
+#[test]
+fn a_restart_can_be_chosen_in_the_pause_menu() {
+    let rig = Rig::serving(Serve::Newer);
+    let mut app = install(&rig, Stage::Playing);
+    app.world_mut().resource_mut::<NextState<Stage>>().set(Stage::Paused);
+    app.update();
     press(&mut app, Action::RestartNow);
     app.update();
     assert_eq!(app.world().resource::<Asked>().0, [Errand::Quit]);

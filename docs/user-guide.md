@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.043415
-+ Revised: 	2026/12/28 02:18:26.060101
++ Revised: 	2026/12/28 03:14:03.746356
 -->
 
 # User guide
@@ -101,8 +101,8 @@ changed at any time and are remembered. Light or dark menus follow your system.
 Siltir looks for a new version when it starts and once an hour. When there is one, a strip at the foot of the start
 screen and the pause menu says so. It never appears while you play.
 
-- **Update and restart** downloads it, checks its signature, saves your world and starts the new version. Back in a
-  world, you can play on: it waits until you leave.
+- **Update and restart** downloads it, checks its signature, saves your world and starts the new version. If you went
+  back to your world meanwhile, it waits until you leave it or choose **Restart now**.
 - **Skip this version** stops offering that one. **About Siltir** can offer it again.
 - **About Siltir › Check automatically** turns the search off. **Check now** still works.
 
@@ -123,7 +123,7 @@ hand if you want nothing left.
 | "A newer version of Siltir made this world" | Update the game. The world is not touched |
 | "This world could not be read" | It was left as it is. Report it, and keep a copy of its folder |
 | "This world is already open in another Siltir" | Close the other window of the game first |
-| "The world could not be saved" | Make room on the disk, then pause again to save |
+| "The world could not be saved" | Make room on the disk, then pause again to save. Closing the game a second time leaves without saving |
 | "Couldn't check for updates" | The line gives the reason for each site. Try again later, or download from the [releases page](https://github.com/Ran-n/siltir/releases) |
 | "…didn't match its checksum" or "…isn't signed with Siltir's release key" | Nothing was installed. Download it by hand from the releases page |
 | "…its installer stopped before it finished" | The line says where its log is. Run the installer by hand |

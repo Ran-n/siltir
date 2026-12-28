@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/28 02:18:28.938534
++ Revised: 	2026/12/28 03:14:02.761118
 */
 
 //! Os textos en galego.
@@ -137,6 +137,9 @@ pub const fn say(text: Text) -> &'static str {
         Text::WorldInUse => "Este mundo xa está aberto noutro Siltir",
         Text::SettingsNotSaved => {
             "Non se puido gardar o que escolliches. Vale ata que peches o xogo"
+        }
+        Text::CloseUnsaved => {
+            "Non se puido gardar o mundo. Libera espazo no disco, ou pecha o xogo outra vez para saír sen gardar"
         }
         Text::PictureFailed => "Non se puido gardar a foto. Mira se queda sitio no disco",
         Text::WorldTooNew => {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 18:35:17.937758
-+ Revised: 	2026/12/28 02:18:22.956437
++ Revised: 	2026/12/28 03:14:03.601891
 */
 
 //! The updater in the window: `wire` makes it, `start` begins its schedule, and the calls below are
@@ -127,7 +127,13 @@ impl Updater {
         state.wants_to_close = matches!(state.phase, Phase::Installed { .. });
     }
 
-    /// Whether an installed update asks the game to close. It asks once.
+    /// Whether an installed update wants the game to close.
+    #[must_use]
+    pub fn wants_to_close(&self) -> bool {
+        self.core.state.borrow().wants_to_close
+    }
+
+    /// The same, and it does not ask again.
     #[must_use]
     pub fn takes_its_leave(&self) -> bool {
         std::mem::take(&mut self.core.state.borrow_mut().wants_to_close)

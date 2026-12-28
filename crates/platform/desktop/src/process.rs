@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 18:56:36.709735
-+ Revised: 	2026/12/28 02:18:18.408857
++ Revised: 	2026/12/28 03:14:02.870674
 */
 
 //! Whether a process is still running, for the installer's pending note: a note whose setup is still
 //! running must not be read as a setup that stopped.
 
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 /// Whether process `pid` is running and was started no later than `not_after` (plus a little slack,
 /// for the clock). A process started after the note was written can only have reused the id, so it
@@ -18,9 +18,11 @@ pub fn process_running_since(pid: u32, not_after: SystemTime) -> bool {
 }
 
 /// How long after the note a process nobody may look at is taken for the setup: longer than one takes.
-const HIDDEN_FOR: Duration = Duration::from_secs(10 * 60);
+#[cfg(windows)]
+const HIDDEN_FOR: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
 /// Whether `written` is recent enough for a hidden process to be the one the note names.
+#[cfg(windows)]
 fn may_be_hidden(written: SystemTime) -> bool {
     SystemTime::now().duration_since(written).is_ok_and(|age| age < HIDDEN_FOR)
 }
@@ -88,7 +90,9 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, SystemTime};
+    #[cfg(windows)]
+    use std::time::Duration;
+    use std::time::SystemTime;
 
     use super::*;
 
@@ -105,6 +109,7 @@ mod tests {
         assert!(!process_running_since(std::process::id(), long_ago), "started after the note");
     }
 
+    #[cfg(windows)]
     #[test]
     fn a_hidden_process_is_the_setup_only_for_a_while() {
         let now = SystemTime::now();

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/28 02:18:28.464834
++ Revised: 	2026/12/28 03:14:02.632660
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -25,7 +25,7 @@ use siltir_realm::{Find, Good};
 use siltir_storage::Storage;
 use siltir_ui_player::keys::Wish;
 use siltir_ui_screen::heap::{Clicked, Heap, Thing};
-use siltir_ui_screen::{Errand, Worlds};
+use siltir_ui_screen::{Errand, NewsLayer, Worlds};
 use siltir_ui_shared::{Hand, Homeland, Look, Me, OpenChest, Stage, Tool, View};
 use siltir_world::{SPADE, WorldSeed};
 use std::time::{Duration, Instant};
@@ -254,7 +254,9 @@ fn the_function_keys_hide_photograph_and_fill_the_screen() {
     ask(&mut app, Errand::Create { name: "Keys".into(), seed: "7".into() });
     until(&mut app, Stage::Playing);
     let hidden = |app: &mut App| {
-        let mut flat = app.world_mut().query_filtered::<&Node, Without<ChildOf>>();
+        // Only the layer that tells of a failed save stays, and it is empty until there is one.
+        let mut flat =
+            app.world_mut().query_filtered::<&Node, (Without<ChildOf>, Without<NewsLayer>)>();
         flat.iter(app.world()).all(|node| node.display == Display::None)
     };
     assert!(!hidden(&mut app));

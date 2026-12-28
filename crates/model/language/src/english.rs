@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/28 02:18:28.703643
++ Revised: 	2026/12/28 03:14:02.675478
 */
 
 //! The English texts.
@@ -137,6 +137,9 @@ pub const fn say(text: Text) -> &'static str {
         Text::WorldInUse => "This world is already open in another Siltir",
         Text::SettingsNotSaved => {
             "Your choice could not be saved. It holds until you close the game"
+        }
+        Text::CloseUnsaved => {
+            "The world could not be saved. Make room on the disk, or close the game again to leave without saving"
         }
         Text::PictureFailed => "The picture could not be saved. Check that the disk has room",
         Text::WorldTooNew => {

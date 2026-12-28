@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.780579
-+ Revised: 	2026/12/28 00:20:43.567442
++ Revised: 	2026/12/28 03:14:03.417628
 */
 
 //! Short messages about what just happened.
 
+use crate::status::Bare;
 use crate::theme::{Letters, Role, Style, sheet};
 use crate::words::{crop_name, find_name, good_name};
 use bevy::prelude::*;
@@ -26,6 +27,11 @@ struct NewsSheet(f32);
 #[derive(Component)]
 struct NewsWords;
 
+/// The layer of the news, which stays when everything flat is hidden: a save that fails has to be
+/// told all the same.
+#[derive(Component)]
+pub struct NewsLayer;
+
 pub fn build(app: &mut App) {
     app.add_message::<Notice>();
     app.add_systems(Startup, lay_out);
@@ -40,7 +46,7 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
         justify_content: JustifyContent::Center,
         ..default()
     };
-    let top = commands.spawn((top, Pickable::IGNORE, GlobalZIndex(5))).id();
+    let top = commands.spawn((NewsLayer, top, Pickable::IGNORE, GlobalZIndex(8))).id();
     let node = Node { padding: UiRect::axes(px(18), px(9)), max_width: percent(70), ..default() };
     let sheet = (NewsSheet(0.0), sheet(node), Visibility::Hidden, ChildOf(top));
     let sheet = commands.spawn(sheet).id();
@@ -49,13 +55,14 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
 }
 
 fn tell(
-    now: (Res<Time>, Res<Speech>),
+    now: (Res<Time>, Res<Speech>, Res<Bare>),
     mut heard: (MessageReader<Told>, MessageReader<Notice>),
     mut sheet: Single<(&mut NewsSheet, &mut Visibility)>,
     mut words: Single<&mut Text, With<NewsWords>>,
 ) {
-    let (time, speech) = now;
+    let (time, speech, bare) = now;
     let news = heard.0.read().filter_map(|told| write(*speech, told.0)).last();
+    let news = news.filter(|_| !bare.0);
     let notice = heard.1.read().last().map(|notice| speech.say(notice.0).to_owned());
     if let Some(said) = notice.or(news) {
         words.0 = said;

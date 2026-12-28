@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.102591
-+ Revised: 	2026/12/28 02:18:32.414875
++ Revised: 	2026/12/28 03:14:03.692913
 -->
 
 # Development guide
@@ -109,7 +109,7 @@ maintainer. The name of each file comes from `siltir-asset-name`, which the work
 
 1. Choose the new version's level from the diff. Set `version` under `[workspace.package]` in `Cargo.toml`. The
    first release, 0.1.0, is not bumped.
-2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] — YYYY-MM-DD` (the release workflow fails when
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (the release workflow fails when
    that heading is missing) and start a new `## [Unreleased]` above it.
 3. On the commit to release, run `bash scripts/ci.sh`, build the installer and test it (below), and play the installed
    game. Stop on any failure.

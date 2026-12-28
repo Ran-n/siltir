@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:08.874860
-+ Revised: 	2026/12/28 02:40:14.108496
++ Revised: 	2026/12/28 03:14:02.585487
 */
 
 //! The page about the game and the strip about updates, pressed as a player presses them.
@@ -178,6 +178,28 @@ fn escape_closes_the_list_of_languages_before_the_menu() {
     escape(&mut app);
     assert!(!app.world().resource::<ListOpen>().0);
     assert_eq!(*app.world().resource::<State<Stage>>().get(), Stage::Paused, "the menu stays");
+}
+
+#[test]
+fn closing_without_room_to_save_takes_a_second_try() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = game_in(&folder);
+    ask(&mut app, Errand::Create { name: "Full".into(), seed: "7".into() });
+    until(&mut app, Stage::Playing);
+    // The disk refuses: a folder is in the way of the file.
+    let blocked = folder.path().join("worlds/world-1/world.new");
+    std::fs::create_dir(&blocked).expect("it is made");
+    let leaves = |app: &mut App| {
+        ask(app, Errand::Quit);
+        (0..3).any(|_| {
+            let exits = app.should_exit().is_some();
+            app.update();
+            exits
+        })
+    };
+    assert!(!leaves(&mut app), "the first time it stays");
+    assert!(says(&mut app, Words::CloseUnsaved));
+    assert!(leaves(&mut app), "the second time it goes");
 }
 
 #[test]

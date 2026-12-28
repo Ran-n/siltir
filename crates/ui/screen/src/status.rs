@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/28 00:20:43.638460
++ Revised: 	2026/12/28 03:14:03.460985
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
 
+use crate::news::NewsLayer;
 use crate::theme::{Letters, Role, Style, sheet};
 use crate::words::{crop_name, find_name, piece_name};
 use bevy::input::common_conditions::input_just_pressed;
@@ -96,9 +97,12 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>) {
 
 /// Whether F1 took everything flat off the screen, to see only the world.
 #[derive(Resource, Default)]
-struct Bare(bool);
+pub struct Bare(pub bool);
 
-fn bare_screen(bare: Res<Bare>, mut flat: Query<&mut Node, Without<ChildOf>>) {
+/// Every layer over the world but the news.
+type Overlay = (Without<ChildOf>, Without<NewsLayer>);
+
+fn bare_screen(bare: Res<Bare>, mut flat: Query<&mut Node, Overlay>) {
     for mut node in &mut flat {
         node.display = if bare.0 { Display::None } else { Display::Flex };
     }

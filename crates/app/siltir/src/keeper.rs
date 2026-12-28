@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:05.809704
-+ Revised: 	2026/12/28 02:18:27.388361
++ Revised: 	2026/12/28 03:14:02.489096
 */
 
 //! Keeps the worlds and the settings on disk, and opens and closes worlds.
@@ -16,7 +16,7 @@ use siltir_player::Body;
 use siltir_save::{Claim, SaveError, Saved};
 use siltir_storage::{Remembered, Settings, Storage};
 use siltir_ui_screen::{Errand, Notice, WorldLine, Worlds};
-use siltir_ui_shared::{Hand, Homeland, Look, Me, Speech, Stage, View, world_goes_on};
+use siltir_ui_shared::{Hand, Homeland, Look, Me, Speech, Stage, View};
 use siltir_ui_update::NewerWorldMet;
 use siltir_world::WorldSeed;
 use std::path::{Path, PathBuf};
@@ -41,6 +41,8 @@ pub struct Keeper {
     /// A save that is being written behind the game.
     writing: Option<Task<Result<(), SaveError>>>,
     until_save: f32,
+    /// Leaving the game was held back once, because the world could not be saved.
+    held_back: bool,
 }
 
 impl Keeper {
@@ -60,6 +62,7 @@ impl Keeper {
             claim: None,
             writing: None,
             until_save: OFTEN,
+            held_back: false,
         }
     }
 
@@ -85,7 +88,9 @@ impl Keeper {
             block_on(writing).unwrap_or_else(|error| warn!("the save before failed: {error}"));
         }
         let Some((folder, saved)) = self.picture(homeland, me, hand) else { return Ok(()) };
-        siltir_save::save(&folder, &saved)
+        siltir_save::save(&folder, &saved)?;
+        self.held_back = false;
+        Ok(())
     }
 
     /// Saves while the game goes on. While one save is being written the next has to wait.
@@ -100,6 +105,18 @@ impl Keeper {
         self.writing = Some(IoTaskPool::get().spawn(write));
     }
 
+    /// What to tell when an errand failed, or nothing if it is done all the same. Staying leaves a
+    /// chance to make room on the disk, but whoever closes the game a second time means it.
+    fn holds_back(&mut self, errand: &Errand, words: Words) -> Option<Words> {
+        let quits = *errand == Errand::Quit;
+        let again = std::mem::replace(&mut self.held_back, quits);
+        match (quits, again) {
+            (true, true) => None,
+            (true, false) => Some(Words::CloseUnsaved),
+            (false, _) => Some(words),
+        }
+    }
+
     fn open(&mut self, folder: &Path) -> Result<(), SaveError> {
         self.claim = None;
         let claim = siltir_save::claim(folder)?;
@@ -112,11 +129,12 @@ impl Keeper {
     fn create(&mut self, name: &str, seed: &str) -> Result<(), SaveError> {
         let seed = if seed.is_empty() { fresh_seed() } else { WorldSeed::from_text(seed) };
         let world = new_world(name, seed);
-        self.folder = self.storage.as_ref().map(Storage::fresh_world);
         // It is saved at once, so that it is there even if the game ends badly.
-        if let Some(folder) = &self.folder {
-            siltir_save::save(folder, &world)?;
-            self.claim = Some(siltir_save::claim(folder)?);
+        if let Some(storage) = &self.storage {
+            let folder = storage.fresh_world()?;
+            let claim = siltir_save::claim(&folder)?;
+            siltir_save::save(&folder, &world)?;
+            (self.folder, self.claim) = (Some(folder), Some(claim));
         }
         self.opening = Some(world);
         Ok(())
@@ -162,7 +180,7 @@ impl Plugin for KeeperPlugin {
                 (run_errands, set_out.run_if(in_state(Stage::Title))).chain(),
                 remember_choices,
                 remember_view.run_if(resource_exists::<Me>),
-                save_often.run_if(world_goes_on),
+                save_often.run_if(resource_exists::<Me>),
                 hear_of_save,
             ),
         );
@@ -249,10 +267,11 @@ fn run_errands(
             },
         };
         if let Err((error, words)) = done {
-            // Staying where one is leaves a chance to make room on the disk and try again.
             error!("{errand:?} failed: {error}");
-            doors.notices.write(Notice(words));
-            continue;
+            if let Some(told) = keeper.holds_back(&errand, words) {
+                doors.notices.write(Notice(told));
+                continue;
+            }
         }
         match errand {
             Errand::Leave => doors.next.set(Stage::Title),
@@ -294,11 +313,14 @@ fn remember_view(keeper: Res<Keeper>, me: Res<Me>) {
 }
 
 fn save_often(
-    time: Res<Time>,
+    (time, stage): (Res<Time>, Res<State<Stage>>),
     mut keeper: ResMut<Keeper>,
     world: (Res<Homeland>, Res<Me>, Res<Hand>),
 ) {
-    keeper.until_save -= time.delta_secs();
+    // Behind a menu nothing changes, but a save that had to wait for another is still made.
+    if stage.get().goes_on() {
+        keeper.until_save -= time.delta_secs();
+    }
     if keeper.until_save <= 0.0 {
         save_now(keeper, world);
     }

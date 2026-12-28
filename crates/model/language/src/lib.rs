@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/28 02:18:29.078853
++ Revised: 	2026/12/28 03:14:02.815572
 */
 
 //! Every text of the game, in every language.
@@ -172,6 +172,7 @@ pub enum Text {
     WorldTooNew,
     WorldInUse,
     SettingsNotSaved,
+    CloseUnsaved,
     PictureFailed,
     About,
     Tagline,
@@ -198,7 +199,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 134] = [
+    pub const ALL: [Self; 135] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -311,6 +312,7 @@ impl Text {
         Self::WorldTooNew,
         Self::WorldInUse,
         Self::SettingsNotSaved,
+        Self::CloseUnsaved,
         Self::PictureFailed,
         Self::About,
         Self::Tagline,

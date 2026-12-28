@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:21.938098
-+ Revised: 	2026/12/28 02:18:21.938098
++ Revised: 	2026/12/28 03:14:03.560666
 */
 
 //! The updater inside the game: a glance at its workers ten times a second, the buttons' presses,
@@ -58,6 +58,17 @@ impl Plugin for DrivePlugin {
     }
 }
 
+/// Whether an installed update may close the game now. Nobody is thrown out of a world they went back
+/// to: there it waits until they are on the start screen again, or choose to restart.
+fn may_close(updater: &Updater, stage: Stage, played_on: &mut bool) -> bool {
+    if !updater.wants_to_close() {
+        *played_on = false;
+        return false;
+    }
+    *played_on |= stage.goes_on();
+    stage == Stage::Title || stage == Stage::Paused && !*played_on
+}
+
 /// What the updater hears from the game.
 #[derive(SystemParam)]
 struct Heard<'w, 's> {
@@ -66,6 +77,8 @@ struct Heard<'w, 's> {
     speech: Res<'w, Speech>,
     stage: Res<'w, State<Stage>>,
     time: Res<'w, Time<Real>>,
+    /// Whether somebody played on after an update was installed.
+    played_on: Local<'s, bool>,
 }
 
 fn drive(
@@ -78,6 +91,9 @@ fn drive(
     let mut touched = heard.speech.is_changed();
     for press in heard.presses.read() {
         updater.act(press.0);
+        if press.0 == Action::RestartNow {
+            *heard.played_on = false;
+        }
         touched = true;
     }
     if heard.newer.read().count() > 0 {
@@ -90,9 +106,7 @@ fn drive(
     }
     *since = 0.0;
     updater.tick();
-    // Nobody is thrown out of a world they went back to: there the update waits for them to leave.
-    let in_a_menu = matches!(heard.stage.get(), Stage::Title | Stage::Paused);
-    if updater.takes_its_leave() && in_a_menu {
+    if may_close(&updater, *heard.stage.get(), &mut heard.played_on) && updater.takes_its_leave() {
         errands.write(Errand::Quit);
     }
     showing.set_if_neq(Showing(updater.seen(heard.speech.0)));

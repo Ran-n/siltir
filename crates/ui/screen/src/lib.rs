@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.539780
-+ Revised: 	2026/12/28 02:18:31.874426
++ Revised: 	2026/12/28 03:14:03.371657
 */
 
 //! Everything flat on the screen: the start screen, the tools, the bag, the news and the menu.
@@ -24,7 +24,7 @@ pub mod title;
 pub mod words;
 
 pub use errand::{Errand, WorldLine, Worlds};
-pub use news::Notice;
+pub use news::{NewsLayer, Notice};
 
 use bevy::prelude::*;
 

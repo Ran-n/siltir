@@ -1,9 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:12:03.850821
-+ Revised: 	2026/12/28 02:18:08.699531
++ Revised: 	2026/12/28 03:14:02.537841
 */
 
+#[cfg(windows)]
 use std::fs::{File, FileTimes};
 use std::time::Duration;
 
