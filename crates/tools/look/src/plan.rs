@@ -44,6 +44,28 @@ pub enum News {
     Problem,
 }
 
+/// Where the licence stands.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Licence {
+    Active,
+    Soon,
+    Failed,
+    // From here on there is none, and the screen that asks for a key is shown.
+    Ask,
+    Busy,
+    Invalid,
+    Elsewhere,
+    Revoked,
+    Ended,
+    Withdrawn,
+    Check,
+    Wait,
+    Unreachable,
+    Unconfirmed,
+    Unsaved,
+}
+
 /// One picture.
 #[expect(clippy::struct_excessive_bools, reason = "each is one switch in a plan file")]
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -78,6 +100,8 @@ pub struct Scene {
     pub about: bool,
     /// What the strip about updates says.
     pub news: Option<News>,
+    /// Where the licence stands. Without it nothing is said about one.
+    pub licence: Option<Licence>,
     pub paused: bool,
     /// Opens the bag, with some of everything in it.
     pub bag: bool,

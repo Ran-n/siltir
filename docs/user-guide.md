@@ -11,7 +11,24 @@
 How to play Siltir and what to do when something goes wrong. New to it? Read
 [the first day](../README.md#a-first-day) first.
 
-[Worlds](#worlds) · [Keys](#keys) · [The land](#the-land) · [Building](#building) · [Things that move](#things-that-move) · [Crops](#crops) · [Settings](#settings) · [Updates](#updates) · [Your files](#your-files) · [Troubleshooting](#troubleshooting) · [Help](#help)
+[Licence](#licence) · [Worlds](#worlds) · [Keys](#keys) · [The land](#the-land) · [Building](#building) · [Things that move](#things-that-move) · [Crops](#crops) · [Settings](#settings) · [Updates](#updates) · [Your files](#your-files) · [Troubleshooting](#troubleshooting) · [Help](#help)
+
+## Licence
+
+The first time, Siltir asks for a licence key, which looks like `BRN-XXXX-XXXX-XXXX-XXXX`. Type or paste it and press
+**Activate**. **How to get a key** opens the page that says how to get one. This needs internet.
+
+- One key is for one computer. To move it to another, write to ran.hash@proton.me and ask for it to be freed.
+- After that the game works for 30 days without internet. Whenever you are online it checks the licence once a day, and the
+  30 days begin again.
+- **About Siltir** says where your licence stands and until when it works without internet. **Check now** checks it at
+  once.
+- If the licence stops holding while you play, your world is saved and the game waits on the licence screen. With the
+  licence back you are in the same world, paused.
+- Without a licence you can still change the language, update the game and read **About Siltir**.
+
+What is sent, all of it to `clavren.breren.com`: when activating, your key, this computer's name and the game's version;
+once a day, a signed check with the game's version.
 
 ## Worlds
 
@@ -113,8 +130,9 @@ If the game was installed for everyone on the computer, Windows asks for adminis
 ## Your files
 
 Everything is in one folder, `%APPDATA%\Siltir\data`: `worlds` has a folder for each world, `pictures` what F2 saved, and
-`settings.json` your settings. To back up your worlds, copy it while the game is closed. Uninstalling leaves it alone; delete
-it by hand if you want nothing left.
+`settings.json` your settings. The licence is kept apart, in `%APPDATA%\Breren\siltir`, encrypted for your Windows
+account: a copy of it does not work on another computer or account. To back up your worlds, copy the folder while the game
+is closed. Uninstalling leaves it alone; delete it by hand if you want nothing left.
 
 ## Troubleshooting
 
@@ -126,6 +144,10 @@ it by hand if you want nothing left.
 | "This world could not be read" | It was left as it is. Report it, and keep a copy of its folder |
 | "This world is already open in another Siltir" | Close the other window of the game first |
 | "The world could not be saved" | Make room on the disk, then pause again to save. Closing the game a second time leaves without saving |
+| "That isn't a Siltir licence key" | Compare it with the one you received, or paste it. A key for another program doesn't work here |
+| "This key is already in use on another computer" | One key is for one computer. Write to ran.hash@proton.me to have it freed |
+| "Siltir needs to confirm its licence online" | It has been 30 days without internet, or the computer's clock was set back. Connect and press **Check now** |
+| "The licence server can't be reached" | Check your connection, and that nothing blocks `clavren.breren.com` |
 | "Couldn't check for updates" | The line gives the reason for each site. Try again later, or download from the [releases page](https://github.com/Ran-n/siltir/releases) |
 | "…didn't match its checksum" or "…isn't signed with Siltir's release key" | Nothing was installed. Download it by hand from the releases page |
 | "…its installer stopped before it finished" | The line says where its log is. Run the installer by hand |

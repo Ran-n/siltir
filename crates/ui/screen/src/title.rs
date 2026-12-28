@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.065585
-+ Revised: 	2026/12/28 03:14:03.510006
++ Revised: 	2026/12/28 11:19:18.986190
 */
 
 //! The start screen: the saved worlds, and the form for a new one.
@@ -60,11 +60,12 @@ pub fn build(app: &mut App) {
             (take_down, lay_out).chain().run_if(changed),
             answer_keys
                 .run_if(resource_equals(Page::NewWorld).and_then(resource_equals(ListOpen(false)))),
-            (scroll, follow_theme),
+            scroll,
         )
             .chain()
             .run_if(in_state(Stage::Title)),
     );
+    app.add_systems(Update, follow_theme);
 }
 
 fn take_down(title: Query<Entity, With<Title>>, mut commands: Commands) {
@@ -230,7 +231,9 @@ impl Table<'_, '_> {
     }
 }
 
-fn cursor(theme: &Theme) -> TextCursorStyle {
+/// The cursor of a text field in the colours in use.
+#[must_use]
+pub fn cursor(theme: &Theme) -> TextCursorStyle {
     TextCursorStyle {
         color: theme.ink,
         selection_color: theme.accent,

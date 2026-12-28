@@ -11,6 +11,7 @@
 //! the graphics card spent its time on.
 
 mod house;
+mod licence;
 mod plan;
 mod stage;
 mod updates;

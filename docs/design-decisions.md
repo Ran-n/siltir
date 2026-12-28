@@ -173,6 +173,22 @@ The updater knows nothing of Bevy. The game calls it ten times a second and draw
 What this does not cover: the first download is not signed for Windows itself, there is no way back to an older version,
 and a forge that lies about having a newer version makes the update fail instead of falling back to the other one.
 
+## Without a licence the world waits
+
+Nothing can be played without a licence key. While it doesn't hold, the game is in a stage of its own, `Locked`, and a
+system that runs after all the others keeps it there, so that no other part has to ask about the licence. The start screen
+is a stage too, so it is out of reach.
+
+A world that is open stays in memory, saved and standing still, behind a screen that covers it. Closing it instead would
+have needed a way out for a save that fails, and players would come back to another place than they left. Quitting saves it
+as always.
+
+What still works is what a stuck copy needs to get out: the language, the page about the game with the updates, and
+quitting. The game has no settings page, so the licence stands on the page about the game.
+
+A key can only be saved on Windows, the one system Siltir is released for. Elsewhere activating fails until that system's
+own protected store is supported, because a plain file could be copied.
+
 ## The installer is tested without drawing
 
 GitHub's Windows computers have no graphics card, so Windows draws the game with the processor there. In 10 of 16 runs of
@@ -209,10 +225,12 @@ siltir/
 │   │   ├── language/             every text, in every language
 │   │   ├── save/                 worlds on disk
 │   │   ├── update/               releases, signatures, downloads and putting a new version in place
+│   │   ├── licence/              the licence key: whom to ask, and what the answers mean
 │   │   └── about/                who makes the game, its links, and the licences it carries
 │   ├── ui/                    what is drawn, with Bevy
 │   │   ├── shared/               the world being played, shapes and pictures made in code
 │   │   ├── land/  nature/  building/  goods/  farming/  animals/  player/  screen/
+│   │   ├── licence/              the screen that asks for a key, and the lock
 │   │   └── update/               the updater on the player's side, and the page about the game
 │   ├── platform/              the computer underneath
 │   │   ├── storage/              folders and settings
@@ -230,7 +248,8 @@ siltir/
 `app` depends on everything, `ui` on `model`, `model` on other `model` crates only, except `update`, which needs
 `platform` for its downloads and for replacing a running program. Parts of the screen talk through
 messages and shared resources, never to each other directly; the exceptions are `nature`, which grows grass on the
-surfaces `land` draws, `update`, which uses the buttons of `screen`, and the picture tool.
+surfaces `land` draws, `licence` and `update`, which use the buttons of `screen`, `update`, which shows the licence on the
+page about the game, and the picture tool.
 
 The engine's guides put everything in one crate. This layout splits by subject because a change then rebuilds only its
 own crate and those above it.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.967589
-+ Revised: 	2026/12/27 19:49:22.967589
++ Revised: 	2026/12/28 11:19:18.919455
 */
 
 //! Colours and letters, light or dark as the system is.
@@ -19,6 +19,8 @@ pub struct Theme {
     pub accent: Color,
     pub accent_ink: Color,
     pub raised: Color,
+    /// What went wrong, written on the paper.
+    pub danger: Color,
 }
 
 impl Theme {
@@ -29,6 +31,7 @@ impl Theme {
         accent: Color::srgb(0.27, 0.42, 0.18),
         accent_ink: Color::srgb(0.99, 0.98, 0.94),
         raised: Color::srgba(0.86, 0.82, 0.73, 1.0),
+        danger: Color::srgb(0.66, 0.12, 0.08),
     };
     pub const DARK: Self = Self {
         paper: Color::srgba(0.105, 0.098, 0.082, 0.90),
@@ -37,6 +40,7 @@ impl Theme {
         accent: Color::srgb(0.62, 0.77, 0.42),
         accent_ink: Color::srgb(0.09, 0.11, 0.05),
         raised: Color::srgba(0.22, 0.205, 0.17, 1.0),
+        danger: Color::srgb(1.0, 0.62, 0.54),
     };
 
     /// The colour of a role.
@@ -49,6 +53,7 @@ impl Theme {
             Role::Accent => self.accent,
             Role::AccentInk => self.accent_ink,
             Role::Raised => self.raised,
+            Role::Danger => self.danger,
         }
     }
 }
@@ -62,6 +67,7 @@ pub enum Role {
     Accent,
     AccentInk,
     Raised,
+    Danger,
 }
 
 /// Fills a box with the colour of a role.
@@ -77,6 +83,8 @@ pub struct Written(pub Role);
 pub struct Letters {
     pub plain: Handle<Font>,
     pub bold: Handle<Font>,
+    /// Every letter as wide as the next, for codes.
+    pub even: Handle<Font>,
 }
 
 /// How a text looks.
@@ -88,6 +96,8 @@ pub enum Style {
     Strong,
     Body,
     Small,
+    /// A code that is typed letter by letter.
+    Code,
 }
 
 impl Letters {
@@ -100,6 +110,7 @@ impl Letters {
             Style::Strong => (&self.bold, 19.0),
             Style::Body => (&self.plain, 18.0),
             Style::Small => (&self.plain, 15.0),
+            Style::Code => (&self.even, 19.0),
         };
         let font = FontSource::Handle(font.clone());
         (TextFont { font, font_size: FontSize::Px(size), ..default() }, Written(role))
@@ -126,6 +137,8 @@ fn load_letters(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
     commands.insert_resource(Letters {
         plain: fonts.add(Font::from_bytes(plain.to_vec())),
         bold: fonts.add(Font::from_bytes(bold.to_vec())),
+        // The engine keeps its own font there: Fira Mono, with the letters of plain English.
+        even: Handle::default(),
     });
 }
 

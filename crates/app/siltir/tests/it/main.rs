@@ -7,6 +7,7 @@
 //! Plays the whole game without a window or a graphics card.
 
 mod about;
+mod licence;
 mod trouble;
 
 use bevy::app::PluginGroupBuilder;
@@ -36,6 +37,7 @@ use siltir_ui_shared::{Hand, Homeland, Look, Me, OpenChest, Speech, Stage, Tool,
 use siltir_world::{SPADE, WorldSeed};
 use std::time::{Duration, Instant};
 
+/// The game with nothing locked, as every test but those of the licence wants it.
 fn start(storage: Storage) -> App {
     open(Launch::from_storage(storage))
 }
@@ -44,6 +46,7 @@ fn open(launch: Launch) -> App {
     run(game(engine(), launch))
 }
 
+/// The engine without a window or a graphics card.
 fn engine() -> PluginGroupBuilder {
     let unseen = WgpuSettings { backends: None, ..default() };
     DefaultPlugins

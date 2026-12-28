@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.384910
-+ Revised: 	2026/12/27 22:49:19.734519
++ Revised: 	2026/12/28 11:19:18.856731
 */
 
 //! The small pictures of tools, crops and flags, drawn in code.
@@ -23,6 +23,8 @@ pub struct Icons {
     tools: HashMap<Tool, Handle<Image>>,
     goods: HashMap<Good, Handle<Image>>,
     pub flags: HashMap<Language, Handle<Image>>,
+    /// The key of a licence.
+    pub key: Handle<Image>,
 }
 
 impl Icons {
@@ -62,6 +64,7 @@ fn draw_all(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     for language in Language::ALL {
         icons.flags.insert(language, images.add(draw_flag(language).picture()));
     }
+    icons.key = images.add(draw_key().picture());
     commands.insert_resource(icons);
 }
 
@@ -137,6 +140,16 @@ fn axe(canvas: &mut Canvas) {
     );
     canvas.line(web(0x00D4_DCE0), [at(0.16, 0.25), at(0.28, 0.50)], 0.035);
     canvas.line(web(DARK_STEEL), [at(0.50, 0.21), at(0.63, 0.27)], 0.05);
+}
+
+fn draw_key() -> Canvas {
+    let mut canvas = Canvas::new(SIZE, SIZE);
+    let (brass, bow) = (web(0x00D0_9A3C), at(0.31, 0.31));
+    canvas.line(brass, [at(0.40, 0.40), at(0.86, 0.86)], 0.105);
+    canvas.line(brass, [at(0.66, 0.66), at(0.80, 0.52)], 0.095);
+    canvas.line(brass, [at(0.81, 0.81), at(0.93, 0.69)], 0.095);
+    canvas.fill(brass, |place| (place.distance(bow) - 0.185).abs() - 0.06);
+    canvas
 }
 
 /// A flag three wide and two high.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:08.874860
-+ Revised: 	2026/12/28 03:14:02.585487
++ Revised: 	2026/12/28 11:19:17.661295
 */
 
 //! The page about the game and the strip about updates, pressed as a player presses them.
@@ -23,13 +23,13 @@ fn texts(app: &mut App) -> Vec<(String, Entity)> {
     all.iter(app.world()).map(|(text, on)| (text.0.clone(), on.parent())).collect()
 }
 
-fn says(app: &mut App, words: Words) -> bool {
+pub fn says(app: &mut App, words: Words) -> bool {
     let text = app.world().resource::<Speech>().say(words).to_owned();
     texts(app).iter().any(|(said, _)| *said == text)
 }
 
 /// Presses the last button laid out that says something.
-fn press(app: &mut App, words: Words) {
+pub fn press(app: &mut App, words: Words) {
     let text = app.world().resource::<Speech>().say(words).to_owned();
     let found = texts(app).into_iter().rfind(|(said, _)| *said == text);
     let (_, entity) = found.unwrap_or_else(|| panic!("nothing says {text}"));

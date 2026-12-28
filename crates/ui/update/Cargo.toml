@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/28 02:18:21.214308
-#+ Revised: 	2026/12/28 02:18:21.214308
+#+ Revised: 	2026/12/28 11:19:19.129227
 # ------------------------------------------------------------------------------
 
 [package]
@@ -26,6 +26,7 @@ siltir-about.workspace = true
 siltir-language.workspace = true
 siltir-network.workspace = true
 siltir-storage.workspace = true
+siltir-ui-licence.workspace = true
 siltir-ui-screen.workspace = true
 siltir-ui-shared.workspace = true
 siltir-update.workspace = true

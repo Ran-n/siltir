@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:22.722081
-+ Revised: 	2026/12/28 02:18:22.722081
++ Revised: 	2026/12/28 11:19:19.366577
 */
 
 //! The strip at the foot of the menus: a newer version on offer, its download, or what went wrong.
-//! It is never shown while the world goes on.
+//! It is never shown while the world goes on, and a copy without a licence can
+//! still be updated.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -125,7 +126,7 @@ fn take_the_foot(sheets: Query<&ComputedNode, With<Sheet>>, mut taken: ResMut<Fo
 }
 
 fn show(stage: Res<State<Stage>>, mut strips: Query<&mut Visibility, With<Strip>>) {
-    let in_a_menu = matches!(stage.get(), Stage::Title | Stage::Paused);
+    let in_a_menu = matches!(stage.get(), Stage::Title | Stage::Paused | Stage::Locked);
     let sight = if in_a_menu { Visibility::Inherited } else { Visibility::Hidden };
     strips.iter_mut().for_each(|mut strip| {
         strip.set_if_neq(sight);

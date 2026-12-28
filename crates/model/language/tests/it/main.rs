@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.560794
-+ Revised: 	2026/12/27 19:49:08.560794
++ Revised: 	2026/12/28 11:19:18.207396
 */
 
 //! Checks that hold for every language.
@@ -40,4 +40,10 @@ fn system_codes_find_their_language() {
     for language in Language::ALL {
         assert_eq!(Language::from_code(language.code()), language);
     }
+}
+
+#[test]
+fn a_day_is_written_out_in_every_language() {
+    assert_eq!(Language::English.date(2027, 1, 9), "9 January 2027");
+    assert_eq!(Language::Galician.date(2026, 12, 28), "28 de decembro de 2026");
 }

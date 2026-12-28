@@ -103,6 +103,9 @@ Get it from the [latest release](https://github.com/Ran-n/siltir/releases/latest
 | **`siltir-X.Y.Z-windows-x86_64-setup.exe`** | **The installer. Pick this one on Windows.** It installs the game for everyone on the computer, so Windows asks for administrator permission; "only for me" can be chosen too. |
 | `siltir-X.Y.Z-windows-x86_64-portable.exe` | The portable version: one file that runs from wherever you put it and installs nothing. |
 
+Siltir asks for a **licence key** the first time it opens. **How to get a key** on that screen opens the page that says how.
+One key is for one computer.
+
 Siltir updates itself: it looks for a new version when it starts and installs it when you say so. Your worlds and
 settings stay when you update, and when you uninstall.
 
@@ -139,9 +142,12 @@ gh attestation verify siltir-X.Y.Z-windows-x86_64-setup.exe --repo Ran-n/siltir
 
 ## Privacy and your data
 
-- **No account, no telemetry.** The game goes online only to look for new versions, on GitHub and GitLab. It tells them
-  nothing but its own version, and they see your address on the internet, as every site does.
-  **About Siltir › Check automatically** turns it off.
+- **No account, no telemetry.** The game goes online for two things only: its licence and new versions.
+- **The licence.** Activating sends your key, this computer's name and the game's version to `clavren.breren.com`. After
+  that a signed check goes there once a day while you play. The saved licence is encrypted for your Windows account, and a
+  copy of it is useless elsewhere.
+- **New versions.** The game looks for them on GitHub and GitLab and tells them nothing but its own version.
+  **About Siltir › Check automatically** turns it off. Like every site, all of them see your address on the internet.
 - **Your worlds stay on your computer.** They are saved when you pause, when you leave and every two minutes. The
   [user guide](docs/user-guide.md#your-files) says where.
 
@@ -151,12 +157,23 @@ gh attestation verify siltir-X.Y.Z-windows-x86_64-setup.exe --repo Ran-n/siltir
 
 <details><summary><b>Is it free?</b></summary>
 
-Yes, for personal and other non-commercial use. Commercial use shares its revenue under the license.
+Every copy needs a licence key. Under the [PayBack License](LICENSE), personal and other non-commercial use is free and
+commercial use shares its revenue.
 </details>
 
 <details><summary><b>Do I need an account?</b></summary>
 
-No. You can play without one and without being online.
+No, only a licence key.
+</details>
+
+<details><summary><b>Can I play without internet?</b></summary>
+
+Yes, for up to 30 days at a time. Activating the key needs internet, and after that every check starts the 30 days again.
+</details>
+
+<details><summary><b>Can I use one key on two computers?</b></summary>
+
+No: one key, one computer. To move it, write to ran.hash@proton.me and ask for it to be freed.
 </details>
 
 <details><summary><b>Which computers does it run on?</b></summary>
@@ -196,7 +213,7 @@ With [Rust](https://rustup.rs) installed, in this folder:
 cargo run --release -p siltir
 ```
 
-The first build takes a while. The [development guide](docs/development.md) has the rest.
+The first build takes a while. A copy you build asks for a licence key like any other. The [development guide](docs/development.md) has the rest.
 
 ---
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 20:33:42.743801
-+ Revised: 	2026/12/28 02:18:09.029436
++ Revised: 	2026/12/28 11:19:17.819467
 */
 
 //! What the page about the game says: who makes it, the addresses its links open, and the licences
@@ -54,5 +54,5 @@ impl Link {
 /// The licences of the letters and of every library in the game, as one text.
 #[must_use]
 pub fn third_party() -> String {
-    format!("Fira Sans\n\n{FONT_LICENCE}\n=====\n{CRATE_LICENCES}")
+    format!("Fira Sans and Fira Mono\n\n{FONT_LICENCE}\n=====\n{CRATE_LICENCES}")
 }

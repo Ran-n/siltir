@@ -1,0 +1,39 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 11:19:19.523166
+#+ Revised: 	2026/12/28 11:19:19.523166
+# ------------------------------------------------------------------------------
+
+[package]
+name = "siltir-licence"
+description = "The licence key: which server and keys this game trusts, and what an answer means for the player"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[features]
+# A licence server in memory, for the tests of everything that asks for a licence.
+test-support = ["dep:clavren-protocol", "dep:ed25519-dalek", "dep:serde_json", "dep:uuid"]
+
+[dependencies]
+clavren-client = { workspace = true }
+clavren-protocol = { workspace = true, optional = true }
+ed25519-dalek = { workspace = true, optional = true }
+jiff = { workspace = true }
+serde_json = { workspace = true, optional = true }
+tracing = { workspace = true }
+uuid = { workspace = true, optional = true }
+
+[dev-dependencies]
+siltir-licence = { path = ".", features = ["test-support"] }
+tempfile = { workspace = true }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

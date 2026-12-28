@@ -1,0 +1,35 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 11:19:20.204204
+#+ Revised: 	2026/12/28 11:19:20.204204
+# ------------------------------------------------------------------------------
+
+[package]
+name = "siltir-ui-licence"
+description = "The licence on the player's side: the screen that asks for a key, the lock behind it and the daily check"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+jiff = { workspace = true }
+open = { workspace = true }
+siltir-about = { workspace = true }
+siltir-language = { workspace = true }
+siltir-licence = { workspace = true }
+siltir-ui-screen = { workspace = true }
+siltir-ui-shared = { workspace = true }
+
+[dev-dependencies]
+siltir-licence = { workspace = true, features = ["test-support"] }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

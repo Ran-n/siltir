@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:44:13.743127
-+ Revised: 	2026/12/27 23:27:29.784284
++ Revised: 	2026/12/28 11:19:18.719451
 */
 
 //! The bag behind E: everything a player has, to choose what goes on the belt.
@@ -45,7 +45,7 @@ fn open_or_close(stage: Res<State<Stage>>, mut next: ResMut<NextState<Stage>>) {
     match stage.get() {
         Stage::Playing => next.set(Stage::Packing),
         Stage::Packing => next.set(Stage::Playing),
-        Stage::Title | Stage::Growing | Stage::Paused => {}
+        Stage::Title | Stage::Growing | Stage::Paused | Stage::Locked => {}
     }
 }
 

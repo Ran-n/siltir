@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:21.938098
-+ Revised: 	2026/12/28 03:14:03.560666
++ Revised: 	2026/12/28 11:19:19.286228
 */
 
 //! The updater inside the game: a glance at its workers ten times a second, the buttons' presses,
@@ -59,14 +59,14 @@ impl Plugin for DrivePlugin {
 }
 
 /// Whether an installed update may close the game now. Nobody is thrown out of a world they went back
-/// to: there it waits until they are on the start screen again, or choose to restart.
+/// to: there it waits until they are on the start screen again, or choose to restart. Without a licence nobody plays.
 fn may_close(updater: &Updater, stage: Stage, played_on: &mut bool) -> bool {
     if !updater.wants_to_close() {
         *played_on = false;
         return false;
     }
     *played_on |= stage.goes_on();
-    stage == Stage::Title || stage == Stage::Paused && !*played_on
+    matches!(stage, Stage::Title | Stage::Locked) || stage == Stage::Paused && !*played_on
 }
 
 /// What the updater hears from the game.

@@ -112,11 +112,17 @@ pub struct Storage {
 }
 
 impl Storage {
+    /// The folder that was named to keep everything in for this run, if one was.
+    #[must_use]
+    pub fn chosen_folder() -> Option<PathBuf> {
+        std::env::var_os(OTHER_FOLDER).map(PathBuf::from)
+    }
+
     /// The usual folder for games of the person signed in, if the system names one.
     #[must_use]
     pub fn of_this_user() -> Option<Self> {
-        if let Some(chosen) = std::env::var_os(OTHER_FOLDER) {
-            return Some(Self::at(Path::new(&chosen)));
+        if let Some(chosen) = Self::chosen_folder() {
+            return Some(Self::at(&chosen));
         }
         let folders = directories::ProjectDirs::from("", "", "Siltir")?;
         Some(Self::at(folders.data_dir()))
@@ -125,8 +131,8 @@ impl Storage {
     /// The folder for downloads that can be made again, if the system names one.
     #[must_use]
     pub fn cache_of_this_user() -> Option<PathBuf> {
-        if let Some(chosen) = std::env::var_os(OTHER_FOLDER) {
-            return Some(Path::new(&chosen).join("cache"));
+        if let Some(chosen) = Self::chosen_folder() {
+            return Some(chosen.join("cache"));
         }
         let folders = directories::ProjectDirs::from("", "", "Siltir")?;
         Some(folders.cache_dir().to_owned())

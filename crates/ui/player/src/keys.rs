@@ -59,7 +59,7 @@ fn pause(
         match stage.get() {
             Stage::Playing => next.set(Stage::Paused),
             Stage::Paused | Stage::Packing => next.set(Stage::Playing),
-            Stage::Title | Stage::Growing => {}
+            Stage::Title | Stage::Growing | Stage::Locked => {}
         }
     }
 }

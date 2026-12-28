@@ -67,7 +67,7 @@ pub fn build(app: &mut App, plan: Plan) {
     if !in_window {
         app.add_systems(PostStartup, aim_camera);
     }
-    app.add_systems(PreUpdate, crate::updates::show_updates);
+    app.add_systems(PreUpdate, (crate::updates::show_updates, crate::licence::show_licence));
     if at_title {
         app.insert_resource(some_worlds());
         app.add_systems(Update, direct_title);
@@ -214,6 +214,11 @@ impl Scene {
 }
 
 impl Show {
+    /// Whether the scenes are of a world, and not of the start screen.
+    pub const fn in_world(&self) -> bool {
+        self.plan.seed.is_some()
+    }
+
     /// The scene that is being set or shown.
     pub fn now(&self) -> Option<&Scene> {
         self.plan.scenes.get(self.next)

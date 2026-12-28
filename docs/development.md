@@ -25,6 +25,8 @@ GitLab has the same: `https://gitlab.com/Ran-n/siltir.git` or `git@gitlab.com:Ra
 Without `--release` it builds faster and runs slower. On Linux, install the
 [packages Bevy needs](https://github.com/bevyengine/bevy/blob/latest/docs/linux_dependencies.md) first.
 
+The game asks for a licence key, also when you build it yourself. The tests and `siltir-look` don't need one.
+
 ## Check it
 
 ```
@@ -55,6 +57,8 @@ cargo run --release -p siltir-look -- plan.json
 
 Without a `seed` the scenes are of the start screen.
 
+`licence` in a scene shows what a licence server could have answered, for example `"licence": "invalid"`.
+
 Every setting of a scene is listed in `crates/tools/look/src/plan.rs`. The log also says how many frames a second each
 scene reached, and how long the graphics card took for each part of a picture. With `"window": true` beside the `seed` it
 plays in a real window; do that to measure speed or memory.
@@ -68,7 +72,24 @@ fast it runs and how much it holds. `RUST_LOG` chooses what is written, for exam
 
 In the usual data folder of each system, under `Siltir`: `%APPDATA%\Siltir\data` on Windows. Each folder in
 `worlds/` is one world, `pictures/` has what F2 saved and `settings.json` holds the settings. Copy the folder to back it up.
-`SILTIR_DATA_DIR` names another folder for one run.
+`SILTIR_DATA_DIR` names another folder for one run, which then has its licence in it too.
+
+## The licence
+
+The game is licensed through [Clavren](https://github.com/Ran-n/clavren): `siltir-licence` names the server, the product
+(`siltir`) and the public keys, and `siltir-ui-licence` asks and locks. Read Clavren's changelog before moving its tag in
+`Cargo.toml`.
+
+`Launch::licence` is what locks a game. The tests leave it out, or give it the licence server in memory from
+`siltir_licence::test_support`. The real server is only asked by one test, with the product's test key from Clavren's
+Products page and nothing saved:
+
+```
+SILTIR_LICENCE_TEST_KEY=<key> cargo test -p siltir-licence live -- --ignored
+```
+
+Never write a key into the repository. Without the product `siltir` on the server no key works, so run this test before a
+release that touches the licence.
 
 ## Rules that are easy to break
 

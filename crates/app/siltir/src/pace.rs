@@ -42,7 +42,7 @@ pub const fn limit(stage: Stage, attention: Attention) -> u32 {
     match (stage, attention) {
         (Stage::Growing, _) => GROWING,
         (_, Attention::Elsewhere) => AWAY,
-        (Stage::Paused, Attention::Here) => PAUSED,
+        (Stage::Paused | Stage::Locked, Attention::Here) => PAUSED,
         (Stage::Title | Stage::Playing | Stage::Packing, Attention::Here) => PLAYING,
     }
 }

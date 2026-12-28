@@ -2255,6 +2255,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "clavren-client"
+version = "0.8.0"
+source = "git+https://github.com/Ran-n/clavren?tag=v0.8.0#2cba09fd78a3c12c47461fd89bae4d361bbb8eca"
+dependencies = [
+ "clavren-protocol",
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tracing",
+ "ureq",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "clavren-protocol"
+version = "0.8.0"
+source = "git+https://github.com/Ran-n/clavren?tag=v0.8.0#2cba09fd78a3c12c47461fd89bae4d361bbb8eca"
+dependencies = [
+ "base64",
+ "blake3",
+ "ed25519-dalek",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "uuid",
+]
+
+[[package]]
 name = "clipboard-win"
 version = "5.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5394,6 +5428,7 @@ dependencies = [
  "siltir-desktop",
  "siltir-heredity",
  "siltir-language",
+ "siltir-licence",
  "siltir-network",
  "siltir-player",
  "siltir-realm",
@@ -5403,6 +5438,7 @@ dependencies = [
  "siltir-ui-farming",
  "siltir-ui-goods",
  "siltir-ui-land",
+ "siltir-ui-licence",
  "siltir-ui-nature",
  "siltir-ui-player",
  "siltir-ui-screen",
@@ -5467,10 +5503,26 @@ name = "siltir-language"
 version = "0.2.0"
 
 [[package]]
+name = "siltir-licence"
+version = "0.2.0"
+dependencies = [
+ "clavren-client",
+ "clavren-protocol",
+ "ed25519-dalek",
+ "jiff",
+ "serde_json",
+ "siltir-licence",
+ "tempfile",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "siltir-look"
 version = "0.2.0"
 dependencies = [
  "bevy",
+ "jiff",
  "serde",
  "serde_json",
  "siltir",
@@ -5478,8 +5530,10 @@ dependencies = [
  "siltir-farming",
  "siltir-heredity",
  "siltir-language",
+ "siltir-licence",
  "siltir-realm",
  "siltir-ui-animals",
+ "siltir-ui-licence",
  "siltir-ui-player",
  "siltir-ui-screen",
  "siltir-ui-shared",
@@ -5612,6 +5666,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "siltir-ui-licence"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "jiff",
+ "open",
+ "siltir-about",
+ "siltir-language",
+ "siltir-licence",
+ "siltir-ui-screen",
+ "siltir-ui-shared",
+]
+
+[[package]]
 name = "siltir-ui-nature"
 version = "0.2.0"
 dependencies = [
@@ -5676,6 +5744,7 @@ dependencies = [
  "siltir-network",
  "siltir-storage",
  "siltir-test-forge",
+ "siltir-ui-licence",
  "siltir-ui-screen",
  "siltir-ui-shared",
  "siltir-update",
@@ -6117,6 +6186,7 @@ version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",

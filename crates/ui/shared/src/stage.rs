@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:24.280686
-+ Revised: 	2026/12/28 02:18:32.245302
++ Revised: 	2026/12/28 11:19:19.061652
 */
 
 //! What the game is doing.
 
 use bevy::prelude::*;
 
-/// Whether a world is being chosen, still growing, being played, or waiting behind the menu.
+/// Whether a world is being chosen, still growing, being played, or waiting behind the menu, or
+/// nothing can be done before the game has a licence.
 #[derive(States, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Stage {
     /// The start screen. No world is open.
@@ -19,6 +20,8 @@ pub enum Stage {
     /// Looking into the bag, while the world goes on.
     Packing,
     Paused,
+    /// Without a licence. A world that was open stays open behind it, and nothing happens in it.
+    Locked,
 }
 
 /// Whether the page about the game lies over the menu.

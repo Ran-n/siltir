@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 02:18:21.307380
-+ Revised: 	2026/12/28 02:18:21.307380
++ Revised: 	2026/12/28 11:19:19.208605
 */
 
-//! The page about the game: its version and updates, who makes it, its licence, and the links.
+//! The page about the game: its version and updates, the licence key, who makes it, its licence, and
+//! the links.
 
 use std::io;
 use std::path::PathBuf;
@@ -16,6 +17,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use siltir_about::{AUTHOR, CONTACT, DISPLAY_NAME, LICENCE, Link};
 use siltir_language::Text as Words;
+use siltir_ui_licence::Seen as LicenceSeen;
 use siltir_ui_screen::Notice;
 use siltir_ui_screen::button::{button, whole_screen, worded};
 use siltir_ui_screen::room::AboveFoot;
@@ -121,18 +123,18 @@ fn on_the_page(seen: &Seen) -> Seen {
 }
 
 fn renew(
-    (open, showing): (Res<AboutOpen>, Res<Showing>),
+    (open, showing, licence): (Res<AboutOpen>, Res<Showing>, Res<LicenceSeen>),
     pages: Query<Entity, With<Page>>,
     mut table: Table,
-    mut shown: Local<Option<Seen>>,
+    mut shown: Local<Option<(Seen, LicenceSeen)>>,
 ) {
-    let wanted = open.0.then(|| on_the_page(&showing.0));
+    let wanted = open.0.then(|| (on_the_page(&showing.0), licence.clone()));
     if *shown == wanted && !table.speech.is_changed() {
         return;
     }
     pages.iter().for_each(|page| table.commands.entity(page).despawn());
-    if let Some(seen) = &wanted {
-        table.page(seen);
+    if let Some((seen, licence)) = &wanted {
+        table.page(seen, licence);
     }
     *shown = wanted;
 }
@@ -157,7 +159,7 @@ fn row(gap: f32) -> Node {
 }
 
 impl Table<'_, '_> {
-    fn page(&mut self, seen: &Seen) {
+    fn page(&mut self, seen: &Seen, licence: &LicenceSeen) {
         let look = (Fill(Role::Raised), BackgroundColor(Color::NONE), GlobalZIndex(6));
         // It lies over a menu whose buttons must not be reached through it.
         let layer = (Page, AboveFoot, whole_screen(), look, Pickable::default());
@@ -166,6 +168,8 @@ impl Table<'_, '_> {
         let panel = self.commands.spawn((sheet(node), ChildOf(page))).id();
         self.game(panel, seen);
         self.updates(panel, seen);
+        let means = (&*self.letters, *self.speech);
+        siltir_ui_licence::lay_out_section(&mut self.commands, panel, means, licence);
         self.company(panel);
         self.links(panel);
         let back = worded(&mut self.commands, panel, &self.letters, (Role::Accent, Words::Back));

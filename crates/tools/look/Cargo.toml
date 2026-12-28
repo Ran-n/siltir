@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 19:49:16.253531
-#+ Revised: 	2026/12/28 02:18:30.854358
+#+ Revised: 	2026/12/28 11:19:18.363009
 # ------------------------------------------------------------------------------
 
 [package]
@@ -18,6 +18,7 @@ workspace = true
 
 [dependencies]
 bevy = { workspace = true }
+jiff = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 siltir = { workspace = true }
@@ -25,8 +26,10 @@ siltir-building = { workspace = true }
 siltir-farming = { workspace = true }
 siltir-heredity = { workspace = true }
 siltir-language = { workspace = true }
+siltir-licence = { workspace = true }
 siltir-realm = { workspace = true }
 siltir-ui-animals = { workspace = true }
+siltir-ui-licence = { workspace = true }
 siltir-ui-player = { workspace = true }
 siltir-ui-screen = { workspace = true }
 siltir-ui-shared = { workspace = true }

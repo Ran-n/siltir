@@ -47,6 +47,16 @@ impl Language {
         if code.to_ascii_lowercase().starts_with("gl") { Self::Galician } else { Self::English }
     }
 
+    /// A day of the calendar as it is written in this language. Months count from 1.
+    #[must_use]
+    pub fn date(self, year: i16, month: i8, day: i8) -> String {
+        let place = usize::try_from(month - 1).unwrap_or_default().min(11);
+        match self {
+            Self::Galician => format!("{day} de {} de {year}", galician::MONTHS[place]),
+            Self::English => format!("{day} {} {year}", english::MONTHS[place]),
+        }
+    }
+
     /// A text in this language.
     #[must_use]
     pub const fn say(self, text: Text) -> &'static str {
@@ -202,11 +212,35 @@ pub enum Text {
     SkipVersion,
     RemoveOldCopy,
     Hide,
+    LicenceTitle,
+    LicenceActivate,
+    LicenceCheck,
+    LicenceHowToGet,
+    LicenceSupport,
+    LicenceAskForKey,
+    LicenceInvalid,
+    LicenceElsewhere,
+    LicenceRevoked,
+    LicenceEnded,
+    LicenceEndedOn,
+    LicenceWithdrawn,
+    LicenceNeedsCheck,
+    LicenceWait,
+    LicenceUnreachable,
+    LicenceNotConfirmed,
+    LicenceNotSaved,
+    Licence,
+    LicenceActive,
+    LicenceTest,
+    LicencePermanent,
+    LicenceEndsOn,
+    LicenceOffline,
+    LicenceConnectSoon,
 }
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 142] = [
+    pub const ALL: [Self; 166] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -349,6 +383,30 @@ impl Text {
         Self::SkipVersion,
         Self::RemoveOldCopy,
         Self::Hide,
+        Self::LicenceTitle,
+        Self::LicenceActivate,
+        Self::LicenceCheck,
+        Self::LicenceHowToGet,
+        Self::LicenceSupport,
+        Self::LicenceAskForKey,
+        Self::LicenceInvalid,
+        Self::LicenceElsewhere,
+        Self::LicenceRevoked,
+        Self::LicenceEnded,
+        Self::LicenceEndedOn,
+        Self::LicenceWithdrawn,
+        Self::LicenceNeedsCheck,
+        Self::LicenceWait,
+        Self::LicenceUnreachable,
+        Self::LicenceNotConfirmed,
+        Self::LicenceNotSaved,
+        Self::Licence,
+        Self::LicenceActive,
+        Self::LicenceTest,
+        Self::LicencePermanent,
+        Self::LicenceEndsOn,
+        Self::LicenceOffline,
+        Self::LicenceConnectSoon,
     ];
 }
 

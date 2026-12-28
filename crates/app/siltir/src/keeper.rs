@@ -167,7 +167,8 @@ fn fresh_seed() -> WorldSeed {
     WorldSeed(siltir_world::seed::mix(u64::from(since.subsec_nanos()) ^ (since.as_secs() << 30)))
 }
 
-/// Opens worlds, and saves them now and then, on pause and before leaving.
+/// Opens worlds, and saves them now and then, on pause, when the licence stops holding and before
+/// leaving.
 pub struct KeeperPlugin;
 
 impl Plugin for KeeperPlugin {
@@ -175,6 +176,7 @@ impl Plugin for KeeperPlugin {
         app.add_systems(OnEnter(Stage::Title), list_worlds);
         app.add_systems(OnExit(Stage::Title), enter);
         app.add_systems(OnEnter(Stage::Paused), save_now);
+        app.add_systems(OnEnter(Stage::Locked), save_now.run_if(resource_exists::<Me>));
         app.add_systems(
             Update,
             (
@@ -240,6 +242,7 @@ fn enter(mut keeper: ResMut<Keeper>, mut commands: Commands) {
 /// The ways out: to the start screen, and out of the game.
 #[derive(bevy::ecs::system::SystemParam)]
 struct Doors<'w> {
+    stage: Res<'w, State<Stage>>,
     next: ResMut<'w, NextState<Stage>>,
     notices: MessageWriter<'w, Notice>,
     exit: MessageWriter<'w, AppExit>,
@@ -254,6 +257,11 @@ fn run_errands(
     let mut errands: Vec<Errand> = asked.0.read().cloned().collect();
     errands.extend(asked.1.read().map(|_| Errand::Quit));
     for errand in errands {
+        // Without a licence there is no way into a world.
+        let enters = matches!(errand, Errand::Open(_) | Errand::Create { .. });
+        if enters && *doors.stage.get() == Stage::Locked {
+            continue;
+        }
         let done = match &errand {
             Errand::Open(folder) => keeper.open(folder).map_err(|error| match error {
                 SaveError::InUse => (error, Words::WorldInUse),

@@ -22,8 +22,10 @@ fn built_in() -> BTreeSet<String> {
         .expect("cargo tree runs");
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let listed = String::from_utf8(output.stdout).expect("plain text");
-    // Our own crates are listed with their folder. A macro library is marked as one.
-    let foreign = listed.lines().filter(|line| !line.contains("siltir"));
+    // Our own crates are listed with their folder or, Clavren's, their address. A macro library is
+    // marked as one.
+    let ours = |line: &str| line.contains("siltir") || line.contains("github.com/Ran-n/");
+    let foreign = listed.lines().filter(|line| !ours(line));
     let named = foreign.filter_map(|line| {
         line.trim_end_matches(" (*)").trim_end_matches(" (proc-macro)").split_once(" v")
     });

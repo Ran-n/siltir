@@ -8,6 +8,11 @@
 
 use crate::Text;
 
+pub const MONTHS: [&str; 12] = [
+    "xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro",
+    "outubro", "novembro", "decembro",
+];
+
 #[expect(clippy::too_many_lines, reason = "one line for each text, and nothing else")]
 pub const fn say(text: Text) -> &'static str {
     match text {
@@ -181,5 +186,51 @@ pub const fn say(text: Text) -> &'static str {
         Text::SkipVersion => "Omitir esta versión",
         Text::RemoveOldCopy => "Quitar a copia antiga",
         Text::Hide => "Ocultar",
+        Text::LicenceTitle => "Escribe a túa clave de licenza",
+        Text::LicenceActivate => "Activar",
+        Text::LicenceCheck => "Comprobar agora",
+        Text::LicenceHowToGet => "Como conseguir unha clave",
+        Text::LicenceSupport => "Precisas unha clave, ou axuda coa túa? Escribe a {email}.",
+        Text::LicenceAskForKey => {
+            "Siltir precisa unha clave de licenza. Escribe a que recibiches para comezar a xogar."
+        }
+        Text::LicenceInvalid => {
+            "Esa non é unha clave de licenza de Siltir. Revísaa e téntao de novo."
+        }
+        Text::LicenceElsewhere => {
+            "Esta clave xa se está a usar noutro ordenador. Para pasala a este, escribe a {email} e pide que a liberen."
+        }
+        Text::LicenceRevoked => {
+            "Esta licenza cancelouse, ou este ordenador deixou de tela. Escribe unha clave nova ou contacta con {email}."
+        }
+        Text::LicenceEnded => "Esta licenza rematou. Para ampliala, escribe a {email}.",
+        Text::LicenceEndedOn => "Esta licenza rematou o {date}. Para ampliala, escribe a {email}.",
+        Text::LicenceWithdrawn => {
+            "Agora mesmo non se poden usar as licenzas de Siltir. Escribe a {email} se precisas axuda."
+        }
+        Text::LicenceNeedsCheck => {
+            "Siltir ten que confirmar a súa licenza en liña. Conéctate a internet e preme Comprobar agora."
+        }
+        Text::LicenceWait => "Demasiados intentos. Téntao de novo en {minutes} min.",
+        Text::LicenceUnreachable => {
+            "Non se pode contactar co servidor de licenzas. Comproba a conexión a internet e téntao de novo."
+        }
+        Text::LicenceNotConfirmed => {
+            "Non se puido confirmar a licenza: non se pode contactar co servidor de licenzas. Comproba a conexión a internet e téntao de novo."
+        }
+        Text::LicenceNotSaved => {
+            "Non se puido gardar a licenza neste ordenador. Téntao de novo; se segue fallando, escribe a {email}."
+        }
+        Text::Licence => "Licenza",
+        Text::LicenceActive => "Activa",
+        Text::LicenceTest => "Licenza de proba",
+        Text::LicencePermanent => "permanente",
+        Text::LicenceEndsOn => "remata o {date}",
+        Text::LicenceOffline => {
+            "Funciona sen internet ata o {date}; renóvase soa cando tes conexión."
+        }
+        Text::LicenceConnectSoon => {
+            "Conéctate a internet antes do {date}, ou Siltir parará ata que poida confirmar a súa licenza."
+        }
     }
 }

@@ -11,9 +11,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added a licence key: the game asks for one the first time and can't be played without it. One key is for one computer,
+  and it works for 30 days at a time without internet.
+- Added the state of the licence, with **Check now**, to the page about the game.
+
 ### Changed
 
 - Marked the hidden window as an unproven cause of the frozen release builds in `TODO.md`.
+
+### Fixed
+
+- Fixed pasting: text copied in another program could not be pasted into the fields of the game.
 
 ## [0.2.0] - 2026-12-28
 

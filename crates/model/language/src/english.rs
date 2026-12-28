@@ -8,6 +8,21 @@
 
 use crate::Text;
 
+pub const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
 #[expect(clippy::too_many_lines, reason = "one line for each text, and nothing else")]
 pub const fn say(text: Text) -> &'static str {
     match text {
@@ -179,5 +194,49 @@ pub const fn say(text: Text) -> &'static str {
         Text::SkipVersion => "Skip this version",
         Text::RemoveOldCopy => "Remove the old copy",
         Text::Hide => "Hide",
+        Text::LicenceTitle => "Enter your licence key",
+        Text::LicenceActivate => "Activate",
+        Text::LicenceCheck => "Check now",
+        Text::LicenceHowToGet => "How to get a key",
+        Text::LicenceSupport => "Need a key, or help with yours? Write to {email}.",
+        Text::LicenceAskForKey => {
+            "Siltir needs a licence key. Enter the key you received to start using it."
+        }
+        Text::LicenceInvalid => "That isn't a Siltir licence key. Check it and try again.",
+        Text::LicenceElsewhere => {
+            "This key is already in use on another computer. To move it to this one, write to {email} and ask for it to be freed."
+        }
+        Text::LicenceRevoked => {
+            "This licence was cancelled, or this computer was released from it. Enter a new key, or write to {email}."
+        }
+        Text::LicenceEnded => "This licence has ended. To extend it, write to {email}.",
+        Text::LicenceEndedOn => "This licence ended on {date}. To extend it, write to {email}.",
+        Text::LicenceWithdrawn => {
+            "Siltir licences can't be used at the moment. Write to {email} for help."
+        }
+        Text::LicenceNeedsCheck => {
+            "Siltir needs to confirm its licence online. Connect to the internet and press Check now."
+        }
+        Text::LicenceWait => "Too many attempts. Try again in {minutes} min.",
+        Text::LicenceUnreachable => {
+            "The licence server can't be reached. Check your internet connection and try again."
+        }
+        Text::LicenceNotConfirmed => {
+            "The licence couldn't be confirmed: the licence server can't be reached. Check your internet connection and try again."
+        }
+        Text::LicenceNotSaved => {
+            "The licence couldn't be saved on this computer. Try again; if it keeps failing, write to {email}."
+        }
+        Text::Licence => "Licence",
+        Text::LicenceActive => "Active",
+        Text::LicenceTest => "Test licence",
+        Text::LicencePermanent => "permanent",
+        Text::LicenceEndsOn => "ends on {date}",
+        Text::LicenceOffline => {
+            "Works without internet until {date}; it renews itself whenever you're online."
+        }
+        Text::LicenceConnectSoon => {
+            "Connect to the internet before {date}, or Siltir will stop until it can confirm its licence."
+        }
     }
 }

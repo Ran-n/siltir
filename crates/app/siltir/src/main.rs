@@ -23,10 +23,15 @@ use siltir_about::DISPLAY_NAME;
 use siltir_desktop::{RunningMark, attach_parent_console};
 use siltir_language::Text as Words;
 use siltir_storage::{InstallerLanguage, Storage};
+use siltir_ui_licence::Licensing;
 use siltir_ui_update::{Restart, Updater};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::process::{ExitCode, Termination};
+use std::time::Duration;
+
+/// How long the game waits, once its window has closed, for a licence check under way.
+const LAST_CHECK: Duration = Duration::from_secs(3);
 
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
@@ -72,7 +77,9 @@ fn run(launch: Launch, storage: &Storage) -> (AppExit, Option<Vec<Words>>) {
     let cache = Storage::cache_of_this_user().unwrap_or_else(|| storage.folder().to_owned());
     let updates = services(&cache, AutomaticChecks::Allowed);
     start_up_chores(&updates);
-    let launch = Launch { updates: Some(updates), ..launch };
+    // Worlds kept somewhere else for a try leave the usual licence alone too.
+    let licence = siltir_licence::client(Storage::chosen_folder().as_deref());
+    let launch = Launch { updates: Some(updates), licence: Some(licence), ..launch };
     let windowed = launch.settings.read(|settings| settings.windowed);
     let window = Window {
         title: DISPLAY_NAME.to_owned(),
@@ -93,7 +100,11 @@ fn run(launch: Launch, storage: &Storage) -> (AppExit, Option<Vec<Words>>) {
     app.add_plugins(PacePlugin).add_systems(Last, journal::take_stock);
     let trouble = app.world().resource::<Trouble>().clone();
     let updater = app.world().get_non_send::<Updater>().cloned();
+    let checks = app.world().get_resource::<Licensing>().map(Licensing::checks);
     let exit = app.run();
+    if checks.is_some_and(|checks| !checks.stop(LAST_CHECK)) {
+        bevy::log::warn!("a licence check is still under way and ends with the game");
+    }
     if let Some(Restart::Failed(why)) = updater.map(|updater| updater.quit().finish()) {
         bevy::log::error!("the new version could not be started: {why}");
     }

@@ -13,6 +13,7 @@ use bevy::app::PluginGroupBuilder;
 use bevy::prelude::*;
 use siltir_heredity::Chance;
 use siltir_language::Language;
+use siltir_licence::Client;
 use siltir_player::Gaze;
 use siltir_realm::{Belongings, Belt, Realm};
 use siltir_save::Saved;
@@ -21,13 +22,15 @@ use siltir_ui_building::BuildingPlugin;
 use siltir_ui_farming::FarmingPlugin;
 use siltir_ui_goods::GoodsPlugin;
 use siltir_ui_land::LandPlugin;
+use siltir_ui_licence::{KeyPage, LicencePlugin, Licensing};
 use siltir_ui_nature::NaturePlugin;
 use siltir_ui_player::PlayerPlugin;
 use siltir_ui_screen::ScreenPlugin;
-use siltir_ui_shared::{FieldOfView, Look, SharedPlugin, Speech};
+use siltir_ui_shared::{FieldOfView, Look, SharedPlugin, Speech, Stage};
 use siltir_ui_update::{Papers, UpdatePlugin, UpdateServices, Updater};
 use siltir_world::WorldSeed;
 use siltir_world::scatter::starting_place;
+use std::sync::Arc;
 
 /// Everything a game begins with.
 #[derive(Default)]
@@ -41,6 +44,9 @@ pub struct Launch {
     pub updates: Option<UpdateServices>,
     /// The language of the installation, for whoever has not chosen one.
     pub installed_in: Option<String>,
+    /// This computer's licence, without which nothing can be played. The game that people get always
+    /// has one here; tests and the picture tool leave it out, and nothing is locked.
+    pub licence: Option<Arc<Client>>,
 }
 
 impl Launch {
@@ -89,7 +95,7 @@ pub fn language_of(settings: &Remembered, installed_in: Option<String>) -> Langu
 
 /// The whole game on top of an engine, ready to run.
 pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
-    let Launch { world, settings, storage, updates, installed_in } = launch;
+    let Launch { world, settings, storage, updates, installed_in, licence } = launch;
     let language = language_of(&settings, installed_in);
     let look = settings.read(|chosen| chosen.look.clone());
     let field = settings.read(|chosen| chosen.field_of_view);
@@ -119,6 +125,17 @@ pub fn game(engine: PluginGroupBuilder, launch: Launch) -> App {
         UpdatePlugin,
         KeeperPlugin,
         WindowPlugin,
+        LicencePlugin,
     ));
+    if let Some(client) = licence {
+        let licensing = Licensing::new(client);
+        // The start screen is never seen without a licence, not even for a moment.
+        if !licensing.holds() {
+            app.insert_state(Stage::Locked);
+        }
+        app.insert_resource(licensing.seen());
+        app.insert_resource(KeyPage(licensing.key_page()));
+        app.insert_resource(licensing);
+    }
     app
 }
