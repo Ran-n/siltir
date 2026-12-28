@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.795929
-+ Revised: 	2026/12/28 02:18:32.153052
++ Revised: 	2026/12/28 19:51:12.152140
 */
 
 //! What every part of the screen shares: the world being played, the player, the tool in hand and
@@ -14,6 +14,7 @@ pub mod homeland;
 pub mod pieces;
 pub mod sculpt;
 pub mod shape;
+pub mod sight;
 pub mod small;
 pub mod speech;
 pub mod stage;
@@ -27,6 +28,7 @@ pub use homeland::{
     View, WildChanged, world_is_open,
 };
 pub use shape::{Shape, Stuff, paint};
+pub use sight::FieldOfView;
 pub use speech::Speech;
 pub use stage::{AboutOpen, ListOpen, Stage, world_goes_on};
 pub use style::{Drawn, Look};
@@ -47,6 +49,7 @@ impl Plugin for SharedPlugin {
         app.init_resource::<ListOpen>();
         app.init_resource::<Hand>();
         app.init_resource::<Aim>();
+        app.init_resource::<FieldOfView>();
         style::build(app);
         homeland::build(app);
         worked::build(app);

@@ -37,9 +37,19 @@ fn realistic(place: Place) -> Finish {
     let near = 1.0 - smoothstep(2.5, 16.0, place.far);
     let broad = layered(at * 0.11, 3);
     let middle = layered(at * 0.9, 3);
-    let fine = noise(at * 7.0) * close;
-    let grit = layered(at * 26.0, 2) * near;
-    let speck = noise(at * 95.0) * (1.0 - smoothstep(1.0, 6.0, place.far));
+    // Noise is what costs most here, so it is only worked out where it shows.
+    var fine = vec4(0.0);
+    var grit = vec4(0.0);
+    var speck = vec4(0.0);
+    if close > 0.0 {
+        fine = noise(at * 7.0) * close;
+    }
+    if near > 0.0 {
+        grit = layered(at * 26.0, 2) * near;
+    }
+    if place.far < 6.0 {
+        speck = noise(at * 95.0) * (1.0 - smoothstep(1.0, 6.0, place.far));
+    }
 
     let steep = 1.0 - smoothstep(0.62, 0.8, place.up + (middle.x - 0.44) * 0.35);
     let grass = place.turf * (1.0 - steep);
@@ -48,20 +58,25 @@ fn realistic(place: Place) -> Finish {
     colour = mix(colour, vec3(0.115, 0.180, 0.040), moss * 0.75);
     let rock = place.rock * (1.0 - moss);
 
-    // Layers of rock run along the land, slightly bent.
-    let bands = noise(vec3(at.x * 0.05, at.y * 1.6 + broad.x * 3.0, at.z * 0.05)).x;
-    colour *= mix(1.0, 0.68 + 0.6 * bands, rock * 0.55);
+    if rock > 0.0 {
+        // Layers of rock run along the land, slightly bent.
+        let bands = noise(vec3(at.x * 0.05, at.y * 1.6 + broad.x * 3.0, at.z * 0.05)).x;
+        colour *= mix(1.0, 0.68 + 0.6 * bands, rock * 0.55);
+    }
     colour *= 0.62 + 0.55 * broad.x + 0.38 * middle.x + 0.12 * (fine.x - 0.5);
     // Grains, and here and there a pebble that catches the light.
     colour *= 1.0 + (grit.x - 0.375 * near) * 1.1 + (speck.x - 0.5) * 0.28 * near;
     let pebble = smoothstep(0.60, 0.66, grit.x) * (1.0 - rock) * (1.0 - grass * 0.7);
     colour = mix(colour, vec3(0.30, 0.27, 0.23) * (0.7 + broad.x * 0.6), pebble * 0.8);
-    // Cracks in the stone: thin dark lines where two kinds of noise change sides.
-    let bent = at + middle.yzw * 0.05;
-    let crack = abs(noise(bent * 1.35).x - 0.5) + abs(noise(bent * 0.6 + 9.0).x - 0.5) * 0.35;
-    colour *= 1.0 - rock * (1.0 - smoothstep(0.012, 0.05, crack)) * 0.62;
-    let chips = layered(at * 3.4, 4);
-    colour *= mix(1.0, 0.55 + 0.95 * chips.x, rock);
+    var chips = vec4(0.0);
+    if rock > 0.0 {
+        // Cracks in the stone: thin dark lines where two kinds of noise change sides.
+        let bent = at + middle.yzw * 0.05;
+        let crack = abs(noise(bent * 1.35).x - 0.5) + abs(noise(bent * 0.6 + 9.0).x - 0.5) * 0.35;
+        colour *= 1.0 - rock * (1.0 - smoothstep(0.012, 0.05, crack)) * 0.62;
+        chips = layered(at * 3.4, 4);
+        colour *= mix(1.0, 0.55 + 0.95 * chips.x, rock);
+    }
     // Close by, the soil shows dark between the blades.
     colour *= mix(1.0, 0.42 + 0.75 * fine.x, grass * close * 0.8);
     // Dry and fresh patches in the grass.
@@ -90,13 +105,17 @@ fn cartoon(place: Place) -> Finish {
     let rock = place.rock * (1.0 - moss);
 
     // Broad strokes: a few clear tones and no fine dirt.
-    let layer = noise(vec3(at.x * 0.06, at.y * 0.9 + broad.x * 3.0, at.z * 0.06)).x;
-    colour *= mix(1.0, 0.80 + 0.30 * smoothstep(0.42, 0.58, layer), rock);
+    if rock > 0.0 {
+        let layer = noise(vec3(at.x * 0.06, at.y * 0.9 + broad.x * 3.0, at.z * 0.06)).x;
+        colour *= mix(1.0, 0.80 + 0.30 * smoothstep(0.42, 0.58, layer), rock);
+    }
     colour *= 0.84 + 0.18 * smoothstep(0.35, 0.65, middle.x) + 0.10 * smoothstep(0.4, 0.6, small.x);
     colour = mix(colour, colour * vec3(1.22, 1.08, 0.70), grass * smoothstep(0.38, 0.52, broad.x));
     // Dabs of light earth.
-    let dab = smoothstep(0.66, 0.72, noise(at * 5.5).x) * close;
-    colour *= 1.0 + dab * 0.22 * (1.0 - grass);
+    if close * (1.0 - grass) > 0.0 {
+        let dab = smoothstep(0.66, 0.72, noise(at * 5.5).x) * close;
+        colour *= 1.0 + dab * 0.22 * (1.0 - grass);
+    }
 
     let bump = middle.yzw * 0.8 * mix(0.05, 0.16, rock)
         + small.yzw * 3.2 * mix(0.012, 0.035, rock) * close;

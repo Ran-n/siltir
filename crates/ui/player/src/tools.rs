@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.305141
-+ Revised: 	2026/12/27 22:49:19.449170
++ Revised: 	2026/12/28 19:51:10.508386
 */
 
 //! The tools as things in the hand.
@@ -16,11 +16,22 @@ use bevy::light::NotShadowCaster;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use siltir_ui_shared::worked::WorkedMaterial;
-use siltir_ui_shared::{Hand, Look, Me, Stage, Tool, View, Worked};
+use siltir_ui_shared::{FieldOfView, Hand, Look, Me, Stage, Tool, View, Worked};
 
-/// The tool seen in the hand. There is one for each view.
+/// The field of view that the tool before the eye was placed for, in degrees.
+const PLACED_FOR: f32 = 62.0;
+
+/// The tool seen in the hand. There is one before the eye and one in the farmer's grip.
+#[derive(Component, PartialEq, Eq)]
+enum Held {
+    BeforeTheEye,
+    InTheGrip,
+}
+
+/// What the tool before the eye hangs from. It is as much wider as the view is, so that the tool looks the
+/// same whatever the field of view, as in Minecraft.
 #[derive(Component)]
-struct Held(View);
+struct Sleeve;
 
 #[derive(Resource)]
 struct Shed {
@@ -30,7 +41,10 @@ struct Shed {
 
 pub fn build(app: &mut App) {
     app.add_systems(OnEnter(Stage::Growing), (stock_shed, take_in_hand.after(dress)).chain());
-    app.add_systems(Update, (change_tool, swing).after(Step::Work).run_if(resource_exists::<Me>));
+    app.add_systems(
+        Update,
+        (change_tool, swing, fit_sleeve).after(Step::Work).run_if(resource_exists::<Me>),
+    );
 }
 
 fn stock_shed(
@@ -51,12 +65,22 @@ fn take_in_hand(
     eye: Query<Entity, (With<Eye>, Without<Children>)>,
     grip: Query<Entity, (With<Grip>, Without<Children>)>,
 ) {
-    let eyes = eye.iter().map(|eye| (View::ThroughTheEyes, eye));
-    for (view, parent) in eyes.chain(grip.iter().map(|grip| (View::FromBehind, grip))) {
-        let look = (MeshMaterial3d(shed.material.clone()), Mesh3d::default());
-        let held = commands.spawn((Held(view), look, Transform::default(), ChildOf(parent))).id();
-        if view == View::ThroughTheEyes {
-            commands.entity(held).insert(NotShadowCaster);
+    let look = || (MeshMaterial3d(shed.material.clone()), Mesh3d::default(), Transform::default());
+    for eye in &eye {
+        let sleeve = (Sleeve, Transform::default(), Visibility::default(), ChildOf(eye));
+        let sleeve = commands.spawn(sleeve).id();
+        commands.spawn((Held::BeforeTheEye, look(), NotShadowCaster, ChildOf(sleeve)));
+    }
+    for grip in &grip {
+        commands.spawn((Held::InTheGrip, look(), ChildOf(grip)));
+    }
+}
+
+fn fit_sleeve(field: Res<FieldOfView>, mut sleeves: Query<(Ref<Sleeve>, &mut Transform)>) {
+    for (sleeve, mut place) in &mut sleeves {
+        if field.is_changed() || sleeve.is_added() {
+            let wider = (field.radians() / 2.0).tan() / (PLACED_FOR.to_radians() / 2.0).tan();
+            place.scale = Vec3::new(wider, wider, 1.0);
         }
     }
 }
@@ -79,9 +103,10 @@ fn swing(
     let push = (stroke.swing * std::f32::consts::PI).sin();
     let pace = me.body.velocity.xz().length().min(8.0) / 8.0;
     let beat = time.elapsed_secs() * 9.0;
-    for (view, mut place, mut sight) in &mut held {
-        *sight = if view.0 == me.view { Visibility::Inherited } else { Visibility::Hidden };
-        if view.0 == View::FromBehind {
+    let seen = if me.view == View::ThroughTheEyes { Held::BeforeTheEye } else { Held::InTheGrip };
+    for (held, mut place, mut sight) in &mut held {
+        *sight = if *held == seen { Visibility::Inherited } else { Visibility::Hidden };
+        if *held == Held::InTheGrip {
             // The cartoon farmer is shorter, and so are the tools.
             *place = Transform::from_rotation(Quat::from_rotation_x(-0.35 + push * 0.5))
                 .with_scale(Vec3::splat(look.choose(1.0, 0.74)));

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.539780
-+ Revised: 	2026/12/28 03:14:03.371657
++ Revised: 	2026/12/28 19:51:11.101872
 */
 
 //! Everything flat on the screen: the start screen, the tools, the bag, the news and the menu.
@@ -18,6 +18,7 @@ pub mod looks;
 pub mod menu;
 pub mod news;
 pub mod room;
+pub mod sight;
 pub mod status;
 pub mod theme;
 pub mod title;
@@ -41,6 +42,7 @@ impl Plugin for ScreenPlugin {
         room::build(app);
         languages::build(app);
         looks::build(app);
+        sight::build(app);
         title::build(app);
         bar::build(app);
         heap::build(app);

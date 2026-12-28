@@ -1,11 +1,11 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:25.156451
-+ Revised: 	2026/12/28 04:18:33.450530
++ Revised: 	2026/12/28 19:51:14.171469
 #>
 
 # Tests the Windows setup silently: refuses to run while Siltir is installed on this account, then installs,
-# reinstalls over itself and over a running copy, runs the update route the app uses (wait for the closing copy,
+# reinstalls over itself, in each language and over a running copy, runs the update route the app uses (wait for the closing copy,
 # renew the shortcut spelling, delete the note, reopen the app; and give up on a copy that doesn't close, or one open in
 # another person's session), refuses to uninstall a running copy, and uninstalls, checking that nothing is left. That copy is this user's alone; only its
 # first install says so, so the later runs also show that Setup keeps the mode. With administrator rights it then installs
@@ -149,6 +149,22 @@ function Wait-Reopened {
     Get-Process -Id $copies[0].ProcessId
 }
 
+# The language the installed game opens in: it takes over the installer's as it starts, and writes it in its settings.
+function Assert-Language([string]$expected, [string]$when) {
+    $copy = Start-Installed
+    Stop-Installed $copy
+    $settings = Get-Content (Join-Path $dataDir 'settings.json') -Raw | ConvertFrom-Json
+    Assert-That ($settings.language -eq $expected) "${when}: the game is in '$($settings.language)', expected '$expected'"
+}
+
+# What the game does when a player picks a language in it.
+function Set-GameLanguage([string]$code) {
+    $path = Join-Path $dataDir 'settings.json'
+    $settings = Get-Content $path -Raw | ConvertFrom-Json
+    $settings.language = $code
+    [IO.File]::WriteAllText($path, ($settings | ConvertTo-Json -Depth 5))
+}
+
 function Test-Installed {
     Assert-That (Test-Path $exePath) "$exePath is missing"
     $record = Get-ItemProperty $UninstallKey
@@ -254,6 +270,17 @@ try {
     Invoke-Setup ($common + "/LOG=`"$scratch\reinstall.log`"") $Installer
     Test-Installed
     Write-Output 'reinstall: ok'
+
+    # Both languages, so that one of them is not this computer's own.
+    foreach ($language in @('english', 'en'), @('galician', 'gl')) {
+        Invoke-Setup ($common + "/LANG=$($language[0])") $Installer
+        Assert-Language $language[1] "installed in $($language[0])"
+    }
+    Set-GameLanguage 'en'
+    Assert-Language 'en' 'chosen in the game after a Galician install'
+    Invoke-Setup $common $Installer
+    Assert-Language 'en' 'chosen in the game, then a silent reinstall'
+    Write-Output 'the game opens in the language picked last, in the installer or in the game: ok'
 
     # Setup closes a running copy with its window open (CloseApplications=force), and the copy quits cleanly.
     $running = Start-Installed

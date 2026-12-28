@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.710322
-+ Revised: 	2026/12/28 00:20:43.764263
++ Revised: 	2026/12/28 19:51:11.923664
 */
 
 //! The world being played, and the one road by which it changes.
@@ -26,6 +26,20 @@ pub enum View {
     #[default]
     ThroughTheEyes,
     FromBehind,
+    /// Face to face with the player.
+    FromFront,
+}
+
+impl View {
+    /// The one after this, in Minecraft's order.
+    #[must_use]
+    pub const fn next(self) -> Self {
+        match self {
+            Self::ThroughTheEyes => Self::FromBehind,
+            Self::FromBehind => Self::FromFront,
+            Self::FromFront => Self::ThroughTheEyes,
+        }
+    }
 }
 
 /// The player at this computer.

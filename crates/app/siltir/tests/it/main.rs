@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.431420
-+ Revised: 	2026/12/28 04:42:48.608087
++ Revised: 	2026/12/28 19:51:05.406483
 */
 
 //! Plays the whole game without a window or a graphics card.
 
 mod about;
+mod trouble;
 
+use bevy::app::PluginGroupBuilder;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::mouse::MouseButtonInput;
@@ -17,30 +19,44 @@ use bevy::render::render_resource::TextureFormat;
 use bevy::render::settings::WgpuSettings;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::time::TimeUpdateStrategy;
+use bevy::ui_widgets::{Slider, ValueChange};
 use bevy::window::{ExitCondition, PrimaryWindow, WindowMode};
 use bevy::winit::WinitPlugin;
+use siltir::pace::{Attention, limit};
 use siltir::{Launch, game};
 use siltir_building::{Form, Matter, Piece};
+use siltir_language::Language;
 use siltir_realm::{Find, Good};
-use siltir_storage::Storage;
+use siltir_storage::{InstallerLanguage, Pick, Storage};
+use siltir_ui_player::Eye;
 use siltir_ui_player::keys::Wish;
 use siltir_ui_screen::heap::{Clicked, Heap, Thing};
 use siltir_ui_screen::{Errand, NewsLayer, Worlds};
-use siltir_ui_shared::{Hand, Homeland, Look, Me, OpenChest, Stage, Tool, View};
+use siltir_ui_shared::{Hand, Homeland, Look, Me, OpenChest, Speech, Stage, Tool, View};
 use siltir_world::{SPADE, WorldSeed};
 use std::time::{Duration, Instant};
 
 fn start(storage: Storage) -> App {
+    open(Launch::from_storage(storage))
+}
+
+fn open(launch: Launch) -> App {
+    run(game(engine(), launch))
+}
+
+fn engine() -> PluginGroupBuilder {
     let unseen = WgpuSettings { backends: None, ..default() };
-    let engine = DefaultPlugins
+    DefaultPlugins
         .set(RenderPlugin { render_creation: unseen.into(), ..default() })
         .set(WindowPlugin {
             primary_window: None,
             exit_condition: ExitCondition::DontExit,
             ..default()
         })
-        .disable::<WinitPlugin>();
-    let mut app = game(engine, Launch::from_storage(storage));
+        .disable::<WinitPlugin>()
+}
+
+fn run(mut app: App) -> App {
     app.finish();
     app.cleanup();
     app.update();
@@ -132,6 +148,24 @@ fn click(app: &mut App, button: MouseButton) {
     mouse(app, button, ButtonState::Released);
 }
 
+fn views_and_crouch(app: &mut App) {
+    use ButtonState::{Pressed, Released};
+    let view = |app: &App| app.world().resource::<Me>().view;
+    assert_eq!(view(app), View::ThroughTheEyes);
+    for next in [View::FromBehind, View::FromFront, View::ThroughTheEyes] {
+        key(app, KeyCode::F5, Pressed);
+        key(app, KeyCode::F5, Released);
+        assert_eq!(view(app), next);
+    }
+    let crouch = |app: &App| app.world().resource::<Me>().body.crouch;
+    key(app, KeyCode::ShiftLeft, Pressed);
+    (0..20).for_each(|_| app.update());
+    assert!(crouch(app) > 0.99, "Shift crouches");
+    key(app, KeyCode::ShiftLeft, Released);
+    (0..20).for_each(|_| app.update());
+    assert!(crouch(app) < 0.01, "letting go stands up");
+}
+
 #[test]
 fn keys_and_mouse_do_what_minecraft_players_expect() {
     use ButtonState::{Pressed, Released};
@@ -142,11 +176,7 @@ fn keys_and_mouse_do_what_minecraft_players_expect() {
     // Quick presses must stay quick on a busy computer.
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)));
 
-    let view = |app: &App| app.world().resource::<Me>().view;
-    assert_eq!(view(&app), View::ThroughTheEyes);
-    key(&mut app, KeyCode::F5, Pressed);
-    assert_eq!(view(&app), View::FromBehind);
-
+    views_and_crouch(&mut app);
     let runs = |app: &App| app.world().resource::<Wish>().0.run;
     key(&mut app, KeyCode::KeyW, Pressed);
     assert!(!runs(&app), "one press only walks");
@@ -401,4 +431,54 @@ fn what_is_thrown_lies_on_the_ground_and_is_picked_up_by_walking() {
         }
         app.update();
     }
+}
+
+#[test]
+fn the_game_opens_in_the_language_of_its_installer() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path());
+    let picked = |when: &str| Some(Pick { when: when.into(), who: "Ana".into() });
+    let opens_in = |code: &str, pick: Option<Pick>| {
+        let installer = InstallerLanguage { code: code.into(), pick };
+        let launch = Launch::from_storage(storage.clone()).installed(Some(installer), "Ana");
+        open(launch).world().resource::<Speech>().0
+    };
+    // One of the two is not the language of the computer the test runs on.
+    assert_eq!(opens_in("en", None), Language::English, "a silent installation");
+    assert_eq!(opens_in("gl", None), Language::Galician, "a silent installation");
+    assert_eq!(opens_in("en", picked("1")), Language::English);
+    assert_eq!(opens_in("gl", picked("2")), Language::Galician);
+    assert_eq!(opens_in("en", None), Language::Galician, "a silent update changes nothing");
+}
+
+#[test]
+fn the_field_of_view_reaches_the_eye_and_is_remembered() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut app = start(Storage::at(folder.path()));
+    let seen = |app: &mut App| {
+        let mut eyes = app.world_mut().query_filtered::<&Projection, With<Eye>>();
+        match eyes.single(app.world()).expect("one eye") {
+            Projection::Perspective(sight) => sight.fov.to_degrees().round(),
+            _ => panic!("the eye sees in perspective"),
+        }
+    };
+    assert_eq!(seen(&mut app).to_string(), "70");
+    let mut sliders = app.world_mut().query_filtered::<Entity, With<Slider>>();
+    let source = sliders.single(app.world()).expect("one slider");
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(100)));
+    app.world_mut().trigger(ValueChange { source, value: 95.4_f32, is_final: true });
+    app.update();
+    assert_eq!(seen(&mut app).to_string(), "95");
+    (0..8).for_each(|_| app.update());
+    let mut again = start(Storage::at(folder.path()));
+    assert_eq!(seen(&mut again).to_string(), "95");
+}
+
+#[test]
+fn menus_and_a_game_in_the_background_draw_less() {
+    assert_eq!(limit(Stage::Playing, Attention::Here), 60);
+    assert!(limit(Stage::Paused, Attention::Here) < limit(Stage::Playing, Attention::Here));
+    assert!(limit(Stage::Title, Attention::Elsewhere) < limit(Stage::Paused, Attention::Here));
+    let growing = limit(Stage::Growing, Attention::Elsewhere);
+    assert!(growing > limit(Stage::Playing, Attention::Here), "somebody waits for it");
 }

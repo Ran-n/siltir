@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.439640
-+ Revised: 	2026/12/28 02:18:31.155401
++ Revised: 	2026/12/28 20:45:43.687532
 */
 
 //! What to take pictures of.
@@ -20,6 +20,10 @@ pub struct Plan {
     pub width: u32,
     #[serde(default = "high")]
     pub height: u32,
+    /// Draws into a real window, which holds the game to the pace of the screen as it does for a player.
+    /// Without one, a card that is too slow lets frames pile up in memory.
+    #[serde(default)]
+    pub window: bool,
     pub scenes: Vec<Scene>,
 }
 
@@ -57,6 +61,11 @@ pub struct Scene {
     /// The hour of the day.
     pub hour: Option<f32>,
     pub from_behind: bool,
+    /// Looks the player in the face, as the third view of F5 does.
+    pub from_front: bool,
+    pub crouch: bool,
+    /// In degrees.
+    pub field_of_view: Option<u8>,
     /// Looks at the farmer from this many degrees round, instead of at the world.
     pub portrait: Option<f32>,
     pub language: Option<String>,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:21.020333
-+ Revised: 	2026/12/28 02:18:31.460590
++ Revised: 	2026/12/28 19:51:10.184373
 */
 
 //! What each key and the mouse mean. They are the ones players know from Minecraft.
@@ -11,7 +11,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, WindowFocused};
 use siltir_player::Intent;
-use siltir_ui_shared::{AboutOpen, Hand, ListOpen, Me, Stage, View, place_pressed, world_goes_on};
+use siltir_ui_shared::{AboutOpen, Hand, ListOpen, Me, Stage, place_pressed, world_goes_on};
 use siltir_world::Ground;
 
 /// Radians turned for each dot the mouse moves.
@@ -143,9 +143,6 @@ pub fn next_ground(me: &Me, now: Ground) -> Ground {
 
 fn switch_view(keys: Res<ButtonInput<KeyCode>>, mut me: ResMut<Me>) {
     if keys.just_pressed(KeyCode::F5) {
-        me.view = match me.view {
-            View::ThroughTheEyes => View::FromBehind,
-            View::FromBehind => View::ThroughTheEyes,
-        };
+        me.view = me.view.next();
     }
 }

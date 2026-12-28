@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.874951
-+ Revised: 	2026/12/28 03:14:03.460985
++ Revised: 	2026/12/28 19:51:11.750529
 */
 
 //! The day and hour, the mark in the middle, and what is known of the plant in sight.
@@ -16,7 +16,7 @@ use siltir_farming::{Feeling, Plot, PlotPos};
 use siltir_language::Text as Words;
 use siltir_realm::Find;
 use siltir_realm::chests::room_of;
-use siltir_ui_shared::{Aim, Caught, Homeland, Me, Speech, Stage, world_is_open};
+use siltir_ui_shared::{Aim, Caught, Homeland, Me, Speech, Stage, View, world_is_open};
 use siltir_world::scatter::Kind;
 
 #[derive(Component)]
@@ -136,8 +136,9 @@ fn tell_hour(
     let words = speech.say_with(Words::Day, &values.each_ref().map(String::as_str));
     hour.set_if_neq(Text(words));
     sheet.set_if_neq(Visibility::Inherited);
-    let playing = *stage.get() == Stage::Playing;
-    cross.set_if_neq(if playing { Visibility::Inherited } else { Visibility::Hidden });
+    // Face to face, the middle of the screen is not what the player aims at.
+    let aims = *stage.get() == Stage::Playing && me.view != View::FromFront;
+    cross.set_if_neq(if aims { Visibility::Inherited } else { Visibility::Hidden });
 }
 
 fn tell_plant(

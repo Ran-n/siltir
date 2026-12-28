@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.131968
-+ Revised: 	2026/12/28 03:15:53.141663
++ Revised: 	2026/12/28 19:51:02.966556
 -->
 
 <div align="center">
@@ -51,7 +51,7 @@ you.
   hardiness or colour.
 - **Warm and cold places.** Pumpkins like it hot and cabbages don't. Hardy plants let you farm further up the mountain.
 - **An endless world from one number.** The same seed always grows the same land. Keep as many worlds as you like.
-- **Through your eyes or over your shoulder.** One key switches the view.
+- **Through your eyes, over your shoulder or face to face.** One key switches the view.
 
 <div align="center">
 <img src="assets/screenshots/cartoon.png" width="700" alt="The same field in the cartoon look: rounder trees, brighter colours and a bigger hat">
@@ -78,16 +78,16 @@ you.
 | --- | --- |
 | W A S D, Space | Walk, jump |
 | Ctrl, or W twice | Run |
-| Shift | Sneak |
+| Shift | Crouch: slow, low, and never off an edge |
 | Left button | Dig, break, pick, harvest |
 | Right button | Use what you hold: put it down, level, till, water, sow |
 | Middle button | Take what goes with the thing you look at |
 | 1 to 9, mouse wheel | Choose one of the nine things on your belt |
-| Right button on a door, chest or hopper | Open it. Sneak to build against it instead |
+| Right button on a door, chest or hopper | Open it. Crouch to build against it instead |
 | Q, Ctrl and Q | Throw one of what you hold, or all of it. Walk over things on the ground to pick them up |
 | E | Open or close the bag, to choose what goes on the belt |
 | F1, F2, F5, F11 | Hide the texts, save a picture, change the view, full screen |
-| Esc | Pause: look, language, about and updates, save and leave |
+| Esc | Pause: look, field of view, language, about and updates, save and leave |
 
 The [user guide](docs/user-guide.md) has the rest.
 

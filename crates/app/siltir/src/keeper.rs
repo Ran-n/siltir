@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:05.809704
-+ Revised: 	2026/12/28 03:14:02.489096
++ Revised: 	2026/12/28 19:51:03.790286
 */
 
 //! Keeps the worlds and the settings on disk, and opens and closes worlds.
 
 use crate::launch::new_world;
+use crate::trouble::{Kept, Trouble};
 use bevy::app::AppExit;
 use bevy::prelude::*;
 use bevy::tasks::{IoTaskPool, Task, block_on};
@@ -16,7 +17,7 @@ use siltir_player::Body;
 use siltir_save::{Claim, SaveError, Saved};
 use siltir_storage::{Remembered, Settings, Storage};
 use siltir_ui_screen::{Errand, Notice, WorldLine, Worlds};
-use siltir_ui_shared::{Hand, Homeland, Look, Me, Speech, Stage, View};
+use siltir_ui_shared::{FieldOfView, Hand, Homeland, Look, Me, Speech, Stage, View};
 use siltir_ui_update::NewerWorldMet;
 use siltir_world::WorldSeed;
 use std::path::{Path, PathBuf};
@@ -179,9 +180,11 @@ impl Plugin for KeeperPlugin {
             (
                 (run_errands, set_out.run_if(in_state(Stage::Title))).chain(),
                 remember_choices,
+                remember_sight,
                 remember_view.run_if(resource_exists::<Me>),
                 save_often.run_if(resource_exists::<Me>),
                 hear_of_save,
+                close_in_trouble,
             ),
         );
     }
@@ -283,6 +286,26 @@ fn run_errands(
     }
 }
 
+/// Saves and closes when nothing can be drawn any more.
+pub(crate) fn close_in_trouble(
+    trouble: Res<Trouble>,
+    mut keeper: ResMut<Keeper>,
+    world: (Option<Res<Homeland>>, Option<Res<Me>>, Res<Hand>),
+    mut exit: MessageWriter<AppExit>,
+) {
+    if !trouble.closes() {
+        return;
+    }
+    if let (Some(homeland), Some(me)) = (&world.0, &world.1) {
+        let done = keeper.save(homeland, me, &world.2);
+        if let Err(error) = &done {
+            error!("the world could not be saved: {error}");
+        }
+        trouble.world_is(if done.is_ok() { Kept::Saved } else { Kept::AsLastSaved });
+    }
+    exit.write(AppExit::error());
+}
+
 /// A choice is remembered as soon as it is made.
 fn remember_choices(
     keeper: Res<Keeper>,
@@ -305,6 +328,23 @@ fn remember_choices(
     });
     if !written {
         notices.write(Notice(Words::SettingsNotSaved));
+    }
+}
+
+/// The field of view is written down once the slider rests, not at every step of it.
+fn remember_sight(
+    keeper: Res<Keeper>,
+    (field, time): (Res<FieldOfView>, Res<Time<Real>>),
+    mut rests_in: Local<Option<f32>>,
+) {
+    if field.is_changed() && !field.is_added() {
+        *rests_in = Some(0.4);
+    } else if let Some(left) = &mut *rests_in {
+        *left -= time.delta_secs();
+        if *left <= 0.0 {
+            *rests_in = None;
+            keeper.remember(|settings| settings.field_of_view = Some(field.degrees()));
+        }
     }
 }
 

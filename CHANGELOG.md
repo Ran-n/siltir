@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 10:01:10.258975
++ Revised: 	2026/12/28 21:48:33.272044
 -->
 
 # Changelog
@@ -11,10 +11,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added a field of view of 30 to 110 degrees, on a slider in the pause menu.
+- Added a third view with F5, which shows the player from the front.
+- Added a log file beside the worlds, for reports.
+- Added a message that says why, and a save, when the graphics card fails, instead of the game vanishing.
+- Added crouching with Shift: the eyes go lower, the body bends, and nobody walks off an edge.
+
 ### Changed
 
+- Limited the game to 60 pictures a second, 30 behind the pause menu and 10 in the background; it drew as many as the
+  screen could show.
+- Halved the memory the game takes, by keeping the land only on the graphics card and storing it smaller there.
+- Made the ground, the leaves and the soft shadows in corners cheaper to draw.
+- Widened the usual field of view from 62 to 70 degrees, as in Minecraft.
 - Shortened the wait for a frozen release build to 40 minutes.
 - Listed the open work in `TODO.md`.
+
+### Fixed
+
+- Fixed the window that could stay hidden after a start, by chance, while the game ran.
+- Fixed the game opening in the language of Windows instead of the one picked in the installer.
+- Fixed a language that was already shown not being remembered when pressed.
 
 ## [0.1.1] - 2026-12-28
 

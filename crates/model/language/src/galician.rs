@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.300037
-+ Revised: 	2026/12/28 03:14:02.761118
++ Revised: 	2026/12/28 22:23:39.794615
 */
 
 //! Os textos en galego.
@@ -55,7 +55,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Continue => "Continuar",
         Text::SaveAndLeave => "Gardar e saír",
         Text::Controls => {
-            "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para ir amodo, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nQ para tirar o que levas, ou Ctrl e Q para tiralo todo; o que hai no chan cóllese pasando por riba\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
+            "WASD para andar, Ctrl ou W dúas veces para correr, Maiús para agacharte, Espazo para saltar\nDo 1 ao 9 ou a roda para escoller a ferramenta\nBotón esquerdo para cavar, romper, apañar e colleitar; dereito para usar o que levas; o do medio colle o que miras\nQ para tirar o que levas, ou Ctrl e Q para tiralo todo; o que hai no chan cóllese pasando por riba\nE para o saco, F5 para mudar a vista, F1 para agochar os textos, F2 para sacar unha foto, F11 para a pantalla completa, Esc para pausar"
         }
         Text::GrowingTheWorld => "O mundo está a medrar…",
         Text::Axe => "Machado",
@@ -115,6 +115,19 @@ pub const fn say(text: Text) -> &'static str {
         Text::PressToGather => "Botón esquerdo para apañar",
         Text::FellWithAxe => "Tálase co machado",
         Text::StrikeToBreak => "Mantén o botón esquerdo para rompela",
+        Text::GraphicsFull => {
+            "A tarxeta gráfica quedou sen memoria e Siltir tivo que pechar. Antes de volver abrilo, pecha outros programas que a usen ou fai máis pequena a ventá do xogo."
+        }
+        Text::GraphicsFailed => {
+            "Algo fallou cos gráficos e Siltir tivo que pechar. Se volve pasar, pecha outros programas que usen a tarxeta gráfica e actualiza o seu controlador."
+        }
+        Text::GameBroke => "Algo fallou e Siltir tivo que pechar.",
+        Text::WorldIsSaved => "O teu mundo está gardado.",
+        Text::WorldAsLastSaved => {
+            "Os teus mundos quedan como estaban cando se gardaron por última vez."
+        }
+        Text::LogIsAt => "Os detalles están en {path}",
+        Text::FieldOfView => "Campo de visión",
         Text::Look => "Aspecto",
         Text::LookRealistic => "Realista",
         Text::LookCartoon => "Debuxos animados",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:09.043585
-+ Revised: 	2026/12/27 22:49:18.340877
++ Revised: 	2026/12/28 19:51:06.787110
 */
 
 //! Tests of how a body moves, on simple made-up ground and on real land.
@@ -67,6 +67,64 @@ fn walking_goes_forward_and_running_goes_further() {
     };
     assert!(distance(false) > 7.0);
     assert!(distance(true) > distance(false) * 1.4);
+}
+
+const CREEP: Intent = Intent { sneak: true, ..FORWARD };
+
+#[test]
+fn crouching_lowers_the_eyes_and_standing_up_brings_them_back() {
+    let flat = Shape(|_| 2.0);
+    let mut body = Body::standing(Vec3::new(0.0, 2.1, 0.0));
+    walk(&flat, &mut body, Intent::default(), 0.5);
+    let tall = body.eyes().y - body.feet.y;
+    walk(&flat, &mut body, Intent { sneak: true, ..Intent::default() }, 0.5);
+    let low = body.eyes().y - body.feet.y;
+    assert!((tall - low - 0.35).abs() < 0.001, "from {tall} to {low}");
+    walk(&flat, &mut body, Intent::default(), 0.5);
+    assert!((body.eyes().y - body.feet.y - tall).abs() < 0.001);
+}
+
+#[test]
+fn whoever_crouches_does_not_walk_off_an_edge() {
+    let ledge = Shape(|point| if point.z < -3.0 { -8.0 } else { 2.0 });
+    let end = |intent| {
+        let mut body = Body::standing(Vec3::new(0.0, 2.1, 0.0));
+        walk(&ledge, &mut body, intent, 6.0);
+        body.feet
+    };
+    assert!(end(FORWARD).y < 0.0, "walking goes over");
+    let feet = end(CREEP);
+    assert!(feet.y > 1.8, "it fell to {feet}");
+    assert!((-3.2..-2.9).contains(&feet.z), "it stopped at {feet}");
+    let feet = end(Intent { walk: Vec2::ONE, ..CREEP });
+    assert!(feet.y > 1.8 && feet.x > 3.0, "it goes on along the edge, and was at {feet}");
+    assert!(end(Intent { jump: true, ..CREEP }).y < 0.0, "a jump goes over");
+}
+
+#[test]
+fn a_narrow_bridge_and_a_steep_hillside_hold_whoever_crouches() {
+    let bridge = Shape(|point| if point.x.abs() < 0.5 { 2.0 } else { -8.0 });
+    let mut body = Body::standing(Vec3::new(0.0, 2.1, 0.0));
+    for way in [Vec2::new(0.4, 1.0), Vec2::new(-1.0, 0.3), Vec2::X, Vec2::NEG_X] {
+        walk(&bridge, &mut body, Intent { walk: way, ..CREEP }, 3.0);
+        assert!(body.feet.y > 1.8, "it fell to {}", body.feet);
+    }
+    let hill = Shape(|point| 6.0 + (point.z + 3.0).min(0.0) * 4.0);
+    let mut body = Body::standing(Vec3::new(0.0, 6.1, 0.0));
+    walk(&hill, &mut body, CREEP, 6.0);
+    assert!(body.feet.y > 5.0, "it slid to {}", body.feet);
+}
+
+#[test]
+fn crouching_still_goes_down_a_low_step_and_a_gentle_slope() {
+    let step = Shape(|point| if point.z < -2.0 { 1.5 } else { 2.0 });
+    let slope = Shape(|point| 4.0 + point.z * 0.6);
+    let mut body = Body::standing(Vec3::new(0.0, 2.1, 0.0));
+    walk(&step, &mut body, CREEP, 4.0);
+    assert!(body.feet.z < -4.0 && body.feet.y < 1.7, "the step held it at {}", body.feet);
+    let mut body = Body::standing(Vec3::new(0.0, 4.1, 0.0));
+    walk(&slope, &mut body, CREEP, 4.0);
+    assert!(body.feet.z < -4.0, "the slope held it at {}", body.feet);
 }
 
 #[test]

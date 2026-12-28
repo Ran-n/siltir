@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.534141
-+ Revised: 	2026/12/28 02:18:31.316329
++ Revised: 	2026/12/28 20:45:43.732415
 */
 
 //! Sets each scene, waits for the land and takes the picture.
@@ -10,6 +10,7 @@ use crate::house;
 use crate::plan::{Plan, Scene};
 use bevy::app::AppExit;
 use bevy::camera::RenderTarget;
+use bevy::diagnostic::DiagnosticsStore;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
@@ -21,13 +22,13 @@ use siltir_realm::clock::DAY;
 use siltir_realm::wilds::column_of;
 use siltir_realm::{Belongings, Deed, Find, Good};
 use siltir_ui_animals::sheep::sheep;
-use siltir_ui_player::{Eye, keys::Wish};
+use siltir_ui_player::Eye;
 use siltir_ui_screen::theme::Theme;
 use siltir_ui_screen::title::Page;
 use siltir_ui_screen::{WorldLine, Worlds};
 use siltir_ui_shared::{
-    BuiltChanged, Do, Drawn, FieldChanged, Hand, Homeland, Look, Me, OpenChest, Speech, Stage,
-    Tool, View, WildChanged, Worked, paint, world_is_open,
+    BuiltChanged, Do, Drawn, FieldChanged, FieldOfView, Hand, Homeland, Look, Me, OpenChest,
+    Speech, Stage, Tool, View, WildChanged, Worked, paint, world_is_open,
 };
 use siltir_world::{Ground, SPADE};
 use std::path::PathBuf;
@@ -61,8 +62,11 @@ pub fn build(app: &mut App, plan: Plan) {
     let picture = app.world_mut().resource_mut::<Assets<Image>>().add(picture);
     let step = Step::Set;
     let at_title = plan.seed.is_none();
+    let in_window = plan.window;
     app.insert_resource(Show { plan, next: 0, picture, waited: (0.0, 0), step, start: None });
-    app.add_systems(PostStartup, aim_camera);
+    if !in_window {
+        app.add_systems(PostStartup, aim_camera);
+    }
     app.add_systems(PreUpdate, crate::updates::show_updates);
     if at_title {
         app.insert_resource(some_worlds());
@@ -127,7 +131,8 @@ struct Props<'w, 's> {
     look: ResMut<'w, Look>,
     speech: ResMut<'w, Speech>,
     theme: ResMut<'w, Theme>,
-    wish: ResMut<'w, Wish>,
+    keys: ResMut<'w, ButtonInput<KeyCode>>,
+    sight: ResMut<'w, FieldOfView>,
     next: ResMut<'w, NextState<Stage>>,
     asked: MessageWriter<'w, Do>,
     field: MessageWriter<'w, FieldChanged>,
@@ -147,7 +152,7 @@ fn some_worlds() -> Worlds {
 }
 
 fn direct_title(
-    time: Res<Time<Real>>,
+    (time, timings): (Res<Time<Real>>, Res<DiagnosticsStore>),
     mut show: ResMut<Show>,
     mut choices: (ResMut<Look>, ResMut<Speech>, ResMut<Theme>, ResMut<Page>),
     mut commands: Commands,
@@ -162,16 +167,16 @@ fn direct_title(
         show.step = Step::Wait;
         show.waited = (0.0, 0);
     }
-    show.wait(&time, &scene, &mut commands);
+    show.wait((&time, &timings), &scene, &mut commands);
 }
 
 fn direct(
-    now: (Res<Time<Real>>, Res<State<Stage>>),
+    now: (Res<Time<Real>>, Res<State<Stage>>, Res<DiagnosticsStore>),
     mut show: ResMut<Show>,
     mut props: Props,
     mut commands: Commands,
 ) {
-    let (time, stage) = now;
+    let (time, stage, timings) = now;
     if *stage.get() == Stage::Growing {
         return;
     }
@@ -195,7 +200,7 @@ fn direct(
     } else if scene.lift > 0.0 {
         props.hover(&scene, start);
     }
-    show.wait(&time, &scene, &mut commands);
+    show.wait((&time, &timings), &scene, &mut commands);
 }
 
 impl Scene {
@@ -224,7 +229,7 @@ impl Show {
     }
 
     /// Takes the picture once everything has settled.
-    fn wait(&mut self, time: &Time<Real>, scene: &Scene, commands: &mut Commands) {
+    fn wait(&mut self, (time, timings): Clocks, scene: &Scene, commands: &mut Commands) {
         if self.step != Step::Wait {
             return;
         }
@@ -235,16 +240,34 @@ impl Show {
         self.waited.1 += 1;
         if self.waited.0 >= SETTLING + scene.wait {
             let speed = f64::from(self.waited.1) / f64::from(self.waited.0);
-            info!("{}: {speed:.0} frames a second", scene.file.display());
+            info!("{}: {speed:.0} frames a second; {}", scene.file.display(), costs(timings));
             take(commands, self, scene);
             self.step = Step::Taking;
         }
     }
 }
 
+/// The time itself, and how long each part of drawing takes.
+type Clocks<'a> = (&'a Time<Real>, &'a DiagnosticsStore);
+
+/// The milliseconds of the graphics card for one frame, the slowest parts first.
+fn costs(timings: &DiagnosticsStore) -> String {
+    let parts = timings.iter().filter_map(|part| {
+        let name = part.path().as_str().strip_prefix("render/")?.strip_suffix("/elapsed_gpu")?;
+        Some((name, part.average()?))
+    });
+    let mut parts: Vec<(&str, f64)> = parts.filter(|part| part.1 >= 0.05).collect();
+    parts.sort_by(|a, b| b.1.total_cmp(&a.1));
+    parts.iter().map(|(name, cost)| format!("{name} {cost:.1} ms")).collect::<Vec<_>>().join(", ")
+}
+
 fn take(commands: &mut Commands, show: &Show, scene: &Scene) {
     commands
-        .spawn(Screenshot::image(show.picture.clone()))
+        .spawn(if show.plan.window {
+            Screenshot::primary_window()
+        } else {
+            Screenshot::image(show.picture.clone())
+        })
         .observe(save_to_disk(scene.file.clone()))
         .observe(|_: On<ScreenshotCaptured>, mut show: ResMut<Show>| {
             show.next += 1;
@@ -273,7 +296,13 @@ impl Props<'_, '_> {
         self.me.body.velocity = Vec3::ZERO;
         self.me.gaze.yaw = scene.turn.to_radians();
         self.me.gaze.pitch = scene.tilt.to_radians();
-        self.me.view = if scene.from_behind { View::FromBehind } else { View::ThroughTheEyes };
+        self.me.view = match scene {
+            Scene { from_front: true, .. } => View::FromFront,
+            Scene { from_behind: true, .. } => View::FromBehind,
+            _ => View::ThroughTheEyes,
+        };
+        let field = scene.field_of_view.map(FieldOfView::of_degrees).unwrap_or_default();
+        self.sight.set_if_neq(field);
         self.fill_hands(scene);
         scene.choose(&mut self.speech, &mut self.theme);
         if let Some(hour) = scene.hour {
@@ -282,7 +311,9 @@ impl Props<'_, '_> {
             #[expect(clippy::cast_possible_truncation, reason = "less than one day")]
             self.homeland.0.clock.pass(ahead as f32);
         }
-        self.wish.0.walk = if scene.walk { Vec2::Y } else { Vec2::ZERO };
+        self.keys.release_all();
+        let held = [(scene.crouch, KeyCode::ShiftLeft), (scene.walk, KeyCode::KeyW)];
+        held.into_iter().filter(|key| key.0).for_each(|key| self.keys.press(key.1));
         for mut node in &mut self.flat {
             node.display = if scene.bare { Display::None } else { Display::Flex };
         }

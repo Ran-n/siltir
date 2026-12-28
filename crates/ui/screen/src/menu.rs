@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.691778
-+ Revised: 	2026/12/28 02:18:31.961731
++ Revised: 	2026/12/28 19:51:11.343084
 */
 
 //! The menu behind Escape, and the curtain while the world grows.
@@ -12,6 +12,7 @@ use crate::icons::Icons;
 use crate::languages::{self, Shows};
 use crate::looks;
 use crate::room::AboveFoot;
+use crate::sight;
 use crate::theme::{Fill, Letters, Role, Style, sheet};
 use crate::words::Says;
 use bevy::prelude::*;
@@ -58,6 +59,7 @@ fn lay_out(mut commands: Commands, letters: Res<Letters>, icons: Res<Icons>) {
         next.set(Stage::Playing);
     });
     looks::lay_out(&mut commands, panel, &letters);
+    sight::lay_out(&mut commands, panel, &letters);
     languages::lay_out(&mut commands, panel, (&letters, &icons), Shows::FlagAndName);
     about_door(&mut commands, panel, &letters);
     let leave = worded(&mut commands, panel, &letters, (Role::Raised, Words::SaveAndLeave));

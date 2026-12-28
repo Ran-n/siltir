@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:20.369887
-+ Revised: 	2026/12/27 19:49:20.369887
++ Revised: 	2026/12/28 19:51:10.007283
 */
 
 //! The farmer's body, sculpted in code, in both looks.
@@ -50,13 +50,23 @@ const CARTOON: Build = Build {
     hip: 0.095,
 };
 
+/// The proportions of the farmer in one look.
+#[must_use]
+pub const fn build_of(look: Look) -> Build {
+    match look {
+        Look::Realistic => REALISTIC,
+        Look::Cartoon => CARTOON,
+    }
+}
+
 /// Sculpts the farmer.
 #[must_use]
 pub fn figure(look: Look) -> Figure {
-    let (torso, outfit, build) = match look {
-        Look::Realistic => (realistic::torso(), realistic::OUTFIT, REALISTIC),
-        Look::Cartoon => (cartoon::torso(), cartoon::OUTFIT, CARTOON),
+    let (torso, outfit) = match look {
+        Look::Realistic => (realistic::torso(), realistic::OUTFIT),
+        Look::Cartoon => (cartoon::torso(), cartoon::OUTFIT),
     };
+    let build = build_of(look);
     Figure { torso, leg: limbs::leg(&outfit), arm: limbs::arm(&outfit), build }
 }
 

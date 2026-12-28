@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.995359
-+ Revised: 	2026/12/28 00:20:42.547855
++ Revised: 	2026/12/28 19:51:09.200649
 */
 
 //! Finds what the player looks at, ground or plant, and marks it.
@@ -12,10 +12,9 @@ use crate::obstacles::Obstacles;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use siltir_farming::PlotPos;
-use siltir_player::body::EYES;
 use siltir_realm::Realm;
 use siltir_realm::standing::density_of;
-use siltir_ui_shared::{Aim, Aimed, Caught, Hand, Homeland, Me, Stage, Tool};
+use siltir_ui_shared::{Aim, Aimed, Caught, Hand, Homeland, Me, Stage, Tool, View};
 use siltir_world::scatter::Thing;
 use siltir_world::{CELL, Land, Wild, WildKind};
 use std::collections::HashSet;
@@ -72,10 +71,15 @@ fn aim(
     mut aim: ResMut<Aim>,
 ) {
     let (homeland, obstacles) = world;
-    let head = me.body.feet + Vec3::Y * EYES;
-    let way = eye.forward().as_vec3();
-    // From behind, the search starts level with the farmer, not at the camera.
-    let start = eye.translation + way * (head - eye.translation).dot(way).max(0.0);
+    let head = me.body.eyes();
+    let way = me.gaze.direction();
+    let start = match me.view {
+        // From behind, the search starts level with the farmer, not at the camera.
+        View::ThroughTheEyes | View::FromBehind => {
+            eye.translation + way * (head - eye.translation).dot(way).max(0.0)
+        }
+        View::FromFront => head,
+    };
     let land = &homeland.0.land;
     let found = land.aim(start, way, REACH).filter(|point| point.distance(head) < REACH + 0.6);
     let room = found.map_or(REACH, |point| point.distance(start));

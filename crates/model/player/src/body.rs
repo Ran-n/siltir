@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.774998
-+ Revised: 	2026/12/27 22:49:18.291200
++ Revised: 	2026/12/28 19:51:06.589995
 */
 
 //! Walking, jumping, climbing slopes and swimming.
@@ -10,7 +10,10 @@ use glam::{Quat, Vec2, Vec3};
 use siltir_world::{CELL, Land, WATER_LEVEL};
 
 /// The height of the eyes over the feet, in metres.
-pub const EYES: f32 = 1.62;
+const EYES: f32 = 1.62;
+/// How much lower they are in a crouch, and how fast one gets there and back, in crouches a second.
+const CROUCH: f32 = 0.35;
+const BENDING: f32 = 7.0;
 /// The radius of the body.
 const GIRTH: f32 = 0.3;
 const WALK: f32 = 4.6;
@@ -29,6 +32,10 @@ const FASTEST_FALL: f32 = 40.0;
 const FOOTHOLD: f32 = 0.55;
 /// How deep the feet are when a body starts to float.
 const FLOATING: f32 = 1.15;
+/// How far down a crouching body still steps, in metres.
+const STEP_DOWN: f32 = 0.6;
+/// How far past an edge its middle goes, so that the side of what it stands on can be seen.
+const LEAN: f32 = 0.14;
 
 /// Something a body can stand on and bump into.
 pub trait Solid {
@@ -61,7 +68,7 @@ pub struct Intent {
     pub walk: Vec2,
     pub jump: bool,
     pub run: bool,
-    /// Walks slowly and carefully.
+    /// Crouches: walks slowly, sees from lower down and does not walk off an edge.
     pub sneak: bool,
 }
 
@@ -73,26 +80,41 @@ pub struct Body {
     pub on_ground: bool,
     /// Whether the water is deep enough to float in.
     pub swims: bool,
+    /// How far into a crouch it is, from 0 to 1.
+    pub crouch: f32,
 }
 
 impl Body {
     /// A body standing still.
     #[must_use]
     pub const fn standing(feet: Vec3) -> Self {
-        Self { feet, velocity: Vec3::ZERO, on_ground: false, swims: false }
+        Self { feet, velocity: Vec3::ZERO, on_ground: false, swims: false, crouch: 0.0 }
     }
 
     /// The point it sees from.
     #[must_use]
     pub fn eyes(&self) -> Vec3 {
-        self.feet + Vec3::Y * EYES
+        self.feet + Vec3::Y * (EYES - CROUCH * self.crouch)
     }
 
     /// Moves by one step of time, facing `heading`. Steps should be short: a sixtieth of a second is good.
     pub fn step(&mut self, land: &impl Solid, going: (Quat, Intent), seconds: f32) {
+        let before = *self;
+        // A push out of a slope leaves a little speed upwards; a jump leaves much more.
+        let careful = going.1.sneak && !going.1.jump && self.velocity.y < 1.0;
+        let held = careful && has_footing(land, self.feet);
+        self.go(land, going, seconds);
+        // The round foot of the body may still have been pushed off the edge it stands on.
+        if held && !self.swims && !has_footing(land, self.feet) {
+            *self = Self { velocity: Vec3::ZERO, crouch: self.crouch, ..before };
+        }
+    }
+
+    fn go(&mut self, land: &impl Solid, going: (Quat, Intent), seconds: f32) {
         let (heading, intent) = going;
         let deep = self.feet + Vec3::Y * FLOATING;
         self.swims = !self.on_ground && land.is_water(deep);
+        self.bend(intent, seconds);
         self.steer(heading, intent, seconds);
         if self.swims {
             self.float(intent, seconds);
@@ -100,6 +122,9 @@ impl Body {
             self.climb(intent);
         } else {
             self.fall(intent, seconds);
+        }
+        if intent.sneak && !intent.jump && !self.swims {
+            self.keep_footing(land, seconds);
         }
         let stood = std::mem::take(&mut self.on_ground);
         let moved = Vec3::new(self.velocity.x, 0.0, self.velocity.z) * seconds;
@@ -115,6 +140,28 @@ impl Body {
                 break;
             }
         }
+    }
+
+    /// Goes into a crouch or comes out of it.
+    fn bend(&mut self, intent: Intent, seconds: f32) {
+        let down = intent.sneak && !self.swims;
+        let change = if down { BENDING } else { -BENDING } * seconds;
+        self.crouch = (self.crouch + change).clamp(0.0, 1.0);
+    }
+
+    /// Takes away whatever part of the movement would lead off an edge. Along the edge it goes on.
+    fn keep_footing(&mut self, land: &impl Solid, seconds: f32) {
+        if !has_footing(land, self.feet) {
+            return;
+        }
+        let ways = [Vec3::ONE, Vec3::X, Vec3::Z, Vec3::ZERO];
+        let is_safe = |way: &Vec3| {
+            let moved = self.velocity * *way * seconds;
+            has_footing(land, self.feet + moved.with_y(0.0))
+        };
+        let way = ways.into_iter().find(is_safe).unwrap_or_default();
+        self.velocity.x *= way.x;
+        self.velocity.z *= way.z;
     }
 
     fn steer(&mut self, heading: Quat, intent: Intent, seconds: f32) {
@@ -220,10 +267,28 @@ const WAYS: [Vec3; 13] = [
     Vec3::new(0.0, -1.0, -1.0),
 ];
 
+/// Whether feet here would stand on something level enough, no more than a step below them.
+fn has_footing(land: &impl Solid, feet: Vec3) -> bool {
+    let around = [Vec3::ZERO, Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z];
+    around.into_iter().any(|aside| {
+        let depths = (0_u8..=14).map(|step| f32::from(step).mul_add(0.05, -0.1));
+        let mut points = depths
+            .take_while(|depth| *depth <= STEP_DOWN)
+            .map(|depth| feet + aside * LEAN - Vec3::Y * depth);
+        let floor = points.find(|point| land.density(*point) >= 0.5);
+        // Looked at closely: over more of it every steep slope seems to be one of 45 degrees.
+        floor.is_some_and(|floor| way_out(land, floor, CELL * 0.15).y > FOOTHOLD)
+    })
+}
+
 /// The way out of the ground at a point: towards where there is less of it.
 fn outward(land: &impl Solid, point: Vec3) -> Vec3 {
-    let across = |axis: Vec3| {
-        land.density(point - axis * CELL * 0.6) - land.density(point + axis * CELL * 0.6)
-    };
+    way_out(land, point, CELL * 0.6)
+}
+
+/// The same, told from the ground up to `reach` metres away.
+fn way_out(land: &impl Solid, point: Vec3, reach: f32) -> Vec3 {
+    let across =
+        |axis: Vec3| land.density(point - axis * reach) - land.density(point + axis * reach);
     Vec3::new(across(Vec3::X), across(Vec3::Y), across(Vec3::Z)).try_normalize().unwrap_or(Vec3::Y)
 }

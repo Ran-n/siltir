@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 09:53:44.192199
-+ Revised: 	2026/12/28 09:53:51.086249
++ Revised: 	2026/12/28 21:48:33.208307
 -->
 
 # TODO
@@ -12,14 +12,15 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **2** | **0** |
+| **3** | **0** |
 
-Next item number: 3
+Next item number: 4
 
 ## Index
 
 - [1. Find out why GitHub's computers freeze in the installer test](#1-find-out-why-githubs-computers-freeze-in-the-installer-test)
 - [2. Test updating from the last release](#2-test-updating-from-the-last-release)
+- [3. Rest the processor on the start screen](#3-rest-the-processor-on-the-start-screen)
 
 ## Adding an item
 
@@ -96,6 +97,9 @@ runs with the game drawing (Windows' software graphics, since there is no graphi
 freezes whose progress was recorded, the last report came while Setup was closing a running copy, or finishing the update
 that reopens the game. None came during a plain install or uninstall. It still happened with the test
 held to two of the four cores, and once with it at a lower priority.
+A likely part of it was found later that day: the game's window could stay hidden for ever, with one core kept busy, when
+two systems of the same phase happened to run in the wrong order. Fixed in 0.2.0 (`WindowPlugin` in
+`crates/app/siltir/src/window.rs`), so first run the matrix again: the freeze may be gone.
 **Goal:** the cause is known, and either the game or Setup is fixed or the reason is written down as GitHub's own.
 
 ### Behaviour
@@ -125,7 +129,8 @@ held to two of the four cores, and once with it at a lower priority.
 ## 2. Test updating from the last release
 
 **Why:** `packaging/windows/test-installer.ps1` installs one version over itself. Nothing automatic installs a new version
-over an older one, which is what every player does.
+over an older one, which is what every player does. By hand, on 2026-12-28, a portable 0.1.0 found the published 0.1.1,
+checked its signature, replaced itself and reopened. An installed copy has not been tried against a published release.
 **Goal:** a release that breaks the step from the version before it fails its test.
 
 ### Behaviour
@@ -151,3 +156,35 @@ over an older one, which is what every player does.
 
 ### Done when
 - [ ] The release workflow installs the last release and updates it to the new one.
+
+## 3. Rest the processor on the start screen
+
+**Why:** the start screen shows nothing that moves, yet version 0.1.0 kept one and a half processor cores busy there for
+as long as it was open (152 seconds of processor time in 100, on a Ryzen 5 3600X with an RTX 2060, 2026-12-28). Memory
+stayed flat at about 1 GB. On Windows' software graphics it took all four cores it was given. Since 0.2.0 it draws at most
+60 pictures a second there, which takes part of that away.
+**Goal:** leaving the game open on its start screen costs next to nothing.
+
+### Behaviour
+- On the start screen, and on About opened from it, the game draws when something changes or is pressed. Buttons and
+  typing answer as fast as before.
+- In a world nothing changes, also when the window is not in front: farms go on working.
+
+### Out of scope
+- The cost of drawing a world.
+
+### Implementation
+1. Measure first: `TotalProcessorTime` of the process over 60 seconds on the start screen.
+2. `crates/app/siltir/src/window.rs`: switch Bevy's `WinitSettings` with the `Stage`: `UpdateMode::reactive` with a wait of
+   0.1 seconds on `Stage::Title`, because the updater is called ten times a second, and `UpdateMode::Continuous` on every
+   other stage. The window stays on `Continuous` until `Unseen` is gone, since that counts frames.
+3. Measure again.
+
+### Tests
+- `crates/app/siltir/tests/it/main.rs`: the mode is reactive on the start screen and continuous in a world.
+
+### Docs
+- `docs/design-decisions.md`: why the start screen rests. Changelog: "Reduced the processor use of the start screen."
+
+### Done when
+- [ ] The start screen uses under a tenth of a core, and an update still downloads and shows its progress there.

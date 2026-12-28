@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:19.562425
-+ Revised: 	2026/12/27 19:49:19.562425
++ Revised: 	2026/12/28 22:23:39.735253
 */
 
 //! Puts trees and rocks where they grow, near and far, and lets them fall.
@@ -10,7 +10,6 @@ use crate::foliage;
 use crate::rocks::rock;
 use crate::trees::{Detail, tree};
 use bevy::camera::visibility::VisibilityRange;
-use bevy::light::TransmittedShadowReceiver;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy::tasks::futures::check_ready;
@@ -108,8 +107,6 @@ fn plant_nursery(
             cull_mode: None,
             perceptual_roughness: 0.8,
             reflectance: 0.2,
-            // Leaves glow a little when the sun is behind them.
-            diffuse_transmission: look.choose(0.35, 0.0),
             ..StandardMaterial::default()
         })
     };
@@ -283,7 +280,7 @@ impl Nursery {
             if let Some(leaves) = leaves {
                 let green = MeshMaterial3d(green.clone());
                 let shape = Mesh3d(leaves.clone());
-                commands.spawn((shape, green, range, TransmittedShadowReceiver, ChildOf(root)));
+                commands.spawn((shape, green, range, ChildOf(root)));
             }
         }
     }

@@ -1,10 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.155736
-+ Revised: 	2026/12/28 03:14:02.993832
++ Revised: 	2026/12/28 19:51:07.893682
 */
 
 //! Tests of settings on a real disk.
+
+mod installer;
 
 use siltir_storage::{Remembered, Settings, Storage, Updates};
 
@@ -15,9 +17,11 @@ fn settings_come_back_and_damaged_ones_count_as_none() {
     assert_eq!(storage.settings(), Settings::default());
     let chosen = Settings {
         language: Some("gl".into()),
+        installer_pick: Some("20261228153000".into()),
         from_behind: true,
         look: Some("cartoon".into()),
         windowed: true,
+        field_of_view: Some(90),
         updates: Updates { skipped_version: Some("1.2.0".into()), ..Updates::default() },
     };
     storage.remember(&chosen).expect("it writes");

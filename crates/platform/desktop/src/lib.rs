@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/28 02:18:16.753308
++ Revised: 	2026/12/28 19:51:06.943440
 */
 
 //! What the game needs from Windows: the installed-app record, replacing the running program,
@@ -13,6 +13,7 @@ mod elevate;
 mod fresh;
 mod launch;
 mod leftovers;
+mod message;
 mod plain;
 mod probe;
 mod process;
@@ -28,6 +29,7 @@ pub use elevate::{
 pub use fresh::{copy_fresh, copy_new, create_fresh, write_new};
 pub use launch::{launch_detached, launch_detached_in, launch_detached_pid};
 pub use leftovers::remove_leftovers;
+pub use message::show_message;
 pub use plain::read_plain;
 pub use probe::probe_beside;
 pub use process::process_running_since;

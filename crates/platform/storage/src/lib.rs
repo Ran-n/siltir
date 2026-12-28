@@ -1,10 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.075897
-+ Revised: 	2026/12/28 03:14:02.934485
++ Revised: 	2026/12/28 19:51:07.437586
 */
 
 //! Where the game keeps things on this computer, and its settings.
+
+mod installer;
+
+pub use installer::{InstallerLanguage, Pick};
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -25,12 +29,16 @@ const PICTURES: &str = "pictures";
 pub struct Settings {
     /// The code of the language, once someone chose one.
     pub language: Option<String>,
+    /// The last pick in the installer that was taken over, by its time.
+    pub installer_pick: Option<String>,
     /// Whether the camera is behind the farmer.
     pub from_behind: bool,
     /// The name of the look of the game, once someone chose one.
     pub look: Option<String>,
     /// Whether the game runs in a window instead of filling the screen.
     pub windowed: bool,
+    /// The field of view in degrees, once someone chose one.
+    pub field_of_view: Option<u8>,
     pub updates: Updates,
 }
 

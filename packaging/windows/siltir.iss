@@ -92,6 +92,8 @@ Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\siltir.exe"; Tasks: de
 Filename: "{app}\siltir.exe"; Description: "{cm:LaunchProgram,Siltir}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
+; The language of the installation, written in [Code].
+Type: files; Name: "{app}\siltir-language.txt"
 ; What an in-app update set aside, or left from an interrupted one (crates/platform/desktop/src/swap.rs
 ; and replace.rs): the old program until the next restart, a staged copy, and the write probe.
 Type: files; Name: "{app}\siltir.exe.old"
@@ -107,6 +109,9 @@ Type: filesandordirs; Name: "{app}\siltir-update-temp"
 ; Uninstalling removes only what was installed. Worlds and settings stay in %APPDATA%\Siltir.
 
 [CustomMessages]
+; The code the game knows the language by (Language::code in crates/model/language/src/lib.rs).
+english.LanguageCode=en
+galician.LanguageCode=gl
 english.StillRunning=Siltir is running, here or in another person's session. Quit it, then click OK to go on, or Cancel to stop.
 galician.StillRunning=Siltir está aberto, aquí ou na sesión doutra persoa. Péchao e preme Aceptar para seguir, ou Cancelar para parar.
 english.Elsewhere=Siltir is open in another person's session on this computer. Close it there, then try again.
@@ -211,18 +216,6 @@ begin
     Result := CustomMessage('Elsewhere');
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if CurStep = ssPostInstall then
-  begin
-    MatchShortcutName(ExpandConstant('{autoprograms}'));
-    MatchShortcutName(ExpandConstant('{autodesktop}'));
-  end
-  else if CurStep = ssDone then
-    // The note goes only when the install finished: a failed or stopped update leaves it for the app.
-    DeleteNote();
-end;
-
 // Whose session this is, asked of Windows. Setup is a 32-bit program, so an address fits a Longint.
 function WTSQuerySessionInformation(Server: Longint; Session, What: DWORD; var Text: Longint; var Bytes: DWORD): BOOL;
   external 'WTSQuerySessionInformationW@wtsapi32.dll stdcall delayload setuponly';
@@ -248,6 +241,58 @@ begin
   WTSFreeMemory(Text);
   if Pos(#0, Result) > 0 then
     SetLength(Result, Pos(#0, Result) - 1);
+end;
+
+// The account of the person at the screen. Setup itself may run as an administrator who only typed the password.
+function Player(): String;
+begin
+  Result := '';
+  try
+    Result := SessionText(5);
+  except
+    Log('Whose session this is could not be told: ' + GetExceptionMessage);
+  end;
+  if Result = '' then
+    Result := GetUserNameString;
+end;
+
+// Tells the game which language was picked here (crates/platform/storage/src/installer.rs reads it): the code, then
+// when and by whom. The game takes each pick over once, so what a player chooses there later stays. Nobody picks
+// anything in a silent run without /LANG, such as the app's own update: it only fills in the code where nothing
+// stands yet.
+procedure WriteLanguage();
+var
+  Path: String;
+  Lines: TArrayOfString;
+  Picked: Boolean;
+begin
+  Path := ExpandConstant('{app}\siltir-language.txt');
+  Picked := not WizardSilent or (SwitchValue('LANG') <> '');
+  if not Picked and FileExists(Path) then
+    Exit;
+  SetArrayLength(Lines, 1);
+  Lines[0] := CustomMessage('LanguageCode');
+  if Picked then
+  begin
+    SetArrayLength(Lines, 3);
+    Lines[1] := GetDateTimeString('yyyymmddhhnnss', #0, #0);
+    Lines[2] := Player;
+  end;
+  if not SaveStringsToUTF8File(Path, Lines, False) then
+    Log('The language could not be written down for the game: ' + Path);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    WriteLanguage();
+    MatchShortcutName(ExpandConstant('{autoprograms}'));
+    MatchShortcutName(ExpandConstant('{autodesktop}'));
+  end
+  else if CurStep = ssDone then
+    // The note goes only when the install finished: a failed or stopped update leaves it for the app.
+    DeleteNote();
 end;
 
 // Whether this Setup runs as the person whose session it is in. It doesn't when Windows asked for an administrator's

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.043415
-+ Revised: 	2026/12/28 05:07:54.241698
++ Revised: 	2026/12/28 19:51:13.808721
 -->
 
 # User guide
@@ -27,7 +27,7 @@ A world is saved when you pause, when you leave and every two minutes.
 | W A S D or the arrows | Walk |
 | Space | Jump |
 | Ctrl, or W twice | Run |
-| Shift | Sneak |
+| Shift | Crouch: you go slowly, see from lower down and do not walk off an edge |
 | Left button | Dig, break, pick, harvest, take a piece back |
 | Right button | Use what you hold, or open the door, chest or hopper you look at |
 | Shift and right button | Build against a door, chest or hopper instead of opening it |
@@ -37,7 +37,7 @@ A world is saved when you pause, when you leave and every two minutes.
 | E | Open or close the bag, a chest or a hopper |
 | F1 | Hide or show the texts |
 | F2 | Save a picture |
-| F5 | Change between your eyes and over the shoulder |
+| F5 | Change the view: your eyes, over the shoulder, from the front |
 | F11 | Full screen |
 | Esc | Pause, or close what is open |
 
@@ -93,8 +93,10 @@ faster), hardiness (minds cold, heat and drought less) and hue (colour). Sow the
 
 ## Settings
 
-The **look** (realistic or cartoon) and the **language** are on the start screen and in the pause menu. Both can be
-changed at any time and are remembered. Light or dark menus follow your system.
+The game opens in the language picked in the installer; the portable copy takes the language of Windows. The **look**
+(realistic or cartoon) and the **language** are on the start screen and in the pause menu. Both can be
+changed at any time and are remembered. The **field of view** is a slider in the pause menu, from 30 to 110 degrees; 70 is
+the usual one. Light or dark menus follow your system.
 
 ## Updates
 
@@ -111,8 +113,8 @@ If the game was installed for everyone on the computer, Windows asks for adminis
 ## Your files
 
 Everything is in one folder, `%APPDATA%\Siltir\data`: `worlds` has a folder for each world, `pictures` what F2 saved, and
-`settings.json` your settings. To back up your worlds, copy it while the game is closed. Uninstalling leaves it alone; delete it by
-hand if you want nothing left.
+`settings.json` your settings. To back up your worlds, copy it while the game is closed. Uninstalling leaves it alone; delete
+it by hand if you want nothing left.
 
 ## Troubleshooting
 
@@ -128,14 +130,11 @@ hand if you want nothing left.
 | "…didn't match its checksum" or "…isn't signed with Siltir's release key" | Nothing was installed. Download it by hand from the releases page |
 | "…its installer stopped before it finished" | The line says where its log is. Run the installer by hand |
 | The game stutters | Update your graphics driver and make the window smaller |
+| "The graphics card ran out of memory…" | The message says whether your world was saved. Close other programs that use the graphics card, or play in a smaller window (F11) |
+| "Something went wrong…" | The message says where the log is: add it to your report. If it speaks of the graphics, update your graphics driver |
 
-To collect a log for a report, open a terminal in the folder of the program, start it like this, and send `siltir-log.txt` from your `%TEMP%` folder:
-
-```
-cmd /c ".\siltir.exe > %TEMP%\siltir-log.txt 2>&1"
-```
-
-The portable file has its own name instead of `siltir.exe`.
+The game keeps a log in `%APPDATA%\Siltir\data`: `siltir.log` of this run and `siltir-before.log` of the one before. It
+stays on your computer. After a crash, add it to your report; it can hold the names of your folders.
 
 ## Help
 

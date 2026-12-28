@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 20:02:56.283556
-+ Revised: 	2026/12/28 04:42:48.577305
++ Revised: 	2026/12/28 21:48:17.116733
 */
 
 //! The window itself: it is shown once the first screen is drawn, F2 saves a picture, and F11 switches
@@ -15,6 +15,10 @@ use bevy::window::{PrimaryWindow, WindowMode};
 use siltir_language::Text as Words;
 use siltir_ui_screen::Notice;
 use std::path::PathBuf;
+
+/// The variable that opens the game with an empty window. The installer's test sets it on computers without a
+/// graphics card.
+pub const NO_DRAWING: &str = "SILTIR_NO_DRAWING";
 
 /// The whole screen, without changing its resolution.
 pub const FULL_SCREEN: WindowMode = WindowMode::BorderlessFullscreen(MonitorSelection::Primary);
@@ -36,13 +40,15 @@ impl Plugin for WindowPlugin {
         app.add_systems(Update, tell_of_pictures);
         app.add_systems(Update, switch_full_screen.run_if(pressed(KeyCode::F11)));
         app.insert_resource(Unseen { frames: UNSEEN_FRAMES, at_most: LONGEST_WAIT });
-        app.add_systems(Last, show.run_if(resource_exists::<Unseen>));
+        // The engine tells Windows in `Last`. Were it told a frame later, that frame would never come: a hidden
+        // window that is meant to be seen gets no more updates.
+        app.add_systems(PostUpdate, show.run_if(resource_exists::<Unseen>));
     }
 }
 
 /// Frames still to draw before the window is shown. Gone once it is.
 #[derive(Resource)]
-struct Unseen {
+pub struct Unseen {
     frames: u32,
     at_most: u32,
 }

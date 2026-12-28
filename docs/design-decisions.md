@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.073882
-+ Revised: 	2026/12/28 09:02:22.365840
++ Revised: 	2026/12/28 20:45:43.786900
 -->
 
 # Design decisions
@@ -60,6 +60,39 @@ together can then send deeds between computers instead of the state of the world
 
 Windows paints a new window white until something is drawn in it, and the graphics card takes about half a second to get
 ready. The window is therefore made hidden and shown once the first screen is in it.
+
+## Crouching keeps to the edge
+
+While Shift is held the feet do not go where the ground is more than 0.6 metres lower or too steep to stand on, and along
+an edge they go on. The body may lean 14 centimetres out, so that the side of a block can be seen and built against. The
+land is smooth, so an edge is judged by how level the ground is and not only by how far down it is.
+
+## Sixty pictures a second, and fewer when nobody looks
+
+The screen alone set the pace before, so on a screen of 120 or 144 Hz the graphics card worked at full power, behind menus
+too. Now the game draws at most 60 pictures a second, 30 behind the pause menu and 10 while another window is in front.
+The land may grow at 120, because it grows a little with every picture and somebody waits for it.
+
+## What a picture costs
+
+Measured on 2026-12-28 on an RTX 2060 at 2560 x 1440: about 12 ms in the cartoon look and 14 in the realistic one, 2.2 GB
+of memory and 1.45 GB on the graphics card, flat while walking. These choices got it there:
+
+- The land's meshes live only on the card. The copies in ordinary memory took as much again.
+- The ground works out noise only where it shows: no cracks where grass grows, no grains far away.
+- Light doesn't shine through leaves. It cost 3 ms, and nobody could tell the pictures apart.
+- Trees keep their fine shape up to 58 metres. Changing sooner saved as much, but it showed.
+
+`siltir-look` tells these costs for every picture. Measure with `"window": true`: without a window nothing holds the game
+back, and when the card is slower than the game, unfinished frames pile up in memory by the gigabyte.
+
+## A failure is told and not only suffered
+
+When the graphics card reports an error, such as having no memory left, Bevy closes the game without a word, and Windows
+notes nothing. Siltir saves the world first, closes, and says why in a message of the system, because it can no longer
+draw one of its own. The drawing thread can also break by itself; the engine then closes the game before any other system
+runs, so the save hangs on the very step that finds out. A log file is kept beside the worlds for the same reason. Going on after such an error is possible in
+Bevy, but every part that holds something on the card would have to make it again.
 
 ## Near and far
 
@@ -149,6 +182,14 @@ the game runs with `SILTIR_NO_DRAWING`. On the maintainer's computer the same te
 
 That makes it rare, not impossible: without drawing it still happened in 1 of 12 runs, on Windows Server 2025. What goes
 wrong inside those computers is not known. The same test has never done it on a real computer.
+
+## The language picked last wins
+
+The installer writes its language, the time and the Windows account in `siltir-language.txt` beside the program, and the
+game takes each such pick over once. So a new install opens the game in the language picked there, also over old settings,
+and what the player chooses in the game afterwards stays. Silent runs, such as the game's own updates, pick nothing
+unless `/LANG` says so. On a shared computer the pick decides only for the person at the screen; the others keep theirs, or start in the installer's
+language if they never chose one.
 
 ## Folders
 

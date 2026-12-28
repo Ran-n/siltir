@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.102591
-+ Revised: 	2026/12/28 09:53:44.505000
++ Revised: 	2026/12/28 20:46:47.307798
 -->
 
 # Development guide
@@ -56,11 +56,13 @@ cargo run --release -p siltir-look -- plan.json
 Without a `seed` the scenes are of the start screen.
 
 Every setting of a scene is listed in `crates/tools/look/src/plan.rs`. The log also says how many frames a second each
-scene reached.
+scene reached, and how long the graphics card took for each part of a picture. With `"window": true` beside the `seed` it
+plays in a real window; do that to measure speed or memory.
 
 ## Logs
 
-`RUST_LOG` chooses what is written, for example `RUST_LOG=siltir=debug`.
+The game writes `siltir.log` in its data folder and keeps the one before as `siltir-before.log`. Once a minute it says how
+fast it runs and how much it holds. `RUST_LOG` chooses what is written, for example `RUST_LOG=siltir=debug`.
 
 ## Where worlds are kept
 

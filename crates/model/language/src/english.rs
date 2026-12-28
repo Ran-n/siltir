@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.154122
-+ Revised: 	2026/12/28 03:14:02.675478
++ Revised: 	2026/12/28 22:23:39.765167
 */
 
 //! The English texts.
@@ -55,7 +55,7 @@ pub const fn say(text: Text) -> &'static str {
         Text::Continue => "Continue",
         Text::SaveAndLeave => "Save and leave",
         Text::Controls => {
-            "WASD to walk, Ctrl or W twice to run, Shift to sneak, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nQ throws what you hold, Ctrl and Q all of it; walk over things on the ground to pick them up\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
+            "WASD to walk, Ctrl or W twice to run, Shift to crouch, Space to jump\n1 to 9 or the wheel to choose a tool\nLeft button digs, breaks, picks and harvests; right button uses what you hold; middle button picks what you look at\nQ throws what you hold, Ctrl and Q all of it; walk over things on the ground to pick them up\nE for the bag, F5 to change the view, F1 to hide the texts, F2 for a picture, F11 for full screen, Esc to pause"
         }
         Text::GrowingTheWorld => "Growing the world…",
         Text::Axe => "Axe",
@@ -115,6 +115,17 @@ pub const fn say(text: Text) -> &'static str {
         Text::PressToGather => "Left button picks it up",
         Text::FellWithAxe => "Fell it with the axe",
         Text::StrikeToBreak => "Hold the left button to break it",
+        Text::GraphicsFull => {
+            "The graphics card ran out of memory, so Siltir had to close. Close other programs that use it, or make the game's window smaller, before you open it again."
+        }
+        Text::GraphicsFailed => {
+            "Something went wrong with the graphics, so Siltir had to close. If it happens again, close other programs that use the graphics card, and update its driver."
+        }
+        Text::GameBroke => "Something went wrong, so Siltir had to close.",
+        Text::WorldIsSaved => "Your world is saved.",
+        Text::WorldAsLastSaved => "Your worlds are as they were when they were last saved.",
+        Text::LogIsAt => "The details are in {path}",
+        Text::FieldOfView => "Field of view",
         Text::Look => "Look",
         Text::LookRealistic => "Realistic",
         Text::LookCartoon => "Cartoon",

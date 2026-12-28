@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:23.989034
-+ Revised: 	2026/12/27 22:49:20.091459
++ Revised: 	2026/12/28 19:51:12.522628
 */
 
 //! Builds meshes in code from tubes, balls and flat pieces.
 
 use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::mesh::{AttributeQuantization, Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 /// A colour from its web number, ready for a mesh.
@@ -361,11 +361,18 @@ impl Shape {
     /// The finished mesh.
     #[must_use]
     pub fn mesh(self) -> Mesh {
-        Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        // Only the graphics card keeps it: a second copy of all the land would take gigabytes.
+        let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
             .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
             .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normals)
             .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uvs)
             .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colours)
-            .with_inserted_indices(Indices::U32(self.indices))
+            .with_inserted_indices(Indices::U32(self.indices));
+        // Half the size for what fits: millions of corners are on the screen at once.
+        mesh.compress_indices();
+        if let Err(error) = mesh.quantize_colors(AttributeQuantization::Float16) {
+            warn!("the colours of a mesh stay large: {error}");
+        }
+        mesh
     }
 }

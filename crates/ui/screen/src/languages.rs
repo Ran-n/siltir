@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:22.463505
-+ Revised: 	2026/12/28 02:18:31.774983
++ Revised: 	2026/12/28 19:51:10.759577
 */
 
 //! The flag that opens the list of languages.
@@ -110,7 +110,8 @@ fn one(
     commands.spawn((mark, ChildOf(one)));
     commands.entity(one).observe(
         move |_: On<Activate>, mut speech: ResMut<Speech>, mut nodes: Query<&mut Node>| {
-            speech.set_if_neq(Speech(language));
+            // Also when it is shown already: whoever presses it wants to keep it.
+            *speech = Speech(language);
             if let Ok(mut list) = nodes.get_mut(list) {
                 list.display = Display::None;
             }

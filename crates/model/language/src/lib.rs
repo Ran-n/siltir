@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:08.442597
-+ Revised: 	2026/12/28 03:14:02.815572
++ Revised: 	2026/12/28 19:51:06.186664
 */
 
 //! Every text of the game, in every language.
@@ -153,6 +153,13 @@ pub enum Text {
     FellWithAxe,
     StrikeToBreak,
     Look,
+    FieldOfView,
+    GraphicsFull,
+    GraphicsFailed,
+    GameBroke,
+    WorldIsSaved,
+    WorldAsLastSaved,
+    LogIsAt,
     LookRealistic,
     LookCartoon,
     NewWorld,
@@ -199,7 +206,7 @@ pub enum Text {
 
 impl Text {
     /// Every text, for checks.
-    pub const ALL: [Self; 135] = [
+    pub const ALL: [Self; 142] = [
         Self::Spade,
         Self::Rake,
         Self::Hoe,
@@ -293,6 +300,13 @@ impl Text {
         Self::FellWithAxe,
         Self::StrikeToBreak,
         Self::Look,
+        Self::FieldOfView,
+        Self::GraphicsFull,
+        Self::GraphicsFailed,
+        Self::GameBroke,
+        Self::WorldIsSaved,
+        Self::WorldAsLastSaved,
+        Self::LogIsAt,
         Self::LookRealistic,
         Self::LookCartoon,
         Self::NewWorld,
