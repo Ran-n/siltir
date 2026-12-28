@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:15.052631
-+ Revised: 	2026/12/27 19:49:15.052631
++ Revised: 	2026/12/28 04:18:33.359787
 */
 
 use glam::{IVec3, Vec2, Vec3};
@@ -39,6 +39,37 @@ fn the_land_of_a_seed_never_changes_between_versions() {
     let golden = include_str!("golden/heights.txt");
     let expected: Vec<i32> = golden.lines().filter_map(|line| line.parse().ok()).collect();
     assert_eq!(found, expected);
+}
+
+/// The same for what is under the ground: caves, soil and ore.
+#[test]
+fn the_ground_under_a_seed_never_changes_between_versions() {
+    let strata = Strata::new(WorldSeed(2026));
+    let kinds = [ChunkPos(IVec3::new(3, -1, 5)), ChunkPos(IVec3::new(-40, -2, 12))].map(|pos| {
+        let cells = strata.chunk(pos);
+        let hollow = cells.iter().filter(|cell| !cell.is_solid()).count();
+        let filled: usize = cells.iter().map(|cell| usize::from(cell.fill)).sum();
+        format!("{hollow} {filled}")
+    });
+    let golden: Vec<&str> = include_str!("golden/ground.txt").lines().collect();
+    assert_eq!(kinds.as_slice(), golden);
+}
+
+/// Beside water a cave narrows to nothing. It once ended there in a sheer wall three metres high,
+/// a few steps from where this world begins.
+#[test]
+fn no_pit_opens_beside_the_water_where_a_world_begins() {
+    for seed in [16_533_684_742_692_659_709, 1, 2, 3, 4, 5, 6, 7] {
+        let land = Land::new(WorldSeed(seed));
+        let start = starting_place(land.seed());
+        for step in 0..81_u8 {
+            let away = Vec2::new(f32::from(step % 9) - 4.0, f32::from(step / 9) - 4.0) * 1.5;
+            let place = Vec2::new(start.x, start.z) + away;
+            let height = land.strata().landforms.at(place).height;
+            let under = Vec3::new(place.x, height - 1.0, place.y);
+            assert!(land.density(under) > 0.5, "seed {seed} has a pit at {under}");
+        }
+    }
 }
 
 #[expect(clippy::cast_possible_truncation, reason = "heights are far below the limit")]

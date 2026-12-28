@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 03:14:02.437958
++ Revised: 	2026/12/28 05:10:57.652743
 -->
 
 # Changelog
@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Added endless land that grows from a seed: hills, mountains, cliffs, rivers, lakes, caves and ore, smooth and not made
   of blocks.
+- Added caves that wind in every direction, open pits here and there, and narrow away near water.
 - Added digging, putting down and levelling. One spadeful is always exactly one earth.
 - Added fields: tilling, sowing, watering and harvesting wheat, cabbage, pumpkin and duskbell.
 - Added getting the seed back when a sown plot is dug away.

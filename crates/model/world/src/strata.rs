@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:13.838170
-+ Revised: 	2026/12/27 21:36:42.861621
++ Revised: 	2026/12/28 04:18:33.329891
 */
 
 //! What lies under the ground: soil, stone, ore and caves.
@@ -10,13 +10,29 @@ use crate::cell::{CELL, CHUNK, Cell, ChunkPos, FULL, Ground, cube, index_in_chun
 use crate::landform::{Landform, Landforms, WATER_LEVEL};
 use crate::noise::{plane, ramp, space};
 use crate::seed::WorldSeed;
-use glam::{IVec3, Vec2, Vec3};
+use glam::{IVec3, Mat3, Vec2, Vec3};
 
 const SOIL_DEPTH: f32 = 2.6;
 const TURF_DEPTH: f32 = 0.7;
 const SNOW_HEIGHT: f32 = 62.0;
 /// Land steeper than this (metres up per metre along) is bare rock.
 const ROCK_STEEPNESS: f32 = 1.15;
+/// Heights between which caves widen from nothing to their full size, so that no river finds them
+/// and none ends in a sheer wall beside the water.
+const DRY: [f32; 2] = [WATER_LEVEL + 1.5, WATER_LEVEL + 5.0];
+/// Turns the noise that caves are cut from. Its own grid runs along the axes of the world, and
+/// caves would follow it with ruler-straight walls.
+const TURN: Mat3 = Mat3::from_cols_array(&[
+    2.0 / 3.0,
+    -1.0 / 3.0,
+    2.0 / 3.0, //
+    2.0 / 3.0,
+    2.0 / 3.0,
+    -1.0 / 3.0, //
+    -1.0 / 3.0,
+    2.0 / 3.0,
+    2.0 / 3.0, //
+]);
 
 /// A vertical line through the land, worked out once and used for every cell on it.
 #[derive(Clone, Copy, Debug)]
@@ -114,14 +130,12 @@ impl Strata {
 
     /// How full a cell stays once the caves are cut out of it.
     fn outside_caves(&self, column: &Column, point: Vec3, depth: f32) -> f32 {
-        if column.form.height < WATER_LEVEL + 1.5 {
-            return 1.0;
-        }
-        let room = ramp(depth, 2.0, 9.0).max(column.mouth);
+        let dry = ramp(column.form.height, DRY[0], DRY[1]);
+        let room = ramp(depth, 2.0, 9.0).max(column.mouth) * dry;
         if room <= 0.0 {
             return 1.0;
         }
-        let stretched = point * Vec3::new(1.0, 1.7, 1.0) / 30.0;
+        let stretched = TURN * (point * Vec3::new(1.0, 1.7, 1.0)) / 30.0;
         let a = space(self.tunnels[0], stretched);
         let b = space(self.tunnels[1], stretched);
         let width = 0.125 * room;

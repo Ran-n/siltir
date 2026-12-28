@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.073882
-+ Revised: 	2026/12/28 02:18:32.338961
++ Revised: 	2026/12/28 03:56:11.799610
 -->
 
 # Design decisions
@@ -24,7 +24,9 @@ always 1,020 units, shared out in a bowl around the point aimed at. What leaves 
 so digging a hole and filling it again never gains or loses anything. The surface is drawn through the grid with the
 surface nets method.
 
-The land is a full volume and not a height map, because caves and tunnels need ground above them.
+The land is a full volume and not a height map, because caves and tunnels need ground above them. The noise that cuts the
+caves is turned away from the axes of the world, because caves follow its grid and would open pits with ruler-straight
+walls. They narrow to nothing towards the water, so none ends in a sheer wall at the bank.
 
 ## Nothing is only scenery
 
@@ -44,15 +46,20 @@ The cost: everything new needs drawing twice.
 ## Saves hold only what changed
 
 The land and all that grows on it come back from the seed, so a save holds the seed, the changed cells, what was picked
-or felled, the fields and the player. The cost: the
-code that grows the land may never change its result, or old worlds would no longer fit their changes. Tests compare
-heights with recorded ones for that reason.
+or felled, the fields and the player. The cost: from 0.1.0 on, the code that grows the land may never change its result,
+or old worlds would no longer fit their changes. Tests compare heights and what lies underground with recorded ones for
+that reason.
 
 ## Everything is a deed
 
 Players change the world only through deeds (`siltir-realm`): dig, fill, level, till, sow, water, harvest,
 gather, strike, lay, build, take down and swing (a door). Playing
 together can then send deeds between computers instead of the state of the world.
+
+## The window opens with its first picture
+
+Windows paints a new window white until something is drawn in it, and the graphics card takes about half a second to get
+ready. The window is therefore made hidden and shown once the first screen is in it.
 
 ## Near and far
 
