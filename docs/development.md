@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.102591
-+ Revised: 	2026/12/28 03:14:03.692913
++ Revised: 	2026/12/28 09:02:22.443112
 -->
 
 # Development guide
@@ -108,7 +108,7 @@ maintainer. The name of each file comes from `siltir-asset-name`, which the work
 **Steps:**
 
 1. Choose the new version's level from the diff. Set `version` under `[workspace.package]` in `Cargo.toml`. The
-   first release, 0.1.0, is not bumped.
+   first published release is 0.1.1: 0.1.0 was tagged, but its build failed and nobody got it.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (the release workflow fails when
    that heading is missing) and start a new `## [Unreleased]` above it.
 3. On the commit to release, run `bash scripts/ci.sh`, build the installer and test it (below), and play the installed
@@ -137,6 +137,10 @@ cargo build --release --locked -p siltir
 `build-installer.ps1` reads the version from `Cargo.toml`, needs Inno Setup 6, and prints the path of the setup it made.
 `test-installer.ps1` installs, updates and uninstalls in a scratch folder. It refuses to run while Siltir is installed on
 the computer; leave the installed copy alone, since the release workflow runs the same test before it makes the draft.
+
+With `SILTIR_NO_DRAWING` set to anything, the game opens an empty window and draws nothing. The release workflow sets it
+for the installer test ([why](design-decisions.md#the-installer-is-tested-without-drawing)). If the build job still ends
+with "lost communication with the server", run it again: `gh run rerun <run> --failed`.
 
 **Requirements for step 6:** `gpg` holding the maintainer's key with no passphrase prompt, the encrypted signing key
 (see [Signing keys](#signing-keys)), `gh` and `glab` signed in, `b3sum` 1.8.7 and Git Bash.

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/28 02:18:07.992890
+#+ Revised: 	2026/12/28 09:02:22.503530
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, test the installer, checksum and
@@ -60,6 +60,7 @@ jobs:
             rust_target: x86_64-pc-windows-msvc
             exe: .exe
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
     # The build compiles this target in (crates/model/update/src/target.rs reads it): the updater looks for
     # exactly these asset names, and a build without it is a build from source that never updates itself.
     env:
@@ -88,6 +89,10 @@ jobs:
       - name: Installer and its test (Windows)
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
+        timeout-minutes: 15
+        env:
+          # There is no graphics card here, and Windows drawing the game with the processor often freezes the runner.
+          SILTIR_NO_DRAWING: "1"
         run: |
           $ErrorActionPreference = 'Stop'
           $setup = ./packaging/windows/build-installer.ps1 -Binary $env:BINARY -OutputDir dist | Select-Object -Last 1

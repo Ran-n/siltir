@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.073882
-+ Revised: 	2026/12/28 03:56:11.799610
++ Revised: 	2026/12/28 09:02:22.365840
 -->
 
 # Design decisions
@@ -46,7 +46,7 @@ The cost: everything new needs drawing twice.
 ## Saves hold only what changed
 
 The land and all that grows on it come back from the seed, so a save holds the seed, the changed cells, what was picked
-or felled, the fields and the player. The cost: from 0.1.0 on, the code that grows the land may never change its result,
+or felled, the fields and the player. The cost: from 0.1.1, the first published version, on, the code that grows the land may never change its result,
 or old worlds would no longer fit their changes. Tests compare heights and what lies underground with recorded ones for
 that reason.
 
@@ -139,6 +139,16 @@ The updater knows nothing of Bevy. The game calls it ten times a second and draw
 
 What this does not cover: the first download is not signed for Windows itself, there is no way back to an older version,
 and a forge that lies about having a newer version makes the update fail instead of falling back to the other one.
+
+## The installer is tested without drawing
+
+GitHub's Windows computers have no graphics card, so Windows draws the game with the processor there. In 10 of 16 runs of
+the installer test the computer then stopped answering as the game was opened or closed, on Windows Server 2022 and 2025
+alike, and took the release with it. The test needs a running game with a window, not its picture, so on those computers
+the game runs with `SILTIR_NO_DRAWING`. On the maintainer's computer the same test draws.
+
+That makes it rare, not impossible: without drawing it still happened in 1 of 12 runs, on Windows Server 2025. What goes
+wrong inside those computers is not known. The same test has never done it on a real computer.
 
 ## Folders
 

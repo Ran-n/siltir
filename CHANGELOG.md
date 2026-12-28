@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/28 05:11:00.691664
++ Revised: 	2026/12/28 08:20:16.766989
 -->
 
 # Changelog
@@ -45,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added saving on pause, on leaving and every two minutes.
 - Added Galician and English, and colours that follow the system's light or dark theme.
 - Added a Windows installer and a portable copy.
+- Added `SILTIR_NO_DRAWING`, which opens the game without drawing, to test the installer without a graphics card.
 - Added updates from inside the game: it looks for new versions on GitHub and GitLab, checks their signature, and
   installs them when asked. It can be switched off.
 - Added a logo: a mountain with a river that goes on below as fire.

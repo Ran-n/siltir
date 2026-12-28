@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:06.338791
-+ Revised: 	2026/12/28 04:18:33.418752
++ Revised: 	2026/12/28 08:20:16.824678
 */
 
 //! Starts the game.
@@ -10,6 +10,8 @@
 
 use bevy::app::AppExit;
 use bevy::prelude::*;
+use bevy::render::RenderPlugin;
+use bevy::render::settings::WgpuSettings;
 use bevy::window::{PresentMode, WindowMode};
 use siltir::updating::{AutomaticChecks, replace_installed, services, start_up_chores};
 use siltir::window::FULL_SCREEN;
@@ -20,6 +22,10 @@ use siltir_storage::Storage;
 use siltir_ui_update::{Restart, Updater};
 use std::path::PathBuf;
 use std::process::{ExitCode, Termination};
+
+/// The variable that opens the game with an empty window. The installer's test sets it on computers without a
+/// graphics card.
+const NO_DRAWING: &str = "SILTIR_NO_DRAWING";
 
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
@@ -57,7 +63,7 @@ fn play() -> AppExit {
         visible: false,
         ..Window::default()
     };
-    let engine = DefaultPlugins.set(WindowPlugin {
+    let engine = DefaultPlugins.set(drawing()).set(WindowPlugin {
         primary_window: Some(window),
         // The world is saved first, so the game itself decides when to close.
         close_when_requested: false,
@@ -70,4 +76,12 @@ fn play() -> AppExit {
         bevy::log::error!("the new version could not be started: {why}");
     }
     exit
+}
+
+fn drawing() -> RenderPlugin {
+    if std::env::var_os(NO_DRAWING).is_none() {
+        return RenderPlugin::default();
+    }
+    let nothing = WgpuSettings { backends: None, ..WgpuSettings::default() };
+    RenderPlugin { render_creation: nothing.into(), ..RenderPlugin::default() }
 }
