@@ -106,7 +106,8 @@ Type: files; Name: "{app}\siltir-setup.pid"
 Type: files; Name: "{app}\siltir-update.reason"
 Type: filesandordirs; Name: "{app}\siltir-update-temp"
 
-; Uninstalling removes only what was installed. Worlds and settings stay in %APPDATA%\Siltir.
+; Uninstalling removes only what was installed. Worlds and settings stay in %APPDATA%\Siltir, and the
+; licence and what was used of the trial in %APPDATA%\Breren\siltir.
 
 [CustomMessages]
 ; The code the game knows the language by (Language::code in crates/model/language/src/lib.rs).

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:20.467908
-+ Revised: 	2026/12/28 18:00:31.577826
++ Revised: 	2026/12/29 11:13:05.388909
 */
 
 //! Asks the licence server without holding up the game, and says where the licence stands.
@@ -13,6 +13,7 @@ use siltir_licence::{
     Answer, Background, Client, Notice, Outcome, Standing, can_be_checked, minutes_left,
     notice_for, standing,
 };
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -174,10 +175,13 @@ impl Licensing {
         self.answer = None;
         let (client, tell) = (self.client.clone(), self.tell.clone());
         let work = move || {
-            let answer = match asked {
+            let request = || match asked {
                 Ask::Activate(key) => siltir_licence::activate(&client, &key),
                 Ask::Check => siltir_licence::check(&client),
             };
+            // Without an answer nothing could be pressed any more. The panic itself is in the log.
+            let answer = catch_unwind(AssertUnwindSafe(request));
+            let answer = answer.unwrap_or(Err(Notice::NotConfirmed));
             drop(tell.send(News::Answered(answer)));
         };
         if let Err(error) = std::thread::Builder::new().name("siltir-licence".into()).spawn(work) {
@@ -195,19 +199,20 @@ impl Licensing {
     /// Takes in what the threads found. The answer is whether there was anything.
     fn listen(&mut self) -> bool {
         let news = self.news.get_mut().unwrap_or_else(PoisonError::into_inner);
-        let mut any = false;
-        for one in news.try_iter() {
-            any = true;
-            self.answer = match one {
-                News::Answered(answer) => {
-                    self.busy = false;
-                    Some(answer)
-                }
-                News::Changed => None,
-            };
+        let news: Vec<News> = news.try_iter().collect();
+        if news.is_empty() {
+            return false;
         }
-        self.heard |= any;
-        any
+        self.heard = true;
+        // What was heard before is out of date, but an answer that came just now has yet to be told.
+        self.answer = None;
+        for one in news {
+            if let News::Answered(answer) = one {
+                self.busy = false;
+                self.answer = Some(answer);
+            }
+        }
+        true
     }
 }
 

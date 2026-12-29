@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.102591
-+ Revised: 	2026/12/28 20:46:47.307798
++ Revised: 	2026/12/29 11:13:05.654156
 -->
 
 # Development guide
@@ -81,18 +81,19 @@ The game is licensed through [Clavren](https://github.com/Ran-n/clavren): `silti
 `Cargo.toml`.
 
 `Launch::licence` is what locks a game. The tests leave it out, or give it the licence server in memory from
-`siltir_licence::test_support`. The real server is only asked by one test, with the product's test key from Clavren's
-Products page and nothing saved:
+`siltir_licence::test_support`. The real server is only asked by three tests, with the product's test key from Clavren's
+Products page and nothing kept afterwards:
 
 ```
 SILTIR_LICENCE_TEST_KEY=<key> cargo test -p siltir-licence live -- --ignored
+SILTIR_LICENCE_TEST_KEY=<key> cargo test -p siltir --test it real_server -- --ignored
 ```
 
 The trial is counted by Clavren's client while the game is open. A computer has one trial, for the copy that begins it: the
 game run from source without `SILTIR_DATA_DIR` shares it with the installed one. The tests pass its time with
 `siltir_licence::test_support::play`.
 
-Never write a key into the repository. Without the product `siltir` on the server no key works, so run this test before a
+Never write a key into the repository. Without the product `siltir` on the server no key works, so run them before a
 release that touches the licence.
 
 ## Rules that are easy to break

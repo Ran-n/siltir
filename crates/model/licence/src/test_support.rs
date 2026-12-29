@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.846227
-+ Revised: 	2026/12/28 18:00:31.391614
++ Revised: 	2026/12/29 11:13:03.765202
 */
 
 //! A Clavren licence server in memory, for the tests: it answers the
@@ -40,6 +40,8 @@ pub enum Mode {
     Refuse(&'static str, u16),
     /// No answer at all (no network).
     Offline,
+    /// The program itself fails while it asks.
+    Broken,
 }
 
 pub struct FakeClavren {
@@ -160,7 +162,9 @@ impl Transport for FakeClavren {
     fn post(&self, path: &str, body: &Value) -> Result<Answer, String> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let now = self.clock.now();
-        match self.mode.lock().unwrap().clone() {
+        let mode = self.mode.lock().unwrap().clone();
+        match mode {
+            Mode::Broken => panic!("this test breaks the request"),
             Mode::Offline => return Err("connection refused".into()),
             Mode::Refuse(code, status) => {
                 return Ok(answer(

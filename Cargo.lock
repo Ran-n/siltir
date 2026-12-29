@@ -5695,6 +5695,7 @@ dependencies = [
  "serde_json",
  "sys-locale",
  "tempfile",
+ "tracing",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:56:17.161001
-+ Revised: 	2026/12/29 10:02:34.761350
++ Revised: 	2026/12/29 11:13:02.748661
 -->
 
 # Changelog
@@ -15,8 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Added a licence key: the game can't be played without one once its trial is over. One key is for one computer, and it
   works for 30 days at a time without internet.
-- Added a trial: on a new computer the game can be played without a key for a time that counts only while it is open. It
-  begins by itself, needs internet only to begin, and warns five minutes before its end. The world is then saved and waits
+- Added a trial: without a key, the game can be played for a time that counts only while it is open. Copies that were
+  free until now get it too, and then need a key. It begins by itself, needs internet only to begin, and warns five minutes before its end. The world is then saved and waits
   for a key.
 - Added what is left of the trial to the start screen, the menu and the page about the game, each with a button to enter a
   key.
@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Fixed pasting: text copied in another program could not be pasted into the fields of the game.
+- Fixed the log file, which named the Windows account in the paths of its folders.
 
 ## [0.2.0] - 2026-12-28
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 19:49:16.075897
-+ Revised: 	2026/12/28 19:51:07.437586
++ Revised: 	2026/12/29 11:13:05.183927
 */
 
 //! Where the game keeps things on this computer, and its settings.
@@ -190,8 +190,13 @@ impl Storage {
     /// Reads the settings. Missing or damaged ones count as never chosen.
     #[must_use]
     pub fn settings(&self) -> Settings {
-        let read = fs::read_to_string(self.folder.join(SETTINGS)).ok();
-        read.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+        let Ok(text) = fs::read_to_string(self.folder.join(SETTINGS)) else {
+            return Settings::default();
+        };
+        serde_json::from_str(&text).unwrap_or_else(|error| {
+            tracing::warn!("the settings are damaged and count as never chosen: {error}");
+            Settings::default()
+        })
     }
 
     /// Remembers the settings.

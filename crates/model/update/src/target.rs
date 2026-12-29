@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.110701
-+ Revised: 	2026/12/28 02:18:13.310815
++ Revised: 	2026/12/29 11:13:04.461043
 */
 
 //! Which build this is, and the one definition of every release file's name.
 //!
-//! Siltir has never shipped, so no older copy asks for a different name: there is no bridge
+//! Every version since the first published one, 0.1.1, asks for these same names: there is no bridge
 //! name, and every release file is named after [`APP`] alone.
 
 use semver::Version;

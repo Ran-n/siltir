@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 11:19:19.447531
-+ Revised: 	2026/12/28 18:00:31.154438
++ Revised: 	2026/12/29 11:13:03.319989
 */
 
 //! The whole game without a licence, against a licence server in memory.
@@ -91,7 +91,8 @@ fn without_a_key_nothing_can_be_played() {
     assert_eq!(stage(&app), Stage::Locked);
     assert!(says(&mut app, Words::LicenceAskForKey));
     assert!(!says(&mut app, Words::NewWorld), "the start screen is not there");
-    for errand in [Errand::Create { name: "No".into(), seed: String::new() }, Errand::Leave] {
+    let create = Errand::Create { name: "No".into(), seed: String::new() };
+    for errand in [create, Errand::Open(folder.path().join("worlds/none")), Errand::Leave] {
         ask(&mut app, errand);
         (0..5).for_each(|_| app.update());
         assert_eq!(stage(&app), Stage::Locked);
@@ -200,6 +201,43 @@ fn a_world_that_was_still_growing_grows_once_there_is_a_licence() {
         assert!(since.elapsed() < Duration::from_mins(10), "it never grows");
         std::thread::sleep(Duration::from_millis(4));
     }
+}
+
+#[test]
+fn a_request_that_breaks_leaves_the_screen_working() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let computer = FakeLicence::new();
+    let mut app = start(&folder, &computer);
+    computer.server.set_mode(Mode::Broken);
+    app.world_mut().write_message(Ask::Activate(KEY.into()));
+    answered(&mut app);
+    assert_eq!(seen(&app).said, Some(Notice::NotConfirmed));
+    computer.server.set_mode(Mode::Normal);
+    app.world_mut().write_message(Ask::Activate(KEY.into()));
+    answered(&mut app);
+    until(&mut app, Stage::Title);
+}
+
+/// What the tests in memory can't show: the real server, and the file only this account can read.
+#[test]
+#[ignore = "asks clavren.breren.com, with the test key in SILTIR_LICENCE_TEST_KEY"]
+fn the_real_server_opens_the_game_for_the_next_start_too() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let real = || Some(siltir_licence::client(Some(folder.path())));
+    let open = || start_with(&folder, Launch { licence: real(), ..Launch::default() });
+    let mut app = open();
+    assert_eq!(stage(&app), Stage::Locked);
+    let mine = std::env::var("SILTIR_LICENCE_TEST_KEY").expect("the variable holds the test key");
+    write(&mut app, &mine);
+    press(&mut app, Words::LicenceActivate);
+    answered(&mut app);
+    until(&mut app, Stage::Title);
+    let checks = app.world().resource::<Licensing>().checks();
+    assert!(checks.stop(Duration::from_secs(60)));
+    drop(app);
+    let kept = std::fs::read(folder.path().join("licence.dat")).expect("it is saved");
+    assert!(!String::from_utf8_lossy(&kept).contains(&mine), "the key can't be read in it");
+    assert_eq!(stage(&open()), Stage::Title);
 }
 
 /// The game was told to end.

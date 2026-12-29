@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 15:46:01.975717
-+ Revised: 	2026/12/28 19:51:03.463933
++ Revised: 	2026/12/29 11:13:03.094484
 */
 
 //! The log file beside the worlds, so that a crash can be explained afterwards. It never leaves the computer.
@@ -49,10 +49,18 @@ pub fn note_panics() {
     }));
 }
 
-/// A file that stops growing at `MOST` bytes.
+/// The folder of the person signed in, as it is written in texts and in quoted ones. It has their name in it.
+fn own_folder() -> Vec<String> {
+    let folder = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"));
+    let folder = folder.unwrap_or_default();
+    if folder.is_empty() { Vec::new() } else { vec![folder.replace('\\', "\\\\"), folder] }
+}
+
+/// A file that stops growing at `MOST` bytes, and that names nobody.
 struct Page {
     file: File,
     left: usize,
+    hidden: Vec<String>,
 }
 
 impl Page {
@@ -62,7 +70,7 @@ impl Page {
         if now.exists() {
             std::fs::rename(&now, folder.join(BEFORE))?;
         }
-        Ok(Self { file: File::create(now)?, left: MOST })
+        Ok(Self { file: File::create(now)?, left: MOST, hidden: own_folder() })
     }
 }
 
@@ -70,7 +78,11 @@ impl Write for Page {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         if self.left >= bytes.len() {
             self.left -= bytes.len();
-            self.file.write_all(bytes)?;
+            let mut text = String::from_utf8_lossy(bytes).into_owned();
+            for folder in &self.hidden {
+                text = text.replace(folder, "~");
+            }
+            self.file.write_all(text.as_bytes())?;
         }
         Ok(bytes.len())
     }
@@ -117,5 +129,16 @@ mod tests {
         page.write_all(b"second").expect("it writes");
         page.write_all(b"more").expect("what is too much is left out");
         assert_eq!((read(BEFORE), read(NOW)), ("first".into(), "second".into()));
+    }
+
+    #[test]
+    fn the_log_never_names_the_person_at_the_computer() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let mut page = Page::fresh(folder.path()).expect("it opens");
+        let mine = own_folder().pop().expect("everyone has a folder");
+        let line = format!("{mine}/worlds and {:?}", Path::new(&mine).join("x"));
+        page.write_all(line.as_bytes()).expect("it writes");
+        let written = std::fs::read_to_string(folder.path().join(NOW)).expect("it is there");
+        assert!(written.starts_with("~/worlds and \"~"), "{written}");
     }
 }
